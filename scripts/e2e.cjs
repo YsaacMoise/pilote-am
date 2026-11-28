@@ -53,6 +53,7 @@ async function run(scheme) {
   await creer.waitFor();
   await creer.click();
   assert(await p.getByRole('link', { name: 'Conditions d’utilisation' }).first().isVisible(), 'création du compte : lien vers les conditions d’utilisation');
+  await A.formulairePret(p);
   await p.getByLabel('Adresse e-mail').fill(`parcours-${scheme}-${Date.now()}@exemple.fr`);
   await p.getByLabel('Mot de passe', { exact: true }).fill('Motdepasse-solide1');
   await p.getByRole('button', { name: 'Créer mon compte', exact: true }).click();
