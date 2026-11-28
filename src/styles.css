@@ -1,5 +1,5 @@
 /* Arvela — Vision 1.1 « Cadran » (T-126, 26/11/2026). Maquette : calculateur-arvela, rapports/T-124/v2/claude-design/project.
-   Porcelaine (fond), encre (texte, bouton principal), or (aujourd'hui, maintenant, ce qui attend), brique (alerte).
+   Blanc (fond, T-144 du 29/11/2026 ; porcelaine d'origine : branche claude/vision-1.1-creme), encre (texte, bouton principal), or (aujourd'hui, maintenant, ce qui attend), brique (alerte).
    Vision 1.0 (albâtre, argile, sauge) : branche claude/vision-1.0 ; retour = git revert -m 1 de la fusion T-126. */
 @font-face {
   font-family: 'Inter Tight Variable'; font-style: normal; font-weight: 500 600; font-display: swap;
@@ -12,28 +12,28 @@
 
 :root {
   /* Couleurs de la maquette (consigne T-126, section 3 et 9.7) */
-  --bg: #f5f2ec;
-  --surface: #fbfaf7;
-  --surface-2: #ece6dc;    /* surface secondaire : bouton second, segment */
-  --select: #efeae1;       /* sélection douce */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f1f1ef;    /* surface secondaire : bouton second, segment */
+  --select: #f4f4f2;       /* sélection douce */
   --ink: #1f1c1a;
-  --ink-2: #6b645c;        /* texte second : 5,2:1 sur le fond */
-  --tab-off: #6e675f;      /* onglet inactif */
-  --repere: #b8afa3;       /* graduations, pointillés (graphiques exemptés, choix A) */
-  --piste: #e6dfd3;        /* piste des jauges */
-  --line: #e7e1d7;         /* filet */
-  --line-strong: #8a8279;  /* contour des champs et interrupteurs : 3:1 au moins (3,4:1 sur le fond) */
+  --ink-2: #65635f;        /* texte second : 6:1 sur le fond, 5,3:1 sur surface-2 */
+  --tab-off: #6b6966;      /* onglet inactif */
+  --repere: #b5b3ae;       /* graduations, pointillés (graphiques exemptés, choix A) */
+  --piste: #ebeae7;        /* piste des jauges */
+  --line: #e8e7e4;         /* filet */
+  --line-strong: #8a8884;  /* contour des champs et interrupteurs : 3:1 au moins (3,5:1 sur le fond) */
   --or: #b8975a;           /* aujourd'hui, maintenant, ce qui attend ; jamais pour du texte courant */
-  --or-ink: #7a5e2e;       /* texte or : 5,4:1 */
-  --brique: #a8563a;       /* alerte : 4,6:1 sur le fond */
+  --or-ink: #7a5e2e;       /* texte or : 6:1 */
+  --brique: #a8563a;       /* alerte : 5,2:1 sur le fond */
   --alerte-bg: #f3e3dc;
   --alerte-ink: #7e3b24;
   --afaire-bg: #efe3cc;
   --afaire-ink: #5c4520;
   --primary: #1f1c1a;
-  --primary-ink: #f5f2ec;
+  --primary-ink: #ffffff;
   --primary-press: #3a3532;
-  --tabbar-bg: rgb(251 250 247 / 0.96); /* maquette 0,86 ; 0,96 garde 4,5:1 aux onglets même sur un aplat encre */
+  --tabbar-bg: rgb(255 255 255 / 0.96); /* maquette 0,86 ; 0,96 garde 4,5:1 aux onglets même sur un aplat encre */
   --tabbar-line: rgb(31 28 26 / 0.07);
   --tabbar-shadow: 0 8px 24px rgb(31 28 26 / 0.10);
   --scrim: rgb(31 28 26 / 0.38);
@@ -566,13 +566,13 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* Message bref : pilule encre, « Annuler » en pilule plus claire ; au-dessus de la barre d'onglets */
 .toast-wrap { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--tabbar-gap) + var(--safe-b) + 12px); z-index: 60; display: flex; justify-content: center; padding: 0 var(--gutter); pointer-events: none; }
 .toast {
-  pointer-events: auto; background: #1f1c1a; color: #f5f2ec; border: 0; border-radius: 999px; min-height: 52px; padding: 6px 6px 6px 20px;
+  pointer-events: auto; background: #1f1c1a; color: #ffffff; border: 0; border-radius: 999px; min-height: 52px; padding: 6px 6px 6px 20px;
   display: flex; align-items: center; gap: 12px; max-width: 560px; width: max-content; box-shadow: 0 16px 36px -14px rgb(0 0 0 / 0.35);
   animation: toast-in 200ms ease-out;
 }
 .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--or); flex: none; display: none; }
 .toast p { flex: 1; font-weight: 400; font-size: 16px; }
-.toast button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #3a3532; color: #f5f2ec; font-weight: 600; font-size: 15px; cursor: pointer; flex: none; }
+.toast button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #3a3532; color: #ffffff; font-weight: 600; font-size: 15px; cursor: pointer; flex: none; }
 @keyframes toast-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- Carnet ---------- */
@@ -909,12 +909,12 @@ h1.h-card { font-size: 25px; }
   .sim-sticky { display: none; }
 }
 .site-footer { max-width: none !important; margin-top: auto; background: #1f1c1a; color: #d8d2c8; padding-top: 32px; padding-bottom: calc(var(--safe-b) + 28px); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
-.site-footer .footer-lockup { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #f5f2ec; }
-.site-footer .footer-lockup .logo { color: #f5f2ec; }
+.site-footer .footer-lockup { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #ffffff; }
+.site-footer .footer-lockup .logo { color: #ffffff; }
 .site-footer .footer-name { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; line-height: 1; }
 .site-footer .footer-tag { font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: #aba399; }
 .site-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; font-size: 15px; }
-.site-footer a, .site-footer .btn-theme { color: #e8e2d8; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+.site-footer a, .site-footer .btn-theme { color: #e8e7e4; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 .site-footer .btn-theme { background: none; border: 1px solid #5e574f; border-radius: 999px; padding: 0 16px; font: inherit; font-size: 15px; cursor: pointer; }
 .site-footer .site-footer-url { color: #aba399; }
 
@@ -956,7 +956,7 @@ h1.h-card { font-size: 25px; }
 .video-poster {
   position: absolute; inset: 0; border: 0; cursor: pointer; padding: 24px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  background: #f5f2ec; color: #1f1c1a; font: inherit; text-align: center;
+  background: #ffffff; color: #1f1c1a; font: inherit; text-align: center;
 }
 .video-poster .logo { color: #1f1c1a; }
 .video-poster-title { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.1; }
@@ -1023,10 +1023,10 @@ h1.h-card { font-size: 25px; }
 .video-poster.has-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .video-poster.has-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(31 28 26 / 0) 55%, rgb(31 28 26 / 0.55)); }
 .video-poster.has-img .video-play { position: relative; z-index: 1; width: 76px; height: 76px; }
-.video-pill { position: absolute; z-index: 1; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; padding: 8px 14px; border-radius: 999px; background: rgb(245 242 236 / 0.95); color: #1f1c1a; font-size: 15px; font-weight: 600; }
+.video-pill { position: absolute; z-index: 1; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; padding: 8px 14px; border-radius: 999px; background: rgb(255 255 255 / 0.95); color: #1f1c1a; font-size: 15px; font-weight: 600; }
 /* Téléphone : carte vidéo avec une vraie image de l'app, dans le premier écran */
 .vid-card { display: flex; gap: 14px; align-items: center; width: 100%; padding: 10px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-tab); }
-.vid-card-img { position: relative; flex: none; width: 92px; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; border: 3px solid #1f1c1a; background: #f5f2ec; display: grid; place-items: center; }
+.vid-card-img { position: relative; flex: none; width: 92px; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; border: 3px solid #1f1c1a; background: #ffffff; display: grid; place-items: center; }
 .vid-card-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .vid-card-img .video-play { position: relative; width: 42px; height: 42px; }
 .vid-card-txt { display: flex; flex-direction: column; gap: 4px; }
@@ -1036,10 +1036,10 @@ h1.h-card { font-size: 25px; }
 @media (min-width: 900px) { .vid-card { display: none; } }
 /* Simulateur en section, avec curseurs et résultat immédiat */
 /* Bloc plein, sauge soutenue et texte albâtre : il se détache de la page, en jour comme en nuit */
-.sim-apercu { display: grid; gap: 18px; padding: 22px 18px; margin-top: 8px; border-radius: var(--r-md); background: #1f1c1a; color: #f5f2ec; box-shadow: 0 24px 50px -28px rgb(31 28 26 / 0.55); }
-.sim-apercu h2 { font-size: 30px; line-height: 1.1; margin: 6px 0 8px; color: #f5f2ec; }
+.sim-apercu { display: grid; gap: 18px; padding: 22px 18px; margin-top: 8px; border-radius: var(--r-md); background: #1f1c1a; color: #ffffff; box-shadow: 0 24px 50px -28px rgb(31 28 26 / 0.55); }
+.sim-apercu h2 { font-size: 30px; line-height: 1.1; margin: 6px 0 8px; color: #ffffff; }
 .sim-apercu .eyebrow { color: #c9a86a; }
-.sim-apercu-txt p { margin: 0; color: #ece6dc; }
+.sim-apercu-txt p { margin: 0; color: #f1f1ef; }
 .sim-apercu-box { color: var(--ink); }
 .sim-apercu-box { display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; }
 .sim-sliders { display: flex; flex-direction: column; gap: 14px; }
@@ -1085,7 +1085,7 @@ h1.h-card { font-size: 25px; }
 .video-affiche {
   position: absolute; inset: 0; border: 0; cursor: pointer; padding: 28px 22px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center;
-  background: radial-gradient(120% 80% at 50% 0%, #fff 0%, #f5f2ec 60%, #ece6dc 100%); color: #1f1c1a; font: inherit;
+  background: radial-gradient(120% 80% at 50% 0%, #fff 0%, #ffffff 60%, #f1f1ef 100%); color: #1f1c1a; font: inherit;
 }
 .video-affiche .logo { color: #1f1c1a; }
 .video-affiche-eyebrow { font-family: var(--font-num); font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #7a5e2e; }
@@ -1096,7 +1096,7 @@ h1.h-card { font-size: 25px; }
 .video-play { transition: transform 0.15s; }
 /* Fin d'un passage : la vidéo entière, ou revoir */
 .video-fin { position: absolute; inset: auto 0 0 0; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(180deg, rgb(31 28 26 / 0), rgb(31 28 26 / 0.75) 40%); }
-.video-fin .btn-outline { background: rgb(245 242 236 / 0.95); }
+.video-fin .btn-outline { background: rgb(255 255 255 / 0.95); }
 /* Bulle d'aide posée sur l'écran concerné */
 .aide-video { display: flex; align-items: stretch; gap: 0; align-self: flex-start; max-width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; overflow: hidden; }
 .aide-video-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 5px; border: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; }
@@ -1119,7 +1119,7 @@ h1.h-card { font-size: 25px; }
 .foot-aide { display: flex; justify-content: center; }
 /* Page d'accueil : aperçu animé sans le son */
 .apercu-video { display: flex; gap: 16px; align-items: center; width: 100%; padding: 12px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-tab); }
-.apercu-ecran { position: relative; flex: none; width: 128px; aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; border: 4px solid #1f1c1a; background: #f5f2ec; display: grid; place-items: center; }
+.apercu-ecran { position: relative; flex: none; width: 128px; aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; border: 4px solid #1f1c1a; background: #ffffff; display: grid; place-items: center; }
 .apercu-ecran video, .apercu-ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .apercu-ecran .video-play { position: relative; width: 54px; height: 54px; box-shadow: 0 8px 24px -6px rgb(31 28 26 / 0.5); }
 .apercu-legende { display: flex; flex-direction: column; gap: 6px; }
