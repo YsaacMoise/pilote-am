@@ -26,9 +26,9 @@ export function applyTheme() {
   const root = document.documentElement;
   if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
   // Barre du navigateur et de l'app installée de la même couleur que la page
-  const color = effectiveTheme() === 'dark' ? '#161412' : '#FFFFFF';
+  const color = effectiveTheme() === 'dark' ? '#141414' : '#FFFFFF';
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
-    if (t === 'auto') m.content = m.media.includes('dark') ? '#161412' : '#FFFFFF';
+    if (t === 'auto') m.content = m.media.includes('dark') ? '#141414' : '#FFFFFF';
     else m.content = color;
   });
 }
