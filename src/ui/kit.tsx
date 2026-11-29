@@ -26,7 +26,7 @@ import { centsToInput, parseEuros } from '../engine/money';
 export const CHILD_COLORS = ['#CDB48A', '#A9B59E', '#B0A194', '#C58F72', '#A497AE', '#7FA39A', '#656D4D', '#7D5E6B'];
 export const COLOR_NAMES = ['Sable', 'Sauge', 'Pierre', 'Argile', 'Bruyère', 'Vert-de-gris', 'Mousse', 'Prune'];
 /** Couleur de l'initiale posée sur chaque teinte (même index que CHILD_COLORS) */
-export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#F5F2EC', '#F5F2EC'];
+export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#FFFFFF', '#FFFFFF'];
 
 /** Couleurs déjà prises par les autres enfants en cours de contrat (index → prénom) */
 export function couleursPrises(contracts: { id: string; child: string; color: number; end?: string }[], exceptId: string, at: string): Map<number, string> {
