@@ -961,7 +961,7 @@ h1.h-card { font-size: 25px; }
 .video-poster .logo { color: #1f1c1a; }
 .video-poster-title { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.1; }
 .video-play { width: 60px; height: 60px; border-radius: 50%; background: var(--or); color: #1f1c1a; display: grid; place-items: center; box-shadow: none; }
-.video-duree { font-family: var(--font-num); font-size: 15px; letter-spacing: 0.15em; color: #6b645c; }
+.video-duree { font-family: var(--font-num); font-size: 15px; letter-spacing: 0.15em; color: #65635f; }
 .video-resume { text-align: center; max-width: 30em; margin: 0 auto; }
 .video-guide > .seg { max-width: 300px; width: 100%; margin: 0 auto; }
 
@@ -1091,7 +1091,7 @@ h1.h-card { font-size: 25px; }
 .video-affiche-eyebrow { font-family: var(--font-num); font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #7a5e2e; }
 .video-affiche-titre { font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 1.05; max-width: 11em; }
 .video-affiche .video-play { width: 76px; height: 76px; margin-top: 6px; }
-.video-affiche-son { font-size: 15px; color: #6b645c; }
+.video-affiche-son { font-size: 15px; color: #65635f; }
 @media (hover: hover) { .video-affiche:hover .video-play { transform: scale(1.06); } }
 .video-play { transition: transform 0.15s; }
 /* Fin d'un passage : la vidéo entière, ou revoir */

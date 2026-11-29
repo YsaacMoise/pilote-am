@@ -40,9 +40,9 @@ const post = (p, body) => fetch(cloud + p, { method: 'POST', headers: { 'content
 const dump = async (uid) => (await (await fetch(`${cloud}/dump?uid=${uid}`)).json()).docs;
 const stable = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
 
-const pad = (n) => String(n).padStart(2, '0');
 const now = new Date();
-const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+// Date du jour à Paris, comme le navigateur du test (timezoneId Europe/Paris) : le serveur de GitHub est à l'heure UTC.
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(now);
 const week = (start, end) => Object.fromEntries([1, 2, 3, 4, 5].map((d) => [d, [{ start, end }]]));
 const contrat = {
   id: 'c1', child: 'Lou', family: 'Petit', color: 1, start: '2026-09-01', yearType: 'complete', weeks: 52, weeksOff: [],
