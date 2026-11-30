@@ -33,7 +33,7 @@ export function Conges() {
       <main>
         <p class="muted">Période en cours : du 1er juin {y} au 31 mai {y + 1}. Tu acquiers 2,5 jours ouvrables par mois de travail (30 au plus), et 2 par mois d’arrêt maladie, à prendre l’année suivante.</p>
         {list.length > 1 && (
-          <div class="chips" role="group" aria-label="Contrat">
+          <div class="chips chips-defile" role="group" aria-label="Contrat">
             {suivis.length > 1 && <button class="chip" aria-pressed={vue === 'tous'} onClick={() => setVue('tous')}><Icon name="calendar" size={18} />Tous</button>}
             {list.map((k) => (
               <button class="chip" aria-pressed={k.id === vue} onClick={() => setVue(k.id)}><Gommette name={k.child} color={k.color} size="sm" />{k.child}</button>

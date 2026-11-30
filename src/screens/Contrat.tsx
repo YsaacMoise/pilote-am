@@ -392,7 +392,7 @@ export function ChoixDepartement({ c, set }: { c: Contract; set: (p: Partial<Con
   const ancien = !c.departement && c.alsaceMoselle !== undefined;
   return (
     <div class="field">
-      <label for="departement">Dans quel département accueilles-tu l’enfant&nbsp;?</label>
+      <label for="departement">Dans quel département <span class="nowrap">accueilles-tu</span> l’enfant&nbsp;?</label>
       <input id="departement" class="input" list="departements-liste" value={saisie} autoComplete="off" placeholder="Numéro ou nom : 75 ou Paris"
         aria-invalid={inconnu ? 'true' : undefined} aria-describedby="departement-h"
         onInput={(e) => {

@@ -460,7 +460,7 @@ export function Simulateur({ back, connecte }: { back: string; connecte: boolean
           <section class="card" aria-labelledby="sim-cal">
             <h2 id="sim-cal" style={{ marginBottom: '4px' }}>Mois par mois</h2>
             <p class="hint">Ce que la famille paie chaque mois, après l’aide de la CAF, et le crédit d’impôt le mois où il arrive. {`${eurosRond(cal.total)} sur ${cal.mois.length} mois.`}</p>
-            {premierCredit && <Banner tone="info">Le premier crédit d’impôt n’arrive qu’en {monthLabel(premierCredit.mois)} : jusque-là, la famille paie sans lui.{premiereAvance ? ` En ${monthLabel(premiereAvance.mois)}, l’avance de 60 % se calcule sur la première année, souvent incomplète : elle est faible, le solde arrive l’été.` : ''}</Banner>}
+            {premierCredit && <Banner tone="info">Le premier crédit d’impôt n’arrive qu’en {monthLabel(premierCredit.mois)} : jusque-là, la famille paie sans lui.{premiereAvance ? ` En ${monthLabel(premiereAvance.mois)}, l’avance de 60 % se calcule sur la première année, souvent incomplète\u00a0: elle est faible, le solde arrive l’été.` : ''}</Banner>}
             {cal.mois.filter((m) => m.note).map((m) => <Banner tone="info">{monthLabel(m.mois)} : {m.note}</Banner>)}
             <ol class="cal-list">
               {cal.mois.map((m) => (

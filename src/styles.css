@@ -321,6 +321,12 @@ main {
 .btn:where(:has(> svg:first-child)) > svg:first-child { display: inline-block; vertical-align: middle; margin-inline-end: 8px; position: relative; top: -0.08em; }
 /* T-152 : bouton fantôme posé à gauche (simulateur, plages) : texte replié aligné sur le pictogramme */
 .btn-ghost:not(.btn-block):where(:has(> svg:first-child)) { text-align: start; }
+/* T-152 : filet pour Safari avant 17.4 (sans align-content sur un bloc, le texte se collait en haut) : air vertical
+   qui centre une ligne dans la hauteur du bouton. text-wrap: balance arrive avec Safari 17.5, presque en même temps */
+@supports not (text-wrap: balance) {
+  .btn:where(:has(> svg:first-child)) { padding-block: 12px; }
+  .btn-primary:where(:has(> svg:first-child)), .btn-accent:where(:has(> svg:first-child)), .btn-lg:where(:has(> svg:first-child)) { padding-block: 16px; }
+}
 .btn[disabled] { opacity: 0.45; cursor: default; }
 .icon-btn {
   width: var(--tap); height: var(--tap); border-radius: 50%; border: 0; background: transparent; color: var(--ink);
@@ -585,8 +591,10 @@ legend { font-family: var(--font-display); font-weight: 600; font-size: 20px; pa
 .choice .c-radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); flex: none; display: grid; place-items: center; }
 .choice[aria-checked='true'] .c-radio { border-color: var(--primary); }
 .choice[aria-checked='true'] .c-radio::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }
-/* T-152 : fondu au bord droit qui signale la suite ; marge de fin pour que la dernière puce sorte du fondu */
-.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 32px 2px 2px; scrollbar-width: none;
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+/* T-152 : Congés seulement (rangée qui défile) : fondu au bord droit qui signale la suite, marge de fin pour que la
+   dernière puce sorte du fondu ; les autres rangées de puces tiennent et restent nettes */
+.chips-defile { padding-right: 32px;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
 .chips::-webkit-scrollbar { display: none; }
 /* Puce d'enfant : pastille et prénom ; choisie = encre */
@@ -1222,6 +1230,8 @@ h1.h-card { font-size: 25px; }
 .apercu-ecran video, .apercu-ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .apercu-ecran .video-play { position: relative; width: 54px; height: 54px; box-shadow: 0 8px 24px -6px rgb(31 28 26 / 0.5); }
 .apercu-legende { display: flex; flex-direction: column; gap: 6px; }
+/* T-152 : sur-titre de l'affiche équilibré (« son » partait seul sur la 2e ligne) */
+.apercu-legende .eyebrow { text-wrap: balance; }
 .apercu-legende b { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.05; }
 .apercu-legende small { font-size: 15px; color: var(--ink-2); }
 @media (hover: hover) { .apercu-video:hover { box-shadow: var(--shadow-hover); } .apercu-video:hover .video-play { transform: scale(1.06); } }
