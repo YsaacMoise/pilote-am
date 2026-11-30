@@ -38,6 +38,10 @@ describe('Mois ouvert par défaut', () => {
   it('janvier : décembre de l’année d’avant', () => {
     expect(moisParDefaut([base()], '2027-01-03')).toBe('2026-12');
   });
+  it('mois précédent d’avant le début du suivi : le mois en cours (réserve 3 du contrôle)', () => {
+    const c = { ...base(), start: '2025-09-01', trackedFrom: '2026-12-01' };
+    expect(moisParDefaut([c], '2026-12-02')).toBe('2026-12');
+  });
   it('aucun contrat le mois précédent : le mois en cours', () => {
     const c = { ...base(), start: '2026-12-01', trackedFrom: '2026-12-01' };
     expect(moisParDefaut([c], '2026-12-02')).toBe('2026-12');
@@ -54,23 +58,42 @@ const heures = (recs: DayRec[]) => {
   return { r, normales: l.find((x) => x.label === 'Heures normales')!, maj: l.find((x) => x.label === 'Heures majorées')!.value };
 };
 
+const AIDE = 'Les heures du contrat payées ce mois, jusqu’à 45 h par semaine, arrondies à l’heure';
+
 describe('Case « Heures normales »', () => {
   it('mois sans heure en plus : les heures du contrat', () => {
     const { r, normales } = heures([]);
     expect(r.heuresNormales).toBe(195);
-    expect(normales.hint).toBe('Les heures du contrat payées ce mois, arrondies à l’heure');
+    expect(normales.hint).toBe(AIDE);
   });
   it('1 h en plus la semaine du férié : 37 h faites, pas au-delà des 45 h du contrat, heure normale nommée dans l’aide', () => {
     const { r, normales, maj } = heures([rec('2026-11-12', { pres: [{ a: '08:00', d: '18:00' }] })]);
     expect(r.heuresNormales).toBe(196);
     expect(r.complMin).toBe(0);
     expect(maj).toBe('0 h');
-    expect(normales.hint).toBe('Les heures du contrat payées ce mois, arrondies à l’heure, dont 1 h en plus du planning une semaine avec absence');
+    expect(normales.hint).toBe('Les heures du contrat payées ce mois, jusqu’à 45 h par semaine, arrondies à l’heure, dont 1 h en plus du planning une semaine avec absence');
   });
   it('1 h en plus une semaine pleine : 46 h faites, 1 heure majorée', () => {
     const { r, normales, maj } = heures([rec('2026-11-25', { pres: [{ a: '08:00', d: '18:00' }] })]);
     expect(r.heuresNormales).toBe(195);
     expect(maj).toBe('1 h');
-    expect(normales.hint).toBe('Les heures du contrat payées ce mois, arrondies à l’heure');
+    expect(normales.hint).toBe(AIDE);
+  });
+});
+
+// Réserve 2 du contrôle (cas G) : accueil occasionnel, 8 h prévues par jour du 09 au 13/03, lundi enfant absent payé,
+// mardi à vendredi 9 h-19 h : 40 h faites, 8 h en plus dans les heures normales, à nommer dans l'aide.
+describe('Case « Heures normales », accueil occasionnel', () => {
+  const occ = () => ({ ...base(), id: 'o1', planning: {}, start: '2026-03-01', trackedFrom: '2026-03-01', accueilOccasionnel: true,
+    majorationCompl: 0, accueils: [{ id: 'a1', du: '2026-03-09', au: '2026-03-13', planning: week('09:00', '17:00') }] } as unknown as Contract);
+  const r = (date: string, x: Partial<DayRec>): DayRec => ({ key: `o1|${date}`, cid: 'o1', date, ...x });
+  it('les heures en plus d’une semaine avec absence sont nommées, sans changer le calcul', () => {
+    const recs = [r('2026-03-09', { abs: 'parents' }), ...['2026-03-10', '2026-03-11', '2026-03-12', '2026-03-13'].map((d) => r(d, { pres: [{ a: '09:00', d: '19:00' }] }))];
+    const ctx = makeCtx(occ(), recs, [], '2026-12-31');
+    const m = computeMonth(ctx, '2026-03', 0);
+    const l = declarationLines(ctx, m).find((x) => x.label === 'Heures normales')!;
+    expect(m.heuresNormales).toBe(48);
+    expect(m.complMin).toBe(0);
+    expect(l.hint).toBe('Les heures d’accueil payées ce mois, jusqu’à 45 h par semaine, arrondies à l’heure, dont 8 h en plus du planning une semaine avec absence');
   });
 });

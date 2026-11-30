@@ -55,13 +55,14 @@ async function partagerPdf(file: File): Promise<'ok' | 'refuse' | 'annule'> {
 
 /**
  * T-145 : mois ouvert par défaut. Du 1er au 5, le mois précédent tant qu'une de ses déclarations n'est pas notée « Déclaré »
- * (Pajemploi : déclaration du 25 au 5 du mois suivant). Sinon le mois en cours.
+ * (Pajemploi : déclaration du 25 au 5 du mois suivant), s'il est suivi par l'app. Sinon le mois en cours.
  */
 export function moisParDefaut(contracts: Contract[], jour: ISODate): Month {
   const courant = monthOf(jour);
   if (Number(jour.slice(8, 10)) > 5) return courant;
   const avant = addMonths(courant, -1);
-  const aDeclarer = contracts.some((c) => c.start <= lastDay(avant) && (!c.end || c.end >= firstDay(avant)) && !c.declares?.[avant]);
+  // Mois suivi par l'app seulement (un mois d'avant le suivi n'est pas calculé).
+  const aDeclarer = contracts.some((c) => (c.trackedFrom ?? c.start) <= lastDay(avant) && c.start <= lastDay(avant) && (!c.end || c.end >= firstDay(avant)) && !c.declares?.[avant]);
   return aDeclarer ? avant : courant;
 }
 
@@ -450,7 +451,7 @@ function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; mon
         <div class="decl-tete">
           <h2 id="decl-t">À déclarer sur Pajemploi</h2>
           {/* T-145 : paie cachée : le geste qui montre les montants est dans la carte, pas seulement plus haut. */}
-          <BoutonPaie ecran="mois-declaration" />
+          <BoutonPaie ecran="mois-declaration" voir="Voir les montants" cacher="Cacher les montants" />
         </div>
         <p class="hint">Une déclaration par enfant, faite par le parent entre le 25 et le 5 du mois suivant, dans cet ordre.</p>
         <p class="hint">{AVERTISSEMENT_CALCUL}</p>
