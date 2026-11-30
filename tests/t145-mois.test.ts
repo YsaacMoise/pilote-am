@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { moisParDefaut } from '../src/screens/Mois';
 import { declarationLines, computeMonth } from '../src/engine/month';
 import { makeCtx } from '../src/engine/payroll';
-import type { Contract, Planning } from '../src/engine/model';
+import type { Contract, DayRec, Planning } from '../src/engine/model';
 
 // T-145 (questions du DG du 30/11/2026) : mois ouvert par défaut au début du mois ; aide de la case « Heures normales ».
 function week(start: string, end: string, days = [1, 2, 3, 4, 5]): Planning {
@@ -44,11 +44,33 @@ describe('Mois ouvert par défaut', () => {
   });
 });
 
+// Cas du DG (Lucas, novembre 2026) : 45 h (9 h × 5), 11/11 férié chômé, un jour malade sans certificat (payé), 1 h en plus.
+const lucas = (): Contract => ({ ...base(), planning: week('08:00', '17:00'), start: '2026-09-01', trackedFrom: '2026-09-01' });
+const rec = (date: string, r: Partial<DayRec>): DayRec => ({ key: `c1|${date}`, cid: 'c1', date, ...r });
+const heures = (recs: DayRec[]) => {
+  const ctx = makeCtx(lucas(), [rec('2026-11-18', { abs: 'malade' }), ...recs], [], '2026-11-30');
+  const r = computeMonth(ctx, '2026-11', 0);
+  const l = declarationLines(ctx, r);
+  return { r, normales: l.find((x) => x.label === 'Heures normales')!, maj: l.find((x) => x.label === 'Heures majorées')!.value };
+};
+
 describe('Case « Heures normales »', () => {
-  it('l’aide dit que les heures en plus n’y sont pas', () => {
-    const c = base();
-    const ctx = makeCtx(c, [], [], '2026-11-30');
-    const l = declarationLines(ctx, computeMonth(ctx, '2026-11', 0)).find((x) => x.label === 'Heures normales');
-    expect(l?.hint).toBe('Les heures du contrat payées ce mois, sans les heures en plus, arrondies à l’heure');
+  it('mois sans heure en plus : les heures du contrat', () => {
+    const { r, normales } = heures([]);
+    expect(r.heuresNormales).toBe(195);
+    expect(normales.hint).toBe('Les heures du contrat payées ce mois, arrondies à l’heure');
+  });
+  it('1 h en plus la semaine du férié : 37 h faites, pas au-delà des 45 h du contrat, heure normale nommée dans l’aide', () => {
+    const { r, normales, maj } = heures([rec('2026-11-12', { pres: [{ a: '08:00', d: '18:00' }] })]);
+    expect(r.heuresNormales).toBe(196);
+    expect(r.complMin).toBe(0);
+    expect(maj).toBe('0 h');
+    expect(normales.hint).toBe('Les heures du contrat payées ce mois, arrondies à l’heure, dont 1 h en plus du planning une semaine avec absence');
+  });
+  it('1 h en plus une semaine pleine : 46 h faites, 1 heure majorée', () => {
+    const { r, normales, maj } = heures([rec('2026-11-25', { pres: [{ a: '08:00', d: '18:00' }] })]);
+    expect(r.heuresNormales).toBe(195);
+    expect(maj).toBe('1 h');
+    expect(normales.hint).toBe('Les heures du contrat payées ce mois, arrondies à l’heure');
   });
 });
