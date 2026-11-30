@@ -58,7 +58,12 @@ export function Gommette({ name, color, size }: { name: string; color: number; s
  * `grand` (Vision 1.1, Aujourd'hui) : logo et boutons sur une ligne, titre centré dessous.
  * T-150 (demande du DG du 30/11/2026) : « Ça coince » quitte la barre du haut et vit dans Plus (CoinceSheet ci-dessous).
  */
-export function Topbar({ title, sub, back, end, apres, grand }: { title: string; sub?: string; back?: string; screen?: string; end?: ComponentChildren; apres?: ComponentChildren; grand?: boolean }) {
+/** Dernier écran vu avant Plus : « Ça coince » (dans Plus) le note avec la remarque et propose sa vidéo (contrôle qualité de la demande n° 95) */
+let dernier = 'aujourdhui';
+export const dernierEcran = (): string => dernier;
+
+export function Topbar({ title, sub, back, end, apres, grand, screen }: { title: string; sub?: string; back?: string; screen?: string; end?: ComponentChildren; apres?: ComponentChildren; grand?: boolean }) {
+  useEffect(() => { if (screen && screen !== 'plus') dernier = screen; }, [screen]);
   return (
     <header class={grand ? 'topbar topbar-grand' : 'topbar'}>
       {back ? (
@@ -87,7 +92,7 @@ export function CoinceSheet({ screen, onVideo, onClose }: { screen: string; onVi
       {aide && onVideo && (
         <button type="button" class="coince-video" onClick={onVideo}>
           <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" width={16} height={16}><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
-          <span><b>Revoir la vidéo de cet écran</b><span>{aide.label} · {aide.duree}</span></span>
+          <span><b>Revoir la vidéo</b><span>{aide.label} · {aide.duree}</span></span>
         </button>
       )}
       {aide && <a class="coince-guide" href="#/guide">Toutes les vidéos</a>}
