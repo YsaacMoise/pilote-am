@@ -488,14 +488,14 @@ describe('contrôle du bulletin', () => {
 });
 
 describe('déclaration Pajemploi', () => {
-  it('cases dans l’ordre de la déclaration', () => {
+  it('cases dans l’ordre de l’écran Pajemploi 2026 (T-153)', () => {
     const ctx = makeCtx(contract(), [], [], '2026-11-01');
     const lines = declarationLines(ctx, computeMonth(ctx, '2026-10'));
     expect(lines.map((l) => l.label)).toEqual([
-      'Heures normales', 'Jours d’activité', 'Jours de congés payés', 'Heures complémentaires', 'Heures majorées',
+      'Heures complémentaires', 'Heures majorées', 'Jours de congés payés', 'Jours d’activité', 'Heures normales',
       'Salaire net', 'Indemnités d’entretien', 'Frais de repas', 'Frais kilométriques',
     ]);
-    expect(lines[0].value).toBe('195 h');
+    expect(lines[4].value).toBe('195 h');
     expect(lines[5].value).toBe(euros(68250));
   });
 });

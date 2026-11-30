@@ -170,7 +170,7 @@ function faites(min: number): string {
 }
 
 /**
- * Les cases de la déclaration Pajemploi, dans l'ordre. `pourParents` (lien des parents) : le salaire à confirmer ne nomme
+ * Les cases de la déclaration Pajemploi, dans l'ordre de son écran (T-153). `pourParents` (lien des parents) : le salaire à confirmer ne nomme
  * pas sa raison (décision du DG du 21/11/2026 : aucun motif d'absence de l'AM sur le lien des parents).
  */
 export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false): DeclLine[] {
@@ -182,13 +182,8 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
   const complete = t.yearType === 'complete' && !t.accueilOccasionnel;
   const majCompl = t.majorationCompl ?? 0;
   return [
-    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) + estimeOcc(r) },
-    { label: 'Jours d’activité', value: `${r.joursActivite}`, ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
-    {
-      label: 'Jours de congés payés',
-      value: complete ? '0' : `${r.cpJours}`,
-      hint: complete ? 'Année complète : les congés sont compris dans le salaire' : undefined,
-    },
+    // T-153 : ordre de l'écran Pajemploi de 2026 (guide Urssaf « Comment déclarer avec le service Pajemploi ? », mis à jour
+    // le 16/07/2026) : travail (complémentaires, majorées, congés payés, jours d'activité, heures normales), puis rémunération.
     {
       label: 'Heures complémentaires',
       value: caseHeures(r.complMin),
@@ -199,6 +194,13 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
       value: caseHeures(r.majContratMin + r.majMin),
       hint: `Au-delà de 45 h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%` + faites(r.majContratMin + r.majMin),
     },
+    {
+      label: 'Jours de congés payés',
+      value: complete ? '0' : `${r.cpJours}`,
+      hint: complete ? 'Année complète : les congés sont compris dans le salaire' : undefined,
+    },
+    { label: 'Jours d’activité', value: `${r.joursActivite}`, ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
+    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) + estimeOcc(r) },
     { label: 'Salaire net', value: euros(r.netTotal), ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
     {
       label: 'Indemnités d’entretien', value: euros(entretienDeclare(r)),
