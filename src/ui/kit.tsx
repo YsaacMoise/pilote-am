@@ -26,8 +26,9 @@ import { centsToInput, parseEuros } from '../engine/money';
 // T-150 piste A, après correction de la direction (30/11/2026) : une gamme oklch 0,645 / 0,068, initiale encre partout.
 // Les 3 premières (les plus vues) restent proches entre elles (bleu-vert, ardoise, bruyère) et loin du vert maison, de l'or
 // et de la brique. Les teintes à risque (sable proche de l'or, argile proche de la brique, rose) passent en 6e à 8e place.
-export const CHILD_COLORS = ['#589A9E', '#6A92B5', '#8D87B5', '#80966A', '#A380A5', '#A6885E', '#B37F72', '#B17C8C'];
-export const COLOR_NAMES = ['Pétrole', 'Ardoise', 'Bruyère', 'Mousse', 'Prune', 'Sable', 'Argile', 'Bois de rose'];
+// Contrôle des corrections : Prune (rose mauve, 5e) trop proche de Bruyère (écart 4,0) → remplacée par Sauge (oklch 0,62 / 0,068 / 165), direction.
+export const CHILD_COLORS = ['#589A9E', '#6A92B5', '#8D87B5', '#80966A', '#5E937C', '#A6885E', '#B37F72', '#B17C8C'];
+export const COLOR_NAMES = ['Pétrole', 'Ardoise', 'Bruyère', 'Mousse', 'Sauge', 'Sable', 'Argile', 'Bois de rose'];
 /** Couleur de l'initiale posée sur chaque teinte (même index que CHILD_COLORS) */
 export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A'];
 
