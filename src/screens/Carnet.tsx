@@ -56,7 +56,7 @@ const KINDS: KindDef[] = [
   { k: 'change', l: 'Change', icon: 'couche', ...avec(CHANGE_GROUPES) },
   { k: 'humeur', l: 'Humeur', icon: 'smile', ...avec(HUMEUR_GROUPES) },
   { k: 'soin', l: 'Soin', icon: 'pansement', ...avec(SOIN_GROUPES) },
-  { k: 'note', l: 'Note', icon: 'note', options: [] },
+  { k: 'note', l: 'Note', icon: 'edit', options: [] }, // T-150 : crayon, plus parlant que des lignes
 ];
 // Ce que les parents doivent apporter : ce n'est pas un moment de la journée, donc une tuile à part.
 // Enregistré comme une note « À apporter : couches » (lisible tel quel partout, même par une ancienne version de l'app).

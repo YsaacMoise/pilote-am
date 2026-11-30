@@ -36,6 +36,7 @@
   --maison-ink: #ffffff;   /* texte posé sur la teinte maison : 9,6:1 */
   --maison-press: #18365f;
   --maison-soft: #edf2f9;  /* fond d'un choix actif ; jamais en grand aplat */
+  --maison-pastille: #d9e3f2; /* pastille des pictogrammes (onglet actif, carnet) */
   --primary: var(--maison);
   --primary-ink: var(--maison-ink);
   --primary-press: var(--maison-press);
@@ -117,6 +118,7 @@
     --maison-ink: #141414;
     --maison-press: #b4cdee;
     --maison-soft: #1d2734;
+    --maison-pastille: #26354b;
     --primary: var(--maison);
     --primary-ink: var(--maison-ink);
     --primary-press: var(--maison-press);
@@ -155,6 +157,7 @@
   --maison-ink: #141414;
   --maison-press: #b4cdee;
   --maison-soft: #1d2734;
+  --maison-pastille: #26354b;
   --primary: var(--maison);
   --primary-ink: var(--maison-ink);
   --primary-press: var(--maison-press);
@@ -256,7 +259,10 @@ main {
   color: var(--tab-off); text-decoration: none; font-size: 14px; font-weight: 500; line-height: 1.15; border-radius: 28px;
 }
 .tabbar a[aria-current='page'] { color: var(--maison); font-weight: 600; }
-.tab-ico { width: 26px; height: 26px; display: grid; place-items: center; }
+/* T-150 (DG, 30/11) : pictogrammes plus grands ; l'onglet actif porte une pastille de la couleur maison */
+.tab-ico { width: 56px; height: 32px; display: grid; place-items: center; border-radius: 16px; }
+.tab-ico svg { width: 26px; height: 26px; }
+.tabbar a[aria-current='page'] .tab-ico { background: var(--maison-pastille); }
 
 .demo-banner {
   background: var(--surface-2); color: var(--ink-2); border-bottom: 1px solid var(--line); /* T-150 B : fond neutre, plus d'aplat beige */
@@ -612,15 +618,16 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* Six boutons Repas, Sommeil, Change, Humeur, Soin, Note ; « À apporter » en septième bouton large dessous */
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .quick button {
-  min-height: 64px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: none; color: var(--ink);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-weight: 600; font-size: 16px; cursor: pointer; padding: 8px 4px;
+  min-height: 92px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: none; color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 16px; cursor: pointer; padding: 8px 4px;
 }
 .quick button:active { background: var(--select); }
 .quick .q-large { grid-column: 1 / -1; min-height: 52px; flex-direction: row; justify-content: center; gap: 10px; padding: 8px 16px; }
 .quick .q-txt { display: inline; line-height: 1.2; }
 .quick .q-txt small { font-size: 16px; font-weight: 400; color: var(--ink-2); }
-.quick .q-ico { width: 24px; height: 24px; display: grid; place-items: center; background: none; color: var(--maison); }
-.quick .q-ico svg { width: 22px; height: 22px; stroke-width: 1.8; }
+/* T-150 (DG, 30/11) : pictogrammes du carnet plus grands, dans une pastille de la couleur maison */
+.quick .q-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--maison-pastille); color: var(--maison); }
+.quick .q-ico svg { width: 26px; height: 26px; stroke-width: 2; }
 /* Fil de la journée : heure, puis ce qui a été noté ; filet entre les lignes */
 .carnet-fil h2 { font-size: 20px; }
 .timeline { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
