@@ -5,7 +5,7 @@
 import { addDays, monthOf, addMonths, monthLabel, type ISODate, type Month } from '../engine/dates';
 import { changementsDepuisDeclaration, texteChangement } from '../declares';
 import { dayInfo, inContract, type Ctx } from '../engine/payroll';
-import { computeMonth, declarationLines, entretienDeclare, reductionVersee, repasDeclare, totalAVerser } from '../engine/month';
+import { computeMonth, declarationLines, entretienDeclare, moisADeclarer, reductionVersee, repasDeclare, totalAVerser } from '../engine/month';
 import { baremesAttendus } from '../engine/rates';
 import { CHILD_ABS_LABEL, type Journal, type Plage, type Presence } from '../engine/model';
 import { detailReveilOublie, estNoteSante, reveilOublie } from '../engine/carnet';
@@ -47,8 +47,10 @@ export interface MoisParent {
   lignes: LigneDecl[];
   /** T-146 : le mois a changé depuis la déclaration notée par l'AM (texte pour le parent) */
   changement?: string;
-  /** T-146 : jours prévus du mois en cours comptés en estimation (jamais en accueil occasionnel) */
+  /** T-146 : jours prévus du mois en cours comptés en estimation */
   estime?: boolean;
+  /** T-147 : accueil occasionnel : les heures et le salaire des jours prévus aussi */
+  estimeHeures?: boolean;
   /** T-031 : mois que l'app ne calcule pas (cas non géré) : aucun montant ni aucune case n'est envoyé */
   nonGere?: boolean;
   joursAccueil: number;
@@ -100,7 +102,7 @@ function changementPourParents(ctx: Ctx, m: Month, r: ReturnType<typeof computeM
 }
 
 function moisParent(ctx: Ctx, m: Month, enfants: number): MoisParent | null {
-  const r = computeMonth(ctx, m, enfants);
+  const r = moisADeclarer(ctx, m, enfants);
   if (!r.active || r.fromHistory) return null;
   const absences = [...ctx.days.values()].filter((x) => monthOf(x.date) === m && x.abs && inContract(ctx.c, x.date)).length;
   // T-103 (D4) : mois dont les barèmes ne sont pas publiés : rien n'est envoyé, comme un mois non calculé.
@@ -120,6 +122,7 @@ function moisParent(ctx: Ctx, m: Month, enfants: number): MoisParent | null {
     lignes: declarationLines(ctx, r, true).map((l) => (l.hint ? { label: l.label, value: l.value, hint: l.hint } : { label: l.label, value: l.value })),
     ...changementPourParents(ctx, m, r),
     ...(r.joursPrevus ? { estime: true } : {}),
+    ...(r.occasionnelEstime ? { estimeHeures: true } : {}),
     joursAccueil: r.presenceDays,
     absences,
   };

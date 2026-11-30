@@ -2,7 +2,7 @@ import { AVERTISSEMENT_CALCUL, PAJEMPLOI_PLUS_DATE, PAJEMPLOI_PLUS_RAPPEL } from
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ctxFor, logUsage, putContract, toast, useStore, state } from '../store';
 import { addMonths, dayLabel, eachDay, firstDay, lastDay, monthLabel, monthOf, today, weekday, type ISODate, type Month } from '../engine/dates';
-import { computeMonth, declarationLines, declarationText, entretienDeclare, MESSAGE_REDUCTION_HS_BRUT, moisEnCoursAu, repasDeclare, totalAVerser } from '../engine/month';
+import { computeMonth, declarationLines, declarationText, entretienDeclare, MESSAGE_REDUCTION_HS_BRUT, moisADeclarer, moisEnCoursAu, repasDeclare, totalAVerser } from '../engine/month';
 import { dayInfo, PREFIXE_ENTRETIEN_SOUS_MIN, termsAt } from '../engine/payroll';
 import { MESSAGE_CONGES_DEPART, MESSAGE_SOLDE_CONGES } from '../engine/conges';
 import { CongesDepart } from './CongesDepart';
@@ -141,7 +141,8 @@ export function Mois({ month: m0, cid: c0 }: { month?: string; cid?: string }) {
 
 /** Un mois est calculé pour un contrat : ni repris de l'historique, ni barèmes attendus, ni cas à régler (T-031, T-103, T-116, T-119). */
 function calcule(c: Contract, month: Month) {
-  const r = computeMonth(ctxFor(c), month, state.settings.enfantsACharge);
+  // T-147 : le mois tel qu'il se déclare (accueil occasionnel du mois en cours : jours prévus estimés).
+  const r = moisADeclarer(ctxFor(c), month, state.settings.enfantsACharge);
   const ok = !r.fromHistory && !baremesAttendus(firstDay(month)) && r.nonGere.length === 0;
   return { r, ok };
 }
@@ -325,7 +326,7 @@ function VueMois({ list, month, paieVue, setPaieVue, enfant, lunetteRef, onChois
 
 function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; month: Month; onEdit: (d: string) => void; paieVue: boolean; setPaieVue: (v: boolean) => void }) {
   const ctx = ctxFor(c);
-  const r = computeMonth(ctx, month, state.settings.enfantsACharge);
+  const r = moisADeclarer(ctx, month, state.settings.enfantsACharge);
   const lines = declarationLines(ctx, r);
   const current = month === monthOf(today());
   const totalVerse = totalAVerser(r);
@@ -548,7 +549,7 @@ function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; mon
         {r.brutConnu && r.reductionHS > 0 && <span class="summary-sub">et réduction de cotisations des heures complémentaires et majorées {euros(r.reductionHS)}</span>}
         {/* T-118 (ajout du DG du 26/11) : informations neutres, sans couleur d'alerte (plus de pastille orange). */}
         {!r.brutConnu && <span class="summary-info"><Icon name="info" size={16} /><span>Brut non affiché : <a href={`#/contrat/${c.id}`}>indique ton taux horaire brut dans le contrat</a>.</span></span>}
-        {enCours && <span class="summary-info"><Icon name="info" size={16} /><span>{texteMoisEnCours(month, finAttendue, !!c.accueilOccasionnel)}</span></span>}
+        {enCours && <span class="summary-info"><Icon name="info" size={16} /><span>{texteMoisEnCours(month, finAttendue, !!c.accueilOccasionnel, !!r.occasionnelEstime)}</span></span>}
       </TonMois>
 
       <details class="more">

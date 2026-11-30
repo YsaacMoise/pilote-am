@@ -1,7 +1,7 @@
 // Récapitulatif mensuel par enfant, dans l'ordre de la déclaration Pajemploi.
-import { lastDay, monthLabel, type Month } from './dates';
+import { addDays, eachDay, lastDay, monthLabel, type Month } from './dates';
 import { cpForMonth } from './conges';
-import { brutConnu, brutDuNetMois, monthBase, termsAt, type Ctx, type MonthBase } from './payroll';
+import { brutConnu, brutDuNetMois, dayInfo, inContract, monthBase, termsAt, type Ctx, type MonthBase } from './payroll';
 import { REDUCTION_HS } from './rates';
 import { regionDe } from './regions';
 
@@ -39,6 +39,38 @@ export interface MonthResult extends MonthBase {
 /** Mois calculé (T-103 : une seule lecture, aussi pour un CDD : F11, F12) */
 export function computeMonth(ctx: Ctx, m: Month, enfants = 0): MonthResult {
   return computeMonthLecture(ctx, m, enfants);
+}
+
+/**
+ * Mois tel qu'il se déclare à Pajemploi et s'affiche (cases, total, détail, relevé, lien des parents). Les impôts et la fin
+ * de contrat lisent computeMonth.
+ * T-147 (suite de la décision du DG du 30/11/2026 sur la T-146) : accueil occasionnel, mois en cours : le salaire se paie aussi
+ * par jour. Les jours prévus encore à venir sont comptés comme faits : c'est le même mois calculé au dernier jour (celui de
+ * « si les jours restants se passent comme prévu »), en estimation. Entretien et repas gardent la forme de la T-146 (jours
+ * passés + part prévue). Si ce calcul refuse le mois, le mois reste tel quel.
+ */
+export function moisADeclarer(ctx: Ctx, m: Month, enfants = 0): MonthResult {
+  const r = computeMonth(ctx, m, enfants);
+  if (!ctx.c.accueilOccasionnel || !r.active || r.fromHistory || r.nonGere.length) return r;
+  const fin = lastDay(m);
+  if (ctx.today >= fin || ctx.today < `${m}-01`) return r;
+  let n = 0;
+  for (const d of eachDay(addDays(ctx.today, 1), fin)) {
+    if (!inContract(ctx.c, d)) continue;
+    const di = dayInfo(ctx, d);
+    if (di.kind === 'prevu' && di.plannedMin > 0) n++;
+  }
+  if (!n) return r;
+  const f = computeMonth({ ...ctx, today: fin, cache: new Map() }, m, enfants);
+  if (f.nonGere.length || !f.active) return r;
+  return {
+    ...f,
+    alerts: r.alerts,
+    entretien: r.entretien, entretienPrevu: Math.max(0, f.entretien - r.entretien),
+    repas: r.repas, repasPrevu: Math.max(0, f.repas - r.repas),
+    presenceDays: r.presenceDays, joursPrevus: n,
+    occasionnelEstime: true,
+  };
 }
 
 function computeMonthLecture(ctx: Ctx, m: Month, enfants = 0): MonthResult {
@@ -96,6 +128,9 @@ export function totalAVerser(r: MonthResult): number {
 export function entretienDeclare(r: MonthResult): number { return r.entretien + (r.entretienPrevu ?? 0); }
 export function repasDeclare(r: MonthResult): number { return r.repas + (r.repasPrevu ?? 0); }
 const dontPrevus = (n: number) => `dont ${n} prévu${n > 1 ? 's' : ''}, estimation`;
+/** T-147 : « 3 jours prévus » (accueil occasionnel, mois en cours) */
+const prevusTexte = (r: MonthResult) => `${r.joursPrevus} jour${(r.joursPrevus ?? 0) > 1 ? 's' : ''} prévu${(r.joursPrevus ?? 0) > 1 ? 's' : ''}`;
+const estimeOcc = (r: MonthResult) => (r.occasionnelEstime ? ', jours prévus compris (estimation)' : '');
 
 /** T-109 : réduction comptée dans le total (brut exact seulement : jamais un montant estimé) */
 export function reductionVersee(r: MonthResult): number {
@@ -129,8 +164,8 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
   const complete = t.yearType === 'complete' && !t.accueilOccasionnel;
   const majCompl = t.majorationCompl ?? 0;
   return [
-    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) },
-    { label: 'Jours d’activité', value: `${r.joursActivite}` },
+    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) + estimeOcc(r) },
+    { label: 'Jours d’activité', value: `${r.joursActivite}`, ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
     {
       label: 'Jours de congés payés',
       value: complete ? '0' : `${r.cpJours}`,
@@ -146,7 +181,7 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
       value: hoursLabel(r.majContratMin + r.majMin),
       hint: `Au-delà de 45 h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%`,
     },
-    { label: 'Salaire net', value: euros(r.netTotal) },
+    { label: 'Salaire net', value: euros(r.netTotal), ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
     {
       label: 'Indemnités d’entretien', value: euros(entretienDeclare(r)),
       hint: (() => { const n = r.presenceDays + (r.joursPrevus ?? 0); return `${n} jour${n > 1 ? 's' : ''} d’accueil${r.joursPrevus ? `, ${dontPrevus(r.joursPrevus)}` : ''}`; })(),
