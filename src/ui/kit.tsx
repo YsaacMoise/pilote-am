@@ -20,17 +20,15 @@ import { centsToInput, parseEuros } from '../engine/money';
 
 // Vision 1.1 (T-126) : 8 teintes minérales. L'index de chaque enfant ne change pas (données inchangées) ; seule la teinte
 // affichée change.
-// T-150 piste B « Cadran bleu » (correction) : teintes sourdes de cadran, OKLCH clarté 0,61 à 0,67, chroma 0,062 à 0,07.
-// Les trois premières (Sauge, Mousse, Vert-de-gris) forment une famille calme, loin du bleu maison, de l'or et de la brique.
-// Teintes à risque (Argile près de la brique, Pétrole près du bleu, Prune près du rose) en positions 6 à 8.
-// Écart OKLab entre deux teintes : 5,8 au moins. Sur blanc 3:1 au moins, sur nuit 5:1 au moins, initiale encre 4,6:1 au moins.
+// T-152 (DG, 30/11/2026) : retour aux couleurs d'enfant d'avant la T-150 ; la nouvelle palette changeait la couleur des enfants
+// existants. Les couleurs d'enfant seront repensées avec la refonte des cartes et des couleurs (T-151).
 // 8 couleurs : 4 enfants accueillis en même temps (CASF L421-4), un de plus par dérogation, et des contrats à temps partiel
 // qui ne se croisent pas. Chaque couleur va à un seul enfant en cours de contrat. Nouvelles couleurs ajoutées à la fin
 // (les contrats existants gardent la leur).
-export const CHILD_COLORS = ['#599179', '#83996D', '#639F9C', '#957EA9', '#8793BE', '#AE796B', '#5B8CA5', '#B38499'];
-export const COLOR_NAMES = ['Sauge', 'Mousse', 'Vert-de-gris', 'Bruyère', 'Lavande', 'Argile', 'Pétrole', 'Prune'];
+export const CHILD_COLORS = ['#CDB48A', '#A9B59E', '#B0A194', '#C58F72', '#A497AE', '#7FA39A', '#656D4D', '#7D5E6B'];
+export const COLOR_NAMES = ['Sable', 'Sauge', 'Pierre', 'Argile', 'Bruyère', 'Vert-de-gris', 'Mousse', 'Prune'];
 /** Couleur de l'initiale posée sur chaque teinte (même index que CHILD_COLORS) */
-export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A'];
+export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#FFFFFF', '#FFFFFF'];
 
 /** Couleurs déjà prises par les autres enfants en cours de contrat (index → prénom) */
 export function couleursPrises(contracts: { id: string; child: string; color: number; end?: string }[], exceptId: string, at: string): Map<number, string> {
