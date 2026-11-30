@@ -28,12 +28,12 @@ export function TexteMontants({ t }: { t?: string }) {
 }
 
 /** Le geste qui montre ou recache la paie, sur place. */
-export function BoutonPaie({ ecran }: { ecran: string }) {
+export function BoutonPaie({ ecran, voir = 'Voir ma paie', cacher = 'Cacher ma paie' }: { ecran: string; voir?: string; cacher?: string }) {
   const [vu, set] = usePaieVue();
   return (
     <button class="btn btn-outline btn-sm bouton-paie" type="button" aria-pressed={vu}
       onClick={() => { if (!vu) logUsage('paie_vue', ecran); set(!vu); }}>
-      {vu ? 'Cacher ma paie' : 'Voir ma paie'}
+      {vu ? cacher : voir}
     </button>
   );
 }

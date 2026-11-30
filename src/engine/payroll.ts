@@ -1338,17 +1338,20 @@ export function montantJourOccasionnel(ctx: Ctx, d: ISODate): number {
 
 function appliquerOccasionnel(ctx: Ctx, r: MonthBase, m: Month, inSeg: (d: ISODate) => boolean) {
   const c = ctx.c;
-  let normal = 0, compl = 0, maj = 0, jours = 0;
+  let normal = 0, compl = 0, maj = 0, jours = 0, plusAbsence = 0;
   for (const d of eachDay(firstDay(m), lastDay(m))) {
     if (!inSeg(d)) continue;
     const h = heuresOccasionnel(ctx, d);
     normal += h.normal; compl += h.compl; maj += h.maj;
+    // T-145 : heures en plus d'une semaine avec absence, déjà dans `normal` (aide de la case « Heures normales »).
+    if (inContract(c, d)) plusAbsence += weekOvertimeDetail(ctx, mondayOf(d)).parJour.get(d)?.normal ?? 0;
     const di = dayInfo(ctx, d);
     if ((di.kind === 'present' || di.kind === 'prevu') && di.presentMin > 0) jours++;
   }
   const t = termsAt(c, firstDay(m) > c.start ? firstDay(m) : c.start);
   r.salaireMens = 0; r.mensuelMin = 0; r.paidFraction = 1; r.retenue = 0;
-  r.majContratMin = 0; r.majContratAmount = 0; r.normalesPlusMin = 0; r.normalesPlusAmount = 0; r.complPrevuMin = undefined;
+  // T-145 : normalesPlusMin sert seulement à l'aide ; leur montant est dans r.base (normalesPlusAmount reste à 0).
+  r.majContratMin = 0; r.majContratAmount = 0; r.normalesPlusMin = plusAbsence; r.normalesPlusAmount = 0; r.complPrevuMin = undefined;
   r.normalesMin = normal; r.heuresNormales = Math.round(normal / 60);
   r.base = Math.round((normal * t.rateNet) / 60);
   r.complMin = compl; r.complAmount = Math.round((compl * t.rateNet * (100 + (t.majorationCompl ?? 0))) / 100 / 60);

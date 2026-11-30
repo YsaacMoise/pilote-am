@@ -99,6 +99,16 @@ export function reductionVersee(r: MonthResult): number {
 
 export const MESSAGE_REDUCTION_HS_BRUT = 'Heures complémentaires ou majorées ce mois : leur réduction de cotisations (11,31 % de leur brut) s’ajoute à la somme à verser. Indique ton taux horaire brut dans le contrat pour qu’elle soit comptée dans le total.';
 
+/**
+ * T-145 : aide de la case « Heures normales ». Les heures faites en plus une semaine avec absence n'y dépassent pas la durée
+ * du contrat : ce ne sont pas des heures complémentaires (CCN 96.4 ; T-103 H9, T-109). L'aide le dit, avec leur nombre.
+ */
+export function aideHeuresNormales(r: MonthResult, occasionnel = false): string {
+  const base = occasionnel ? 'Les heures d’accueil payées ce mois' : 'Les heures du contrat payées ce mois';
+  const plus = r.normalesPlusMin ?? 0;
+  return `${base}, jusqu’à 45 h par semaine, arrondies à l’heure${plus > 0 ? `, dont ${hoursLabel(plus)} en plus du planning une semaine avec absence` : ''}`;
+}
+
 export interface DeclLine { label: string; value: string; hint?: string }
 
 /**
@@ -114,7 +124,7 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
   const complete = t.yearType === 'complete' && !t.accueilOccasionnel;
   const majCompl = t.majorationCompl ?? 0;
   return [
-    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: t.accueilOccasionnel ? 'Les heures d’accueil payées ce mois, jusqu’à 45 h par semaine, arrondies à l’heure' : 'Les heures payées chaque mois, jusqu’à 45 h par semaine, arrondies à l’heure' },
+    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) },
     { label: 'Jours d’activité', value: `${r.joursActivite}` },
     {
       label: 'Jours de congés payés',
