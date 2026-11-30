@@ -125,7 +125,7 @@ export function Today() {
             {days.map((d) => {
               const flag = s.contracts.some((c) => dayInfo(ctxFor(c), d).departOublie);
               return (
-                <button aria-pressed={d === day} onClick={() => setDay(d)}>
+                <button aria-pressed={d === day} aria-current={d === t ? 'date' : undefined} onClick={() => setDay(d)}>
                   <span class="d-name">{d === t ? 'auj.' : JOUR_NOMS[weekday(d) - 1].slice(0, 3) + '.'}</span>{' '}
                   <span class="d-num">{Number(d.slice(8))}</span>
                   <span class="sr-only"> {MOIS_NOMS[Number(d.slice(5, 7)) - 1]}{flag ? ', départ non pointé' : ''}</span>
