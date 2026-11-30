@@ -14,7 +14,7 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #f1f1ef;    /* surface secondaire : bouton second, segment */
-  --select: #f4f4f2;       /* sélection douce */
+  --select: var(--maison-soft); /* sélection douce : voile vert du cadran (T-150 A) */
   --ink: #1f1c1a;
   --ink-2: #55534f;        /* texte second : 7,7:1 sur le fond, 6,8:1 sur surface-2 (T-150) */
   --tab-off: #55534f;      /* onglet inactif (T-150) */
@@ -22,6 +22,15 @@
   --piste: #e2e1dd;        /* piste des jauges */
   --line: #d6d4d0;         /* filet des blocs non touchables (T-150 : 1,5:1) ; ce qui se touche a le contour --line-strong */
   --line-strong: #8a8884;  /* contour des champs et interrupteurs : 3:1 au moins (3,5:1 sur le fond) */
+  /* T-150 piste A « Cadran vert » : une seule teinte maison, le vert profond d'un cadran de montre.
+     Elle va sur ce qui se touche (bouton principal, onglet actif, liens, choix actifs), les chiffres clés et les graphiques. Jamais en aplat d'écran. */
+  --maison: #1D5A41;       /* oklch(0,42 0,075 163) : 8,1:1 sur blanc, 7,2:1 sur surface-2 */
+  --maison-ink: #1D5A41;   /* texte vert (liens, chiffres clés) */
+  --maison-press: #114531; /* appui */
+  --maison-soft: #E9F8F0;  /* fond d'un choix actif ; jamais en bandeau */
+  --maison-on: #ffffff;    /* texte posé sur le vert : 8,1:1 */
+  --maison-fond: #1D5A41;  /* grand rond ou tuile pleine (jour : le vert même) */
+  --maison-fond-ink: #ffffff;
   --or: #b8975a;           /* aujourd'hui, maintenant, ce qui attend ; jamais pour du texte courant */
   --or-ink: #7a5e2e;       /* texte or : 6:1 */
   --brique: #a8563a;       /* alerte : 5,2:1 sur le fond */
@@ -29,9 +38,9 @@
   --alerte-ink: #7e3b24;
   --afaire-bg: #efe3cc;
   --afaire-ink: #5c4520;
-  --primary: #1f1c1a;
-  --primary-ink: #ffffff;
-  --primary-press: #3a3532;
+  --primary: var(--maison);
+  --primary-ink: var(--maison-on);
+  --primary-press: var(--maison-press);
   --tabbar-bg: rgb(255 255 255 / 0.96); /* maquette 0,86 ; 0,96 garde 4,5:1 aux onglets même sur un aplat encre */
   --tabbar-line: rgb(31 28 26 / 0.07);
   --tabbar-shadow: 0 8px 24px rgb(31 28 26 / 0.10);
@@ -42,7 +51,7 @@
   --accent-large: var(--or-ink);
   --accent-ink: var(--or-ink);
   --accent-soft: var(--afaire-bg);
-  --primary-soft: var(--select);
+  --primary-soft: var(--maison-soft);
   --sauge: var(--ink-2);
   --sauge-soft: var(--surface-2);
   --ok: var(--ink);
@@ -86,7 +95,14 @@
     --bg: #141414;
     --surface: #1f1f1f;
     --surface-2: #2a2a2a;
-    --select: #2a2a2a;
+    --select: var(--maison-soft);
+    --maison: #8CB6A1;       /* nuit : vert-de-gris clair du cadran, 8,2:1 sur #141414, 7,3:1 sur la surface */
+    --maison-ink: #8CB6A1;
+    --maison-press: #AACDBB;
+    --maison-fond: #173B2B;  /* grand rond ou tuile pleine, toujours cerclé de --maison */
+    --maison-fond-ink: #f2f2f2; /* 11:1 */
+    --maison-soft: #1C2F26;  /* fond d'un choix actif */
+    --maison-on: #141414;    /* texte posé sur le vert clair : 8,2:1 */
     --ink: #f2f2f2;
     --ink-2: #b8b8b8;
     --tab-off: #b8b8b8;
@@ -101,9 +117,9 @@
     --alerte-ink: #e7a58c;
     --afaire-bg: #3a3022;
     --afaire-ink: #e3c58f;
-    --primary: #f2f2f2;
-    --primary-ink: #141414;
-    --primary-press: #ffffff;
+    --primary: var(--maison);
+    --primary-ink: var(--maison-on);
+    --primary-press: var(--maison-press);
     --tabbar-bg: rgb(31 31 31 / 0.96);
     --tabbar-line: rgb(242 242 242 / 0.08);
     --tabbar-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
@@ -116,7 +132,14 @@
   --bg: #141414;
   --surface: #1f1f1f;
   --surface-2: #2a2a2a;
-  --select: #2a2a2a;
+  --select: var(--maison-soft);
+  --maison: #8CB6A1;       /* nuit : vert-de-gris clair du cadran, 8,2:1 sur #141414, 7,3:1 sur la surface */
+  --maison-ink: #8CB6A1;
+  --maison-press: #AACDBB;
+  --maison-fond: #173B2B;  /* grand rond ou tuile pleine, toujours cerclé de --maison */
+  --maison-fond-ink: #f2f2f2; /* 11:1 */
+  --maison-soft: #1C2F26;  /* fond d'un choix actif */
+  --maison-on: #141414;    /* texte posé sur le vert clair : 8,2:1 */
   --ink: #f2f2f2;
   --ink-2: #b8b8b8;
   --tab-off: #b8b8b8;
@@ -131,9 +154,9 @@
   --alerte-ink: #e7a58c;
   --afaire-bg: #3a3022;
   --afaire-ink: #e3c58f;
-  --primary: #f2f2f2;
-  --primary-ink: #141414;
-  --primary-press: #ffffff;
+  --primary: var(--maison);
+  --primary-ink: var(--maison-on);
+  --primary-press: var(--maison-press);
   --tabbar-bg: rgb(31 31 31 / 0.96);
   --tabbar-line: rgb(242 242 242 / 0.08);
   --tabbar-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
@@ -164,7 +187,7 @@ h2 { font-size: 22px; }
 h3 { font-size: 17px; }
 b, strong { font-weight: 600; }
 p { margin: 0; }
-a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a { color: var(--maison-ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .num { font-variant-numeric: tabular-nums; }
 /* Chiffres, heures et montants en Radio Canada, chiffres tabulaires : les colonnes tombent juste. */
 .num, .tl-time, .decl-value, .kv dd, .input.num, input[type='time'], .stepper output, .total, .big-time, .big-stat b, .stat-grid b, .daystrip .d-num {
@@ -227,14 +250,15 @@ main {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   color: var(--tab-off); text-decoration: none; font-size: 14px; font-weight: 500; line-height: 1.15; border-radius: 28px;
 }
-.tabbar a[aria-current='page'] { color: var(--ink); font-weight: 600; }
+.tabbar a[aria-current='page'] { color: var(--maison-ink); font-weight: 600; } /* T-150 A : onglet actif au vert maison */
 .tab-ico { width: 26px; height: 26px; display: grid; place-items: center; }
 
 .demo-banner {
-  background: var(--afaire-bg); color: var(--afaire-ink);
+  background: var(--surface-2); color: var(--ink); border-bottom: 1px solid var(--line); /* T-150 A : gris neutre, plus d'aplat sable pleine largeur */
   padding: calc(var(--safe-t) + 6px) var(--gutter) 6px;
   display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;
 }
+.demo-banner > svg { color: var(--or-ink); }
 .demo-banner > span { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .demo-banner > svg { flex: none; } /* T-150 : l'icône ne s'écrase plus quand le texte grossit */
 .demo-banner + .app .topbar { padding-top: 8px; }
@@ -268,11 +292,11 @@ main {
 .btn-primary { background: var(--primary); color: var(--primary-ink); min-height: 52px; }
 .btn-primary:active { background: var(--primary-press); }
 /* Bouton or (ancien « argile ») : encre sur or, 6,1:1 */
-.btn-accent { background: var(--or); color: #1f1c1a; min-height: 52px; }
+.btn-accent { background: var(--maison); color: var(--maison-on); min-height: 52px; } /* T-150 A : l'appel principal de l'accueil passe au vert maison ; l'or reste à « ce qui attend » */
 .btn-accent:active { filter: brightness(0.95); }
 .btn-secondary { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.btn-ghost { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; font-weight: 400; }
-.btn-outline { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); min-height: 44px; }
+.btn-ghost { background: transparent; color: var(--maison-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; font-weight: 400; }
+.btn-outline { background: transparent; color: var(--maison-ink); box-shadow: inset 0 0 0 1.5px var(--maison); min-height: 44px; } /* T-150 A : action seconde au vert maison */
 .btn-danger { background: var(--alerte-bg); color: var(--alerte-ink); }
 .btn-block { width: 100%; }
 .btn-lg { min-height: 54px; font-size: 18px; }
@@ -350,6 +374,11 @@ main {
 .daystrip .d-num { font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1.1; }
 .daystrip .d-name { font-size: 14px; font-weight: 400; color: var(--ink-2); }
 .daystrip button[aria-pressed='true'] { background: var(--or); }
+/* T-150 A : un autre jour choisi prend le vert (choix actif) ; l'or reste à aujourd'hui */
+.daystrip button[aria-pressed='true']:not(.auj) { background: var(--maison); }
+.daystrip button[aria-pressed='true']:not(.auj) .d-num, .daystrip button[aria-pressed='true']:not(.auj) .d-name { color: var(--maison-on); }
+.daystrip button[aria-pressed='true']:not(.auj) .d-dot { background: var(--maison-on); }
+.daystrip button.auj:not([aria-pressed='true']) .d-name { color: var(--or-ink); font-weight: 600; } /* aujourd'hui reste repéré en or */
 .daystrip button[aria-pressed='true'] .d-num, .daystrip button[aria-pressed='true'] .d-name { color: #1f1c1a; }
 .daystrip .d-dot { width: 6px; height: 6px; border-radius: 3px; background: var(--brique); opacity: 0; }
 .daystrip .d-dot.on { opacity: 1; }
@@ -397,9 +426,9 @@ main {
 .cad-initiales text { font-family: var(--font-display); font-size: 12px; font-weight: 600; }
 .cad-pastille { stroke: var(--bg); stroke-width: 2; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .cad-prevu { stroke: color-mix(in srgb, var(--g) 28%, #141414); }
+  :root:not([data-theme='light']) .cad-prevu { stroke: color-mix(in srgb, var(--g) 45%, #141414); }
 }
-:root[data-theme='dark'] .cad-prevu { stroke: color-mix(in srgb, var(--g) 28%, #141414); }
+:root[data-theme='dark'] .cad-prevu { stroke: color-mix(in srgb, var(--g) 45%, #141414); }
 
 /* Étiquettes : pilule de 30 px, 13 à 15 px ; alerte (brique), « À faire » (or), neutre (surface secondaire) */
 .tag {
@@ -477,7 +506,7 @@ a.li:active, button.li:active { background: var(--select); }
 details.more { background: var(--surface); border-radius: var(--r-md); border: 1px solid var(--line); box-shadow: var(--shadow); }
 details.more > summary { min-height: 52px; padding: 12px 16px; font-weight: 600; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
 details.more > summary::-webkit-details-marker { display: none; }
-details.more > summary::after { content: '+'; font-size: 24px; color: var(--accent-ink); line-height: 1; }
+details.more > summary::after { content: '+'; font-size: 24px; color: var(--maison-ink); line-height: 1; }
 details.more[open] > summary::after { content: '–'; }
 details.more > .more-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 
@@ -511,11 +540,11 @@ legend { font-family: var(--font-display); font-weight: 600; font-size: 20px; pa
   min-height: 52px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--surface); padding: 10px 16px;
   display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; width: 100%; color: var(--ink);
 }
-.choice[aria-checked='true'], .choice[aria-pressed='true'], .choice[aria-expanded='true'] { border-color: var(--ink); background: var(--select); font-weight: 600; }
+.choice[aria-checked='true'], .choice[aria-pressed='true'], .choice[aria-expanded='true'] { border-color: var(--maison); box-shadow: inset 0 0 0 1px var(--maison); background: var(--maison-soft); font-weight: 600; }
 .choice .c-sub { display: block; font-size: 15px; color: var(--ink-2); font-weight: 400; }
 .choice .c-radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); flex: none; display: grid; place-items: center; }
-.choice[aria-checked='true'] .c-radio { border-color: var(--ink); }
-.choice[aria-checked='true'] .c-radio::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.choice[aria-checked='true'] .c-radio { border-color: var(--maison); }
+.choice[aria-checked='true'] .c-radio::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--maison); }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 /* Puce d'enfant : pastille et prénom ; choisie = encre */
@@ -526,7 +555,7 @@ legend { font-family: var(--font-display); font-weight: 600; font-size: 20px; pa
 .chip[aria-pressed='true'], .chip[aria-checked='true'] { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); font-weight: 600; }
 /* Compteur : deux ronds de 44 px et la valeur au milieu */
 .stepper { display: inline-flex; align-items: center; gap: 4px; background: transparent; border: 0; border-radius: 0; padding: 0; }
-.stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; font-size: 22px; font-weight: 400; cursor: pointer; color: var(--ink); }
+.stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; font-size: 22px; font-weight: 400; cursor: pointer; color: var(--maison-ink); }
 .stepper output { min-width: 32px; text-align: center; font-weight: 600; font-size: 19px; }
 /* Interrupteur : encre quand il est mis */
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
@@ -586,7 +615,7 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .quick .q-large { grid-column: 1 / -1; min-height: 52px; flex-direction: row; justify-content: center; gap: 10px; padding: 8px 16px; }
 .quick .q-txt { display: inline; line-height: 1.2; }
 .quick .q-txt small { font-size: 16px; font-weight: 400; color: var(--ink-2); }
-.quick .q-ico { width: 24px; height: 24px; display: grid; place-items: center; background: none; color: var(--ink); }
+.quick .q-ico { width: 24px; height: 24px; display: grid; place-items: center; background: none; color: var(--maison-ink); }
 .quick .q-ico svg { width: 22px; height: 22px; stroke-width: 1.8; }
 /* Fil de la journée : heure, puis ce qui a été noté ; filet entre les lignes */
 .carnet-fil h2 { font-size: 20px; }
@@ -614,12 +643,12 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ce-nom { font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ce-enfant[aria-pressed='true'] { color: var(--ink); }
 .ce-enfant[aria-pressed='true'] .ce-nom { font-weight: 600; }
-.ce-enfant[aria-pressed='true'] .gommette, .ce-enfant[aria-pressed='true'] .ce-tous { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--or); }
+.ce-enfant[aria-pressed='true'] .gommette, .ce-enfant[aria-pressed='true'] .ce-tous { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--maison); }
 /* Réglette de la journée (graphique, il double le fil écrit) */
 .reglette svg { width: 100%; height: auto; display: block; overflow: visible; }
 .rg-axe { stroke: var(--repere); stroke-width: 1.5; }
 .rg-heures text { font-family: var(--font-body); font-size: 14px; fill: var(--ink-2); }
-.rg-point { fill: var(--ink); }
+.rg-point { fill: var(--maison); }
 .rg-ico { color: var(--ink); }
 .rg-ico-fond { fill: var(--bg); }
 .rg-sommeil { fill: color-mix(in srgb, var(--g) 45%, #ffffff); }
@@ -627,9 +656,9 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .rg-bulle { fill: var(--or); }
 .rg-bulle-txt { font-family: var(--font-display); font-size: 13px; font-weight: 600; fill: #1f1c1a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .rg-sommeil { fill: color-mix(in srgb, var(--g) 28%, #141414); }
+  :root:not([data-theme='light']) .rg-sommeil { fill: color-mix(in srgb, var(--g) 40%, #141414); }
 }
-:root[data-theme='dark'] .rg-sommeil { fill: color-mix(in srgb, var(--g) 28%, #141414); }
+:root[data-theme='dark'] .rg-sommeil { fill: color-mix(in srgb, var(--g) 40%, #141414); }
 .hint.warn { color: var(--warn); font-weight: 600; }
 .choice-champ { padding: 4px 4px 8px; }
 .choices-titre { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin: 6px 2px 0; }
@@ -682,7 +711,7 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .big-stat b { font-size: 30px; font-weight: 600; line-height: 1; }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .stat-grid > div { background: var(--bg); border-radius: var(--r-btn); padding: 12px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-.stat-grid b { font-size: 24px; font-weight: 600; line-height: 1; }
+.stat-grid b { font-size: 24px; font-weight: 600; line-height: 1; color: var(--maison-ink); }
 .stat-grid span { font-size: 15px; color: var(--ink-2); line-height: 1.25; }
 .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .month-nav h2 { text-align: center; flex: 1; font-size: 28px; }
@@ -708,24 +737,25 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .tuile-etat { font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.2; }
 .tuile-sous { font-size: 15px; color: var(--ink-2); line-height: 1.25; }
 .tuile-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tuile-encre { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
-.tuile-encre .tuile-valeur svg { color: var(--or); }
+.tuile-encre { background: var(--maison-fond); color: var(--maison-fond-ink); border-color: var(--maison); } /* nuit : cadran vert sombre cerclé de vert clair */
+.tuile-encre .tuile-valeur svg { color: var(--maison-fond-ink); }
+.tuile-encre .tuile-sous { color: var(--maison-fond-ink); }
 .jauge-piste { fill: none; stroke: var(--piste); stroke-width: 4; }
-.jauge-part { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.jauge-part { fill: none; stroke: var(--maison); stroke-width: 4; stroke-linecap: round; }
 
 /* ---------- Fiche de l'enfant (Vision 1.1) ---------- */
 .fiche-onglets { grid-auto-columns: 1fr; }
 .fiche-onglets a { min-height: 44px; display: grid; place-items: center; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 400; }
 .cadran-contrat svg { width: 160px; height: 160px; display: block; margin: 4px auto 0; }
 .cadran-contrat line { stroke-width: 3; stroke-linecap: round; }
-.cc-sem { stroke: var(--ink); }
+.cc-sem { stroke: var(--maison); }
 .cc-off { stroke: var(--repere); }
 .cc-courante { stroke: var(--or); stroke-width: 4; }
-.cc-heures { font-family: var(--font-display); font-size: 30px; font-weight: 600; fill: var(--ink); }
+.cc-heures { font-family: var(--font-display); font-size: 30px; font-weight: 600; fill: var(--maison-ink); }
 .cc-semaines { font-family: var(--font-body); font-size: 15px; fill: var(--ink-2); }
 .fiche-contrat { text-align: center; color: var(--ink-2); font-size: 15px; margin-top: -8px; }
 .fiche-occasionnel { text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
-.fiche-valeur { font-family: var(--font-display); font-weight: 600; font-size: 20px; color: var(--ink); }
+.fiche-valeur { font-family: var(--font-display); font-weight: 600; font-size: 20px; color: var(--maison-ink); }
 .fiche-valeur-sous { color: var(--ink-2); }
 .fiche-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fiche-actions .btn { min-height: 52px; }
@@ -749,8 +779,8 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ln:active .ln-rond { transform: scale(0.9); }
 .ln:focus-visible { outline: none; }
 .ln:focus-visible .ln-rond { outline: 3px solid var(--ink); outline-offset: 2px; }
-.ln-passe .ln-rond { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.ln-avenir .ln-rond { background: transparent; border-color: var(--ink); color: var(--ink); }
+.ln-passe .ln-rond { background: var(--maison-fond); border-color: var(--maison); color: var(--maison-fond-ink); }
+.ln-avenir .ln-rond { background: transparent; border-color: var(--maison); color: var(--maison-ink); }
 .ln-auj .ln-rond { background: var(--or); border: 2px solid var(--ink); color: #1f1c1a; } /* contour encre : distinct d'une absence de teinte Sable */
 .ln-ferie .ln-rond { border: 1.5px dashed var(--line-strong); color: var(--ink-2); }
 .ln-abs .ln-rond { border-color: transparent; }
@@ -760,7 +790,7 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ln-conge-auj .ln-rond { border: 2px solid var(--or); }
 .ln-hachure { display: inline-block; width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; }
 .ln-centre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -38%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.ln-total { font-family: var(--font-display); font-size: 64px; font-size: 18.8cqw; font-weight: 600; color: var(--ink); line-height: 1; }
+.ln-total { font-family: var(--font-display); font-size: 64px; font-size: 18.8cqw; font-weight: 600; color: var(--maison-ink); line-height: 1; }
 .ln-total-label { font-family: var(--font-body); font-size: 15px; line-height: 1.3; color: var(--ink-2); margin-top: 6px; text-align: center; }
 .ln-hors { margin-top: 2px; font-size: 14px; }
 .ln-sur { font-size: 0.4em; color: var(--ink-2); font-weight: 500; margin-left: 0.06em; }
@@ -777,7 +807,7 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .mp-cartes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .mp-cartes::-webkit-scrollbar { display: none; }
 .mp-carte { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 12px; border-radius: 20px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; text-align: center; min-height: 44px; }
-.mp-carte[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.mp-carte[aria-pressed='true'] { border-color: var(--maison); box-shadow: inset 0 0 0 1px var(--maison); }
 .mp-carte .gommette { width: 32px; height: 32px; font-size: 14px; margin-bottom: 4px; }
 .mp-nom { font-family: var(--font-display); font-size: 17px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp-chiffres { display: flex; flex-direction: column; align-items: center; font-size: 15px; line-height: 1.3; color: var(--ink-2); }
@@ -872,7 +902,7 @@ h1:focus { outline: none; }
 .hero { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center; }
 .hero-copy { display: flex; flex-direction: column; gap: 18px; }
 .landing .hero-title { font-size: 34px; line-height: 1.08; letter-spacing: -0.01em; }
-.hero-title em { font-style: italic; font-weight: 400; color: var(--accent-large); }
+.hero-title em { font-style: italic; font-weight: 400; color: var(--maison-ink); }
 .hero-lead { font-size: 17px; color: var(--ink-2); max-width: 36em; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; }
 .hero-cta .btn { flex: 1 1 auto; }
@@ -889,7 +919,7 @@ h1.h-card { font-size: 25px; }
 .pw-types li { font-family: var(--font-num); font-size: 15px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
 .pw-types li.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-line); }
 /* Lien d'action discret (« Me connecter »), zone de toucher de 44 px */
-.btn-link { background: none; border: 0; color: var(--accent-ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 4px; cursor: pointer; }
+.btn-link { background: none; border: 0; color: var(--maison-ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 4px; cursor: pointer; }
 .hero-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-family: var(--font-num); font-size: 15px; letter-spacing: 0.04em; color: var(--ink-2); }
 .hero-meta span + span::before { content: '●'; color: var(--accent); margin-right: 6px; font-size: 9px; vertical-align: 2px; }
 /* Formulaire de compte ouvert à la place des boutons, sans faire défiler la page */

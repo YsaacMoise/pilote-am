@@ -23,10 +23,12 @@ import { centsToInput, parseEuros } from '../engine/money';
 // 8 couleurs : 4 enfants accueillis en même temps (CASF L421-4), un de plus par dérogation, et des contrats à temps partiel
 // qui ne se croisent pas. Chaque couleur va à un seul enfant en cours de contrat. Nouvelles couleurs ajoutées à la fin
 // (les contrats existants gardent la leur).
-export const CHILD_COLORS = ['#CDB48A', '#A9B59E', '#B0A194', '#C58F72', '#A497AE', '#7FA39A', '#656D4D', '#7D5E6B'];
+// T-150 piste A : même clarté et même saturation pour les huit (oklch 0,655 / 0,09), teintes réparties sur le cercle ;
+// toutes portent l'initiale en encre (5,1:1 au moins) et tiennent 3:1 sur le blanc. Noms et ordre inchangés.
+export const CHILD_COLORS = ['#B38850', '#67A073', '#6096C4', '#C17C6B', '#9087C4', '#40A2A2', '#949652', '#B37CA7'];
 export const COLOR_NAMES = ['Sable', 'Sauge', 'Pierre', 'Argile', 'Bruyère', 'Vert-de-gris', 'Mousse', 'Prune'];
 /** Couleur de l'initiale posée sur chaque teinte (même index que CHILD_COLORS) */
-export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#FFFFFF', '#FFFFFF'];
+export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A'];
 
 /** Couleurs déjà prises par les autres enfants en cours de contrat (index → prénom) */
 export function couleursPrises(contracts: { id: string; child: string; color: number; end?: string }[], exceptId: string, at: string): Map<number, string> {
