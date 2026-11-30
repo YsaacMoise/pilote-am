@@ -38,6 +38,8 @@ describe('mesure d’usage : réglages après audit (C-030 à C-034)', () => {
     expect(o.person_profiles).toBe('never');
     expect(o.session_recording.recordBody).toBe(false);
     expect(o.session_recording.recordHeaders).toBe(false);
+    // T-142 : ni configuration à distance ni drapeaux.
+    expect(o.advanced_disable_flags).toBe(true);
   });
 
   it('pseudonymise à toute profondeur (l’ancienne limite était 6 niveaux)', () => {
