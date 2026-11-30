@@ -36,7 +36,8 @@ function PlanLine({ di }: { di: DayInfo }) {
   return (
     <>
       <span class="sr-only">{planText(di)}</span>
-      <span aria-hidden="true">Prévu {di.planned.map((p, i) => <>{i > 0 && ' et '}<span class="hours">{heureLisible(p.start)} → {heureLisible(p.end)}</span></>)}</span>
+      {/* T-152 : « et » dans la plage qu'il précède, « Prévu » attaché à la première plage (aucun mot seul sur sa ligne) */}
+      <span aria-hidden="true">Prévu{'\u00a0'}{di.planned.map((p, i) => <>{i > 0 && ' '}<span class="hours">{i > 0 && 'et '}{heureLisible(p.start)} → {heureLisible(p.end)}</span></>)}</span>
     </>
   );
 }
@@ -1027,7 +1028,8 @@ export function DaySheet({ c, day, onClose }: { c: Contract; day: string; onClos
 
   return (
     <Sheet title={`${c.child}, ${dayLabel(day)}`} onClose={onClose}>
-      <p class="muted">{planText(di)}</p>
+      {/* T-152 : même écriture du plan que la ligne de l'enfant (« Prévu 8 h → 17 h 30 ») */}
+      <p class="muted plan-feuille"><PlanLine di={di} /></p>
       {di.ferie && <Switch label={`Jour férié (${di.ferie}) travaillé`} hint={day.endsWith('05-01') ? '1er mai : payé double' : 'Majoré de 10 %'} checked={ferieT} onChange={setFerieT} />}
       <Choices label="L’enfant est-il accueilli ce jour-là ?" value={abs} options={rec?.abs === 'sans_solde_enfant' ? [...CHILD_ABS_OPTIONS, OPTION_SANS_SOLDE_ENFANT] : CHILD_ABS_OPTIONS} onChange={(v) => { setAbs(v); setErr(''); }} />
       {abs === 'malade_certif' && (

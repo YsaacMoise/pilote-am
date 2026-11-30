@@ -33,7 +33,7 @@ export function Conges() {
       <main>
         <p class="muted">Période en cours : du 1er juin {y} au 31 mai {y + 1}. Tu acquiers 2,5 jours ouvrables par mois de travail (30 au plus), et 2 par mois d’arrêt maladie, à prendre l’année suivante.</p>
         {list.length > 1 && (
-          <div class="chips" role="group" aria-label="Contrat">
+          <div class="chips chips-defile" role="group" aria-label="Contrat">
             {suivis.length > 1 && <button class="chip" aria-pressed={vue === 'tous'} onClick={() => setVue('tous')}><Icon name="calendar" size={18} />Tous</button>}
             {list.map((k) => (
               <button class="chip" aria-pressed={k.id === vue} onClick={() => setVue(k.id)}><Gommette name={k.child} color={k.color} size="sm" />{k.child}</button>
@@ -133,7 +133,7 @@ function CongesTous({ contrats, t, enfants, leaves, onChoisir, tableau = true }:
         <div class="cal-legende" aria-hidden="true">
           <span><i class="l-pris" />pris</span><span><i class="l-pose" />posé, à venir</span><span><i class="l-auj" />aujourd’hui</span><span><i class="l-ferie" />férié</span>
         </div>
-        <p class="hint">Décompte en jours ouvrables : du lundi au samedi, hors fériés. Pour poser des congés : « Ajouter une absence ».</p>
+        <p class="hint">Décompte en jours ouvrables : du lundi au samedi, hors fériés. Pour poser des congés : «&nbsp;Ajouter une absence&nbsp;».</p>
       </section>
       {tableau && lignes.length > 0 && (
         <section class="card stack" aria-labelledby="cpt-t">
@@ -320,8 +320,8 @@ function decompteTexte(l: AmLeave, contrats: Contract[]): string {
   if (!res.length) return '';
   if (res.some((r) => r.d.demande)) return ', une autre absence est saisie sur ces jours';
   const n = res[0].d.jours;
-  if (res.every((r) => r.d.jours === n)) return `, ${n} jour${n > 1 ? 's' : ''} ouvrable${n > 1 ? 's' : ''} décompté${n > 1 ? 's' : ''}`;
-  return `, ${res.map((r) => `${r.d.jours} jour${r.d.jours > 1 ? 's' : ''} pour ${r.c.child}`).join(', ')}`;
+  if (res.every((r) => r.d.jours === n)) return `, ${n}\u00a0jour${n > 1 ? 's' : ''} ouvrable${n > 1 ? 's' : ''} décompté${n > 1 ? 's' : ''}`;
+  return `, ${res.map((r) => `${r.d.jours}\u00a0jour${r.d.jours > 1 ? 's' : ''} pour ${r.c.child}`).join(', ')}`;
 }
 
 export { state };

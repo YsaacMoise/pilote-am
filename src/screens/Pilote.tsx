@@ -30,7 +30,7 @@ export function Pilote() {
           </div>
           <div class="stat-grid">
             <div><b class="num">{data.usage.joursUtilises}</b><span>jours d’utilisation</span></div>
-            <div><b class="num">{data.caCoince.length}</b><span>« Ça coince »</span></div>
+            <div><b class="num">{data.caCoince.length}</b><span>«&nbsp;Ça coince&nbsp;»</span></div>
             <div><b class="num">{data.enfants.length}</b><span>enfant(s)</span></div>
           </div>
           <button class="btn btn-primary btn-lg btn-block" onClick={async () => {

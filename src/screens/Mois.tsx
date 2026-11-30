@@ -312,7 +312,7 @@ function VueMois({ list, month, paieVue, setPaieVue, enfant, lunetteRef, onChois
             : paieVue ? <b class="mp-total"><span aria-hidden="true">{euros(affiche)}</span><span class="sr-only">{euros(total)}</span></b> : <b class="mp-total mp-cache"><span aria-hidden="true">•••• €</span><span class="sr-only">Montant caché</span></b>}
         </span>
         {!nonCalcules.length && (paieVue
-          ? <button class="btn" type="button" onClick={() => setPaieVue(false)}>Cacher</button>
+          ? <button class="btn btn-outline btn-sm" type="button" onClick={() => setPaieVue(false)}>Cacher</button>
           : <button class="btn btn-primary" type="button" onClick={voir}>Voir ma paie</button>)}
         {!nonCalcules.length && paieVue && calculs.length > 1 && (
           <ul class="mp-detail" aria-label="Paie de chaque contrat">
