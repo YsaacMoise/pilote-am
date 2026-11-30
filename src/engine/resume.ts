@@ -122,10 +122,12 @@ export function montantFinDeMois(total: number, r: MonthResult, fin: MonthResult
 }
 
 /** Mention neutre du mois en cours (sans couleur d'alerte) */
-export function texteMoisEnCours(m: Month, finAttendue?: number, occasionnel = false): string {
+export function texteMoisEnCours(m: Month, finAttendue?: number, occasionnel = false, estime = false): string {
   const fin = lastDay(m);
   const jj = `${fin.slice(8, 10)}/${fin.slice(5, 7)}`;
   // T-146 : hors accueil occasionnel, l'entretien et les repas des jours prévus jusqu'à la fin du mois sont déjà comptés.
   if (!occasionnel) return `Estimation : l’entretien et les repas des jours prévus jusqu’au ${jj} sont comptés.`;
+  // T-147 : accueil occasionnel, jours prévus à venir comptés comme faits (moisADeclarer).
+  if (estime) return `Estimation : les heures, l’entretien et les repas des jours prévus jusqu’au ${jj} sont comptés.`;
   return `Montant provisoire : le salaire des heures d’accueil, l’indemnité d’entretien et les frais de repas s’ajoutent jour après jour, jusqu’au ${jj}.${finAttendue !== undefined ? ` Si les jours restants se passent comme prévu : ${euros(finAttendue)} au ${jj}.` : ''}`;
 }

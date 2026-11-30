@@ -2,7 +2,7 @@
 // Aucun nouveau calcul : tout vient de computeMonth, declarationLines et dayInfo, comme l'écran Mois.
 // Ce n'est pas un bulletin de salaire : ni brut, ni cotisations, ni net imposable.
 import { eachDay, firstDay, lastDay, monthLabel, monthOf, shortDate, type ISODate, type Month } from '../engine/dates';
-import { computeMonth, declarationLines, entretienDeclare, reductionVersee, repasDeclare, totalAVerser, type DeclLine } from '../engine/month';
+import { declarationLines, entretienDeclare, moisADeclarer, reductionVersee, repasDeclare, totalAVerser, type DeclLine } from '../engine/month';
 import { dayInfo, inContract, type Ctx } from '../engine/payroll';
 import { euros, hoursLabel } from '../engine/money';
 import { AM_ABS_LABEL, CHILD_ABS_LABEL } from '../engine/model';
@@ -28,8 +28,10 @@ export interface ReleveDonnees {
   /** « novembre 2026 » */
   moisLabel: string;
   moisEnCours: boolean;
-  /** T-146 : jours prévus du mois en cours comptés en estimation (jamais en accueil occasionnel) */
+  /** T-146 : jours prévus du mois en cours comptés en estimation */
   estime: boolean;
+  /** T-147 : accueil occasionnel : les heures et le salaire des jours prévus aussi */
+  estimeHeures: boolean;
   titre: string;
   enfant: string;
   famille: string;
@@ -78,7 +80,8 @@ export function releveDonnees(
   o: { amName: string; enfants?: number; now: Date; version: string },
 ): ReleveDonnees {
   const c = ctx.c;
-  const r = computeMonth(ctx, m, o.enfants ?? 0);
+  // T-147 : le mois tel qu'il se déclare (accueil occasionnel du mois en cours : jours prévus estimés).
+  const r = moisADeclarer(ctx, m, o.enfants ?? 0);
   const aujourdhui = ctx.today;
   // Mois en cours, sauf si le contrat s'est déjà terminé avant aujourd'hui.
   const moisEnCours = m >= monthOf(aujourdhui) && !(c.end && c.end < aujourdhui);
@@ -133,6 +136,7 @@ export function releveDonnees(
     moisLabel: moisL,
     moisEnCours,
     estime: !!r.joursPrevus,
+    estimeHeures: !!r.occasionnelEstime,
     titre: moisEnCours ? `Relevé du mois en cours, au ${aujourdhui.slice(8, 10)}/${aujourdhui.slice(5, 7)}` : 'Relevé du mois',
     enfant: c.child,
     famille: c.family,

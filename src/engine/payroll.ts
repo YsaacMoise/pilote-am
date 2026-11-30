@@ -802,6 +802,12 @@ export interface MonthBase {
   entretienPrevu?: number;
   repasPrevu?: number;
 
+  /**
+   * T-147 : accueil occasionnel, mois en cours : heures, salaire, entretien et repas des jours prévus encore à venir comptés
+   * comme faits, en estimation, pour la déclaration (voir moisADeclarer, month.ts). Jamais posé par le calcul lui-même.
+   */
+  occasionnelEstime?: boolean;
+
   /** T-103 (C9) : indemnités journalières de la Sécurité sociale déduites du salaire de ce mois (CCN 48.1.3.1.3) */
   ijDeduites?: number;
   /** Salaire net hors congés payés */

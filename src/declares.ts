@@ -30,7 +30,22 @@ export interface ChangementDeclare { label: string; avant: string; apres: string
 export function changementsDepuisDeclaration(c: Pick<Contract, 'declares' | 'declaresValeurs'>, month: Month, lignes: { label: string; value: string }[]): ChangementDeclare[] {
   const avant = c.declares?.[month] ? c.declaresValeurs?.[month] : undefined;
   if (!avant) return [];
-  return lignes.filter((l) => l.label in avant && avant[l.label] !== l.value).map((l) => ({ label: l.label, avant: avant[l.label], apres: l.value }));
+  return lignes.filter((l) => l.label in avant && valeurCase(avant[l.label]) !== valeurCase(l.value)).map((l) => ({ label: l.label, avant: avant[l.label], apres: l.value }));
+}
+
+/**
+ * T-149 : valeur d'une case, sans sa mise en forme, pour que l'avis compare des valeurs et pas des textes. Montant → centimes,
+ * durée → minutes, nombre → nombre. Un changement d'espaces, d'unité écrite ou de format (« 12 h » et « 12 h 00 »,
+ * « 1 234,50 € » et « 1234,5 € ») n'est pas un changement du mois.
+ */
+export function valeurCase(v: string): string {
+  const t = v.replace(/[\s\u00a0\u202f]/g, '');
+  const e = /^(-|−)?(\d+(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?€$/.exec(t);
+  if (e) return `€${(e[1] ? -1 : 1) * (Number(e[2].replace(/\./g, '')) * 100 + Number((e[3] ?? '0').padEnd(2, '0')))}`;
+  const h = /^(?:(\d+)h(\d{1,2})?|(\d+)min)$/.exec(t);
+  if (h) return `min${h[3] !== undefined ? Number(h[3]) : Number(h[1]) * 60 + Number(h[2] ?? 0)}`;
+  if (/^\d+$/.test(t)) return `n${Number(t)}`;
+  return t;
 }
 
 /**
