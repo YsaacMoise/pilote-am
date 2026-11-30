@@ -40,7 +40,11 @@ const P: Record<string, JSX.Element> = {
   smile: (<><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" /></>),
   heart: (<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />),
   note: (<><path d="M12 20h9" /><path d="M3 4h18M3 9h18M3 14h10" /></>),
-  couche: (<><path d="M2.5 5.5h19v4c-3.4.2-5.7 2.8-6.2 6.5V18.5H8.7V16c-.5-3.7-2.8-6.3-6.2-6.5z" /><path d="M2.5 9h3M18.5 9h3" /></>),
+  // T-150 : couche ronde, attaches et découpe des jambes (l'ancien dessin se lisait comme un filtre)
+  couche: (<><path d="M3 6h18v3.5a9 9 0 0 1-18 0z" /><path d="M3 9.5h3.5M17.5 9.5H21" /><path d="M9 18.3c1-2 2-3 3-3s2 1 3 3" /></>),
+  // T-150 : trousse de secours pour « Soin » (le pansement penché se lisait comme un lien) ; feuille à coin plié pour « Note » (le crayon veut dire « modifier »)
+  trousse: (<><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /><path d="M12 10.5v6M9 13.5h6" /></>),
+  feuille: (<><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5" /><path d="M8.5 12.5h7M8.5 16h5" /></>),
   sac: (<><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z" /><path d="M9 10V6.5a3 3 0 0 1 6 0V10" /></>),
   pansement: (<><rect x="1.8" y="8" width="20.4" height="8" rx="4" transform="rotate(-45 12 12)" /><rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(-45 12 12)" /></>),
   mic: (<><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4" /></>),
