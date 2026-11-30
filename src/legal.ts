@@ -7,7 +7,7 @@ export const LEGAL = {
   /** Adresse de contact pour toute question sur l'app et sur les données */
   email: 'contact@arvela.fr',
   /** Moyen de contact affiché dans les textes */
-  contact: 'contact@arvela.fr, ou le bouton « Ça coince » de l’app',
+  contact: 'contact@arvela.fr, ou « Ça coince » dans Plus',
   hebergeurSite: 'Google Ireland Limited (Firebase Hosting), Gordon House, Barrow Street, Dublin 4, Irlande',
   hebergeurDonnees: 'Google Cloud (Firebase Firestore), centre de données de Paris (europe-west9) ; société Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irlande',
   /** Date de fin de la phase de test (3 mois) */

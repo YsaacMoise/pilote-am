@@ -5,7 +5,7 @@ import { statusLine, useCloud } from '../cloud-state';
 import { daysBetween, today } from '../engine/dates';
 import { compteursCP } from '../engine/compteurs-cp';
 import { BrouillonsEnCours, libelleDebut } from './Fiche';
-import { Gommette, ListLink, Sheet, Topbar } from '../ui/kit';
+import { CoinceSheet, Gommette, ListLink, Sheet, Topbar } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { VIDEOS_PRETES, nbVideos } from '../ui/VideoGuide';
 
@@ -23,7 +23,7 @@ export function Plus() {
   const demo = isDemo();
   const t = today();
   const lastB = s.settings.lastBackup;
-  const [feuille, setFeuille] = useState<'aide' | 'legal' | null>(null);
+  const [feuille, setFeuille] = useState<'aide' | 'legal' | 'coince' | null>(null);
   // Contrats en cours d'abord, puis les contrats terminés (fin, historique), plus pâles.
   const enCours = s.contracts.filter((c) => !c.end || c.end >= t);
   const termines = s.contracts.filter((c) => c.end && c.end < t);
@@ -94,11 +94,13 @@ export function Plus() {
             sub={lastB ? `Dernière le ${new Date(lastB).toLocaleDateString('fr-FR')}` : 'Aucune sauvegarde pour l’instant'} />
           <ListLink href="#/reglages" title="Réglages" sub="Ton prénom, ton département, tes enfants à charge" />
           <ListLink title="Aide" onClick={() => setFeuille('aide')} />
+          <ListLink title="Ça coince" sub="Une remarque sur l’app" onClick={() => setFeuille('coince')} />
           <ListLink href="#/pilote" title="Données du pilote" sub="Tes remarques et l’export pseudonymisé" />
           <ListLink title="Légal" onClick={() => setFeuille('legal')} />
         </div>
         <p class="footer-note">Arvela est un outil d’aide, indépendant de l’Urssaf : il ne remplace ni Pajemploi ni un conseil juridique. {cloud.email ? 'Tes données sont sur ce téléphone, avec une copie dans ton compte.' : 'Tout reste sur ce téléphone.'}</p>
       </main>
+      {feuille === 'coince' && <CoinceSheet screen="plus" onClose={() => setFeuille(null)} />}
       {feuille === 'aide' && (
         <Sheet title="Aide" onClose={() => setFeuille(null)}>
           <div class="list">

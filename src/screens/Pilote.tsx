@@ -43,7 +43,7 @@ export function Pilote() {
         </section>
         <section class="stack-sm" aria-labelledby="coince-t">
           <h2 id="coince-t" class="section-title">Tes « Ça coince »</h2>
-          {s.feedback.length === 0 ? <p class="muted">Aucune remarque pour l’instant. Le bouton « Ça coince » est en haut de chaque écran.</p> : (
+          {s.feedback.length === 0 ? <p class="muted">Aucune remarque pour l’instant. « Ça coince » est dans Plus.</p> : (
             <div class="list">
               {[...s.feedback].reverse().map((f) => (
                 <div class="li"><span class="li-main"><span class="li-title">{f.text}</span><span class="li-sub">{SCREEN_NAMES[f.screen] ?? f.screen}, le {new Date(f.ts).toLocaleDateString('fr-FR')}</span></span></div>

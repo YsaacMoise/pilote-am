@@ -1,8 +1,8 @@
 // Vidéos en motion design, au format téléphone (9:16), montrées au moment où elles servent :
 //  - page d'accueil : un aperçu animé sans le son, qui ouvre « Une journée avec Arvela » (21 s) ;
 //  - dans l'app : une bulle « ▶ Comment… » sur l'écran concerné, qui lance une aide courte (13 à 15 s) ;
-//    vue ou réduite, elle reste en petit pendant la première semaine, puis part dans « Ça coince »,
-//    puis disparaît une fois la vidéo vue ou la bulle fermée ; elle reste à portée dans « Ça coince » (en haut de l'écran) ;
+//    vue ou réduite, elle reste en petit pendant la première semaine, puis part dans Plus, Aide,
+//    puis disparaît une fois la vidéo vue ou la bulle fermée ; elle reste à portée dans Plus, Aide ;
 //  - Plus › Vidéos : toutes les vidéos, avec « Déjà vue ».
 // Fichiers dans public/videos/ (.mp4 H.264 + .vtt). Fabriqués avec Remotion (motion/, « node scripts/videos.mjs ») ; voix Google AI Studio (Nika).
 // Pas de mise en cache hors ligne (trop lourd) : une vidéo ne se charge que si on appuie sur Lecture.
@@ -88,23 +88,22 @@ function enPriseEnMain(e: Etat): boolean { return Date.now() - e.debut < SEMAINE
 function finPriseEnMain(e: Etat): string {
   return new Date(e.debut + SEMAINE).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 }
-/** Message dit une seule fois, quand les aides partent dans « Ça coince » ; le bouton « Ça coince » s'anime quelques secondes */
+/** Message dit une seule fois, quand les aides partent dans Plus, Aide (T-150 : « Ça coince » n'est plus en haut des écrans) */
 function annoncerCoince() {
   if (lire().annonce) return;
-  // Un court délai : l'écran et sa barre du haut finissent de s'afficher avant le message et l'animation du bouton
+  // Un court délai : l'écran finit de s'afficher avant le message
   window.setTimeout(() => {
     const e = lire();
     if (e.annonce) return;
     ecrire({ ...e, annonce: true });
-    toast('Les vidéos d’aide sont maintenant dans « Ça coince », en haut de chaque écran.');
-    window.dispatchEvent(new Event('pam-coince'));
+    toast('Les vidéos d’aide sont maintenant dans Plus, puis Aide.');
   }, 700);
 }
 /** Ce que l'on dit quand une aide passe en version discrète (vue ou réduite) */
 function messageDiscret(e: Etat, debut: string): string {
   return enPriseEnMain(e)
-    ? `${debut} : elle reste ici en petit jusqu’au ${finPriseEnMain(e)}, puis dans « Ça coince », en haut de l’écran.`
-    : `${debut} : tu la retrouves dans « Ça coince », en haut de l’écran.`;
+    ? `${debut} : elle reste ici en petit jusqu’au ${finPriseEnMain(e)}, puis dans Plus, Aide.`
+    : `${debut} : tu la retrouves dans Plus, Aide.`;
 }
 function useVues(): Etat {
   const [e, setE] = useState(lire);
@@ -221,7 +220,7 @@ export function VideoSheet({ aide, clip, vue, onClose, onFin }: { aide?: Aide; c
 /**
  * Bulle « ▶ Comment… · 13 s » posée sur l'écran concerné, aux couleurs de l'app tant que la vidéo n'a pas été vue.
  * Vue ou réduite (la croix), elle reste à sa place pendant la semaine de prise en main, en version discrète « Revoir… »,
- * puis elle part dans « Ça coince » (en haut de chaque écran) ; un message le dit une fois.
+ * puis elle part dans Plus, Aide ; un message le dit une fois.
  * Une aide jamais vue ni réduite reste en version pleine.
  * `permanente` : toujours en version pleine (page des parents).
  */

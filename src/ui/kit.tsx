@@ -2,7 +2,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
 import { Logo } from './Logo';
-import { AIDE_PAR_ECRAN, aideEcran, VideoSheet } from './VideoGuide';
+import { aideEcran } from './VideoGuide';
 import { onToast, type ToastMsg, addFeedback, toast, logUsage, logErreur } from '../store';
 import type { ErreurCode } from '../usage-events';
 
@@ -50,20 +50,11 @@ export function Gommette({ name, color, size }: { name: string; color: number; s
 }
 
 /**
- * Barre du haut : titre + bouton « Ça coince » présent sur chaque écran. `apres` : bouton posé à droite de « Ça coince »
- * (Aujourd'hui : « Je serai absente »). `grand` (Vision 1.1, Aujourd'hui) : logo et boutons sur une ligne, titre centré dessous.
+ * Barre du haut : logo (ou retour) et titre. `apres` : bouton posé à droite (Aujourd'hui : « Je serai absente »).
+ * `grand` (Vision 1.1, Aujourd'hui) : logo et boutons sur une ligne, titre centré dessous.
+ * T-150 (demande du DG du 30/11/2026) : « Ça coince » quitte la barre du haut et vit dans Plus (CoinceSheet ci-dessous).
  */
-export function Topbar({ title, sub, back, screen, end, apres, grand }: { title: string; sub?: string; back?: string; screen: string; end?: ComponentChildren; apres?: ComponentChildren; grand?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const [video, setVideo] = useState(false);
-  const [signal, setSignal] = useState(false); // les aides viennent de partir dans « Ça coince » : le bouton s'anime
-  const aide = aideEcran(screen);
-  useEffect(() => {
-    let t: number | undefined;
-    const f = () => { setSignal(true); clearTimeout(t); t = window.setTimeout(() => setSignal(false), 6000); };
-    window.addEventListener('pam-coince', f);
-    return () => { window.removeEventListener('pam-coince', f); clearTimeout(t); };
-  }, []);
+export function Topbar({ title, sub, back, end, apres, grand }: { title: string; sub?: string; back?: string; screen?: string; end?: ComponentChildren; apres?: ComponentChildren; grand?: boolean }) {
   return (
     <header class={grand ? 'topbar topbar-grand' : 'topbar'}>
       {back ? (
@@ -71,25 +62,19 @@ export function Topbar({ title, sub, back, screen, end, apres, grand }: { title:
           <Icon name="left" />
         </a>
       ) : (
-        <span class="logo-tile" aria-hidden="true"><Logo size={30} /></span>
+        <span class="logo-tile" aria-hidden="true"><Logo size={36} /></span>
       )}
       <h1>
         {title}
         {sub && <span class="sub">{sub}</span>}
       </h1>
       {end}
-      <button class={`pill${signal ? ' signal' : ''}`} onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <Icon name="message" size={18} />
-        Ça coince
-      </button>
       {apres}
-      {open && <CoinceSheet screen={screen} onVideo={aide ? () => { setOpen(false); setVideo(true); logUsage('aide_video_coince', screen); } : undefined} onClose={() => setOpen(false)} />}
-      {video && aide && <VideoSheet aide={aide} vue={AIDE_PAR_ECRAN[screen]} onClose={() => setVideo(false)} />}
     </header>
   );
 }
 
-function CoinceSheet({ screen, onVideo, onClose }: { screen: string; onVideo?: () => void; onClose: () => void }) {
+export function CoinceSheet({ screen, onVideo, onClose }: { screen: string; onVideo?: () => void; onClose: () => void }) {
   const [text, setText] = useState('');
   const id = useId();
   const aide = aideEcran(screen);
@@ -102,7 +87,7 @@ function CoinceSheet({ screen, onVideo, onClose }: { screen: string; onVideo?: (
         </button>
       )}
       {aide && <a class="coince-guide" href="#/guide">Toutes les vidéos</a>}
-      <p>Dis en quelques mots ce qui te gêne sur cet écran. C’est noté sur ton téléphone. Ta remarque fera partie du bilan anonyme du mois, sans aucun prénom.</p>
+      <p>Dis en quelques mots ce qui te gêne dans l’app. C’est noté sur ton téléphone. Ta remarque fera partie du bilan anonyme du mois, sans aucun prénom.</p>
       <div class="field">
         <label for={id}>Ce qui coince</label>
         <textarea id={id} class="input" value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} placeholder="Ex. : je ne trouve pas comment corriger une heure d’arrivée" />

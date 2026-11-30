@@ -42,31 +42,24 @@ async function run(scheme) {
 
   // Aide vidéo, semaine de prise en main : réduite, la bulle reste à sa place en petit et le message dit jusqu'à quand
   await p.getByRole('button', { name: 'Réduire cette aide' }).click();
-  assert(await toastHas(/reste ici en petit jusqu’au 22 octobre, puis dans « Ça coince »/), 'bulle réduite : le message dit jusqu’à quand, puis où la retrouver');
+  assert(await toastHas(/reste ici en petit jusqu’au 22 octobre, puis dans Plus, Aide/), 'bulle réduite : le message dit jusqu’à quand, puis où la retrouver');
   assert(await p.locator('.aide-video.discret').count() === 1, 'bulle réduite : elle reste à sa place, en version discrète');
   await p.locator('.aide-video.discret button').first().click();
   await p.locator('dialog video, dialog .video-affiche').first().waitFor({ timeout: 8000 });
   assert(true, 'la bulle discrète relance la vidéo');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(300);
-  await p.getByRole('button', { name: 'Ça coince' }).click();
-  await p.getByRole('button', { name: /Revoir la vidéo de cet écran/ }).click();
-  await p.locator('dialog video, dialog .video-affiche').first().waitFor({ timeout: 8000 });
-  assert(true, '« Ça coince » relance aussi la vidéo de l’écran');
-  await p.keyboard.press('Escape');
-  await p.waitForTimeout(300);
 
-  // Une semaine plus tard : la bulle réduite part dans « Ça coince », un message le dit une fois, le bouton s'anime
+  // Une semaine plus tard : la bulle réduite part dans Plus, Aide, un message le dit une fois (T-150)
   await p.evaluate(() => { const e = JSON.parse(localStorage.getItem('pam-videos')); e.debut -= 8 * 24 * 3600 * 1000; localStorage.setItem('pam-videos', JSON.stringify(e)); });
   await p.reload();
   await p.getByRole('heading', { name: /La journée d/ }).waitFor();
-  assert(await toastHas(/maintenant dans « Ça coince »/), 'après la semaine : un message dit que les aides sont dans « Ça coince »');
+  assert(await toastHas(/maintenant dans Plus, puis Aide/), 'après la semaine : un message dit que les aides sont dans Plus, Aide');
   assert(!(await p.locator('.aide-video').count()), 'après la semaine : la bulle réduite n’encombre plus l’écran');
-  assert(await p.locator('.pill.signal').count() === 1, 'après la semaine : le bouton « Ça coince » se signale');
   await p.reload();
   await p.getByRole('heading', { name: /La journée d/ }).waitFor();
   await p.waitForTimeout(800);
-  assert(!(await p.locator('.toast p', { hasText: /maintenant dans « Ça coince »/ }).count()), 'le message n’est dit qu’une fois');
+  assert(!(await p.locator('.toast p', { hasText: /maintenant dans Plus, puis Aide/ }).count()), 'le message n’est dit qu’une fois');
 
   // Note libre, puis modification
   await p.getByRole('button', { name: 'Note', exact: true }).click();

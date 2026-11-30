@@ -45,7 +45,7 @@ export function messageRefus(code: string): string {
   const garde = 'Tes derniers changements restent sur ce téléphone, mais ils ne sont pas copiés dans ton compte.';
   if (code.includes('permission-denied') || code.includes('unauthenticated')) return `${garde} Le compte a refusé l’envoi : déconnecte-toi puis reconnecte-toi.`;
   if (code.includes('resource-exhausted') || code.includes('quota')) return `${garde} Le service en ligne est saturé : réessaie plus tard.`;
-  return `${garde} Réessaie ; si ça recommence, signale-le avec « Ça coince ».`;
+  return `${garde} Réessaie ; si ça recommence, signale-le dans Plus, « Ça coince ».`;
 }
 
 /** Repères gardés sur le téléphone (localStorage), propres à chaque appareil. */
