@@ -251,13 +251,19 @@ describe('T-118 (ajout du DG) : mois en cours, mention neutre et montant final a
     expect(fin.netTotal).toBe(r.netTotal);
     const attendu = montantFinDeMois(totalAVerser(r), r, fin)!;
     expect(attendu).toBe(totalAVerser(fin));
-    // novembre 2026 : 20 jours ouvrés hors 11 novembre ; 3 jours comptés au 04/11 (lundi 2 au mercredi 4)
-    expect(attendu - totalAVerser(r)).toBe(17 * (r.entretien / 3) + 17 * 300);
+    // T-146 : novembre 2026, 20 jours ouvrés hors 11 novembre ; 3 jours passés au 04/11 (lundi 2 au mercredi 4) et 17 jours
+    // prévus déjà comptés en estimation : le total du 04/11 est celui de la fin du mois si rien ne change.
+    expect(r.joursPrevus).toBe(17);
+    expect(r.entretienPrevu).toBe(17 * (r.entretien / 3));
+    expect(r.repasPrevu).toBe(17 * 300);
+    expect(totalAVerser(r)).toBe(totalAVerser(fin));
   });
   it('texte : neutre, date de fin du mois, montant attendu', async () => {
     const { euros } = await import('../src/engine/money');
-    expect(texteMoisEnCours('2026-11', 86012)).toBe(`Montant provisoire : l’indemnité d’entretien et les frais de repas s’ajoutent jour après jour, jusqu’au 30/11. Si les jours restants se passent comme prévu : ${euros(86012)} au 30/11.`);
-    expect(texteMoisEnCours('2026-02')).toBe('Montant provisoire : l’indemnité d’entretien et les frais de repas s’ajoutent jour après jour, jusqu’au 28/02.');
+    // T-146 : hors accueil occasionnel, les jours prévus sont déjà comptés : plus de montant attendu à part.
+    expect(texteMoisEnCours('2026-11', 86012)).toBe('Estimation : l’entretien et les repas des jours prévus jusqu’au 30/11 sont comptés.');
+    expect(texteMoisEnCours('2026-02')).toBe('Estimation : l’entretien et les repas des jours prévus jusqu’au 28/02 sont comptés.');
+    expect(texteMoisEnCours('2026-11', 86012, true)).toBe(`Montant provisoire : le salaire des heures d’accueil, l’indemnité d’entretien et les frais de repas s’ajoutent jour après jour, jusqu’au 30/11. Si les jours restants se passent comme prévu : ${euros(86012)} au 30/11.`);
   });
   it('plus de pastille orange dans la carte', () => {
     const src = readFileSync('src/screens/Mois.tsx', 'utf8');

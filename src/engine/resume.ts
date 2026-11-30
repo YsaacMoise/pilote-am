@@ -4,7 +4,7 @@
 import { addMonths, eachDay, firstDay, lastDay, type ISODate, type Month } from './dates';
 import { AM_ABS_LABEL, type AmAbs, type ChildAbs } from './model';
 import { dayInfo, inContract, type Ctx } from './payroll';
-import { totalAVerser, type MonthResult } from './month';
+import { entretienDeclare, repasDeclare, totalAVerser, type MonthResult } from './month';
 import { euros } from './money';
 
 export interface ResumeTravail {
@@ -117,12 +117,15 @@ export function etatDeclaration(m: Month, t: ISODate): string {
 export function montantFinDeMois(total: number, r: MonthResult, fin: MonthResult, occasionnel = false): number | undefined {
   if (fin.nonGere.length) return undefined;
   if (occasionnel) return totalAVerser(fin);
-  return total + Math.max(0, fin.entretien - r.entretien) + Math.max(0, fin.repas - r.repas);
+  // T-146 : le total compte déjà les jours prévus (estimation) ; seule une différence restante s'ajoute.
+  return total + Math.max(0, fin.entretien - entretienDeclare(r)) + Math.max(0, fin.repas - repasDeclare(r));
 }
 
 /** Mention neutre du mois en cours (sans couleur d'alerte) */
 export function texteMoisEnCours(m: Month, finAttendue?: number, occasionnel = false): string {
   const fin = lastDay(m);
   const jj = `${fin.slice(8, 10)}/${fin.slice(5, 7)}`;
-  return `Montant provisoire : ${occasionnel ? 'le salaire des heures d’accueil, l’indemnité d’entretien et les frais de repas s’ajoutent' : 'l’indemnité d’entretien et les frais de repas s’ajoutent'} jour après jour, jusqu’au ${jj}.${finAttendue !== undefined ? ` Si les jours restants se passent comme prévu : ${euros(finAttendue)} au ${jj}.` : ''}`;
+  // T-146 : hors accueil occasionnel, l'entretien et les repas des jours prévus jusqu'à la fin du mois sont déjà comptés.
+  if (!occasionnel) return `Estimation : l’entretien et les repas des jours prévus jusqu’au ${jj} sont comptés.`;
+  return `Montant provisoire : le salaire des heures d’accueil, l’indemnité d’entretien et les frais de repas s’ajoutent jour après jour, jusqu’au ${jj}.${finAttendue !== undefined ? ` Si les jours restants se passent comme prévu : ${euros(finAttendue)} au ${jj}.` : ''}`;
 }

@@ -89,8 +89,13 @@ export function moisEnCoursAu(today: string, m: Month): string | undefined {
  * D241-21) est versée à l'AM en plus du net déclaré : elle entre dans le total.
  */
 export function totalAVerser(r: MonthResult): number {
-  return r.netTotal + reductionVersee(r) + r.entretien + r.repas + r.km;
+  return r.netTotal + reductionVersee(r) + entretienDeclare(r) + repasDeclare(r) + r.km;
 }
+
+/** T-146 : indemnités d'entretien et repas à déclarer : jours passés plus jours prévus du mois en cours (estimation). */
+export function entretienDeclare(r: MonthResult): number { return r.entretien + (r.entretienPrevu ?? 0); }
+export function repasDeclare(r: MonthResult): number { return r.repas + (r.repasPrevu ?? 0); }
+const dontPrevus = (n: number) => `dont ${n} prévu${n > 1 ? 's' : ''}, estimation`;
 
 /** T-109 : réduction comptée dans le total (brut exact seulement : jamais un montant estimé) */
 export function reductionVersee(r: MonthResult): number {
@@ -142,9 +147,12 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
       hint: `Au-delà de 45 h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%`,
     },
     { label: 'Salaire net', value: euros(r.netTotal) },
-    { label: 'Indemnités d’entretien', value: euros(r.entretien), hint: `${r.presenceDays} jour${r.presenceDays > 1 ? 's' : ''} d’accueil${moisEnCoursAu(ctx.today, r.month) ? ` au ${moisEnCoursAu(ctx.today, r.month)}` : ''}` },
-    { label: 'Frais de repas', value: euros(r.repas) },
-    { label: 'Frais kilométriques', value: euros(r.km) },
+    {
+      label: 'Indemnités d’entretien', value: euros(entretienDeclare(r)),
+      hint: (() => { const n = r.presenceDays + (r.joursPrevus ?? 0); return `${n} jour${n > 1 ? 's' : ''} d’accueil${r.joursPrevus ? `, ${dontPrevus(r.joursPrevus)}` : ''}`; })(),
+    },
+    { label: 'Frais de repas', value: euros(repasDeclare(r)), ...(r.repasPrevu ? { hint: `Dont ${r.joursPrevus} jour${(r.joursPrevus ?? 0) > 1 ? 's' : ''} prévu${(r.joursPrevus ?? 0) > 1 ? 's' : ''}, estimation` } : {}) },
+    { label: 'Frais kilométriques', value: euros(r.km), ...(moisEnCoursAu(ctx.today, r.month) ? { hint: `Trajets notés au ${moisEnCoursAu(ctx.today, r.month)}` } : {}) },
   ];
 }
 

@@ -371,10 +371,11 @@ function MoisVue({ mois, am }: { mois: MoisParent; am: string }) {
         <span class="summary-label" id="tot-p">À verser à {am} pour {monthLabel(mois.month).split(' ')[0]}</span>
         <span class="total">{euros(mois.total)}</span>
         <span class="summary-sub">{cap(detail.join(', '))}</span>
-        <span class="summary-note">{mois.termine ? 'Mois terminé' : `Mois en cours : entretien et repas comptés jusqu’au ${today().slice(8, 10)}/${today().slice(5, 7)}`}</span>
+        <span class="summary-note">{mois.termine ? 'Mois terminé' : (mois.estime ? 'Mois en cours : entretien et repas des jours prévus estimés' : `Mois en cours : entretien et repas comptés jusqu’au ${today().slice(8, 10)}/${today().slice(5, 7)}`)}</span>
       </section>
       <section class="card stack-sm" aria-labelledby="decl-p">
         <h2 id="decl-p" class="ph-h2">Votre déclaration Pajemploi</h2>
+        {mois.changement && <p class="ph-alerte" role="status">{mois.changement}</p>}
         <p class="hint">À faire entre le 25 et le 5 du mois suivant. Recopiez chaque case dans l’ordre du site Pajemploi. Le bouton copie la valeur.</p>
         {mois.lignes.map((l) => {
           const v = aCopier(l.value);

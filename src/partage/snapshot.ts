@@ -2,9 +2,10 @@
 // chiffré avant de partir (voir crypto.ts). Fonction pure, testée.
 // Rien sur la famille elle-même (ni nom, ni revenus) : le prénom de l'enfant, celui de l'AM,
 // les présences, le carnet et les montants du mois.
-import { addDays, monthOf, addMonths, type ISODate, type Month } from '../engine/dates';
+import { addDays, monthOf, addMonths, monthLabel, type ISODate, type Month } from '../engine/dates';
+import { changementsDepuisDeclaration, texteChangement } from '../declares';
 import { dayInfo, inContract, type Ctx } from '../engine/payroll';
-import { computeMonth, declarationLines, reductionVersee, totalAVerser } from '../engine/month';
+import { computeMonth, declarationLines, entretienDeclare, reductionVersee, repasDeclare, totalAVerser } from '../engine/month';
 import { baremesAttendus } from '../engine/rates';
 import { CHILD_ABS_LABEL, type Journal, type Plage, type Presence } from '../engine/model';
 import { detailReveilOublie, estNoteSante, reveilOublie } from '../engine/carnet';
@@ -44,6 +45,10 @@ export interface MoisParent {
   repas: number;
   km: number;
   lignes: LigneDecl[];
+  /** T-146 : le mois a changé depuis la déclaration notée par l'AM (texte pour le parent) */
+  changement?: string;
+  /** T-146 : jours prévus du mois en cours comptés en estimation (jamais en accueil occasionnel) */
+  estime?: boolean;
   /** T-031 : mois que l'app ne calcule pas (cas non géré) : aucun montant ni aucune case n'est envoyé */
   nonGere?: boolean;
   joursAccueil: number;
@@ -86,6 +91,14 @@ function jourParent(ctx: Ctx, d: ISODate, am: string): JourParent | null {
   return null;
 }
 
+/** T-146 : mois changé depuis « C'est déclaré » : texte pour le parent (comparé aux cases de l'AM, celles qu'elle a gardées). */
+function changementPourParents(ctx: Ctx, m: Month, r: ReturnType<typeof computeMonth>): { changement?: string } {
+  const jour = ctx.c.declares?.[m];
+  if (!jour) return {};
+  const ch = changementsDepuisDeclaration(ctx.c, m, declarationLines(ctx, r));
+  return ch.length ? { changement: texteChangement(monthLabel(m), jour, ch, true) } : {};
+}
+
 function moisParent(ctx: Ctx, m: Month, enfants: number): MoisParent | null {
   const r = computeMonth(ctx, m, enfants);
   if (!r.active || r.fromHistory) return null;
@@ -100,11 +113,13 @@ function moisParent(ctx: Ctx, m: Month, enfants: number): MoisParent | null {
     total: totalAVerser(r),
     net: r.netTotal,
     ...(reductionVersee(r) ? { reduction: reductionVersee(r) } : {}),
-    entretien: r.entretien,
-    repas: r.repas,
+    entretien: entretienDeclare(r),
+    repas: repasDeclare(r),
     km: r.km,
     // Décision du DG du 21/11/2026 : aucun motif d'absence de l'AM sur le lien (« pourParents »).
     lignes: declarationLines(ctx, r, true).map((l) => (l.hint ? { label: l.label, value: l.value, hint: l.hint } : { label: l.label, value: l.value })),
+    ...changementPourParents(ctx, m, r),
+    ...(r.joursPrevus ? { estime: true } : {}),
     joursAccueil: r.presenceDays,
     absences,
   };

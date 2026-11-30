@@ -327,6 +327,11 @@ export interface Contract {
    * du geste (AAAA-MM-JJ). Gardé et synchronisé avec le contrat ; annulable. Jamais lu par le calcul de la paie.
    */
   declares?: Record<Month, ISODate>;
+  /**
+   * T-146 (décision du DG du 30/11/2026) : cases Pajemploi affichées au moment de « C'est déclaré », mois → (case → valeur).
+   * Sert seulement à prévenir si le mois change ensuite. Jamais lu par le calcul de la paie.
+   */
+  declaresValeurs?: Record<Month, Record<string, string>>;
 }
 
 /** T-104 : une période d'accueil occasionnel (du premier au dernier jour, horaires prévus de chaque jour de la semaine) */
