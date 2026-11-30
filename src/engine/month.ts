@@ -166,7 +166,8 @@ function caseHeures(min: number): string {
 
 /** Heures faites, quand elles ne tombent pas juste : rappelées sous la case arrondie. */
 function faites(min: number): string {
-  return min % 60 ? `. Faites : ${hoursLabel(min)}, arrondies à l’heure` : '';
+  // Espace insécable : « 10 h 50 » ne se coupe pas en fin de ligne sur téléphone (remarque du contrôle de la n° 97).
+  return min % 60 ? `. Faites : ${hoursLabel(min).replace(/ /g, '\u00a0')}, arrondies à l’heure` : '';
 }
 
 /**
