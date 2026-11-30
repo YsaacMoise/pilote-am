@@ -793,6 +793,14 @@ export interface MonthBase {
   entretien: number;
   repas: number;
   km: number;
+  /**
+   * T-146 (décision du DG du 30/11/2026) : mois en cours, jours prévus encore à venir. Indemnité d'entretien et repas du
+   * contrat comptés en estimation pour la déclaration Pajemploi (ouverte dès le 25) ; `entretien` et `repas` restent les
+   * jours passés (impôts, fin de contrat). CCN 114.1 : due par jour de travail effectif, donc estimation à corriger.
+   */
+  joursPrevus?: number;
+  entretienPrevu?: number;
+  repasPrevu?: number;
 
   /** T-103 (C9) : indemnités journalières de la Sécurité sociale déduites du salaire de ce mois (CCN 48.1.3.1.3) */
   ijDeduites?: number;
@@ -1024,7 +1032,7 @@ function hoursMin(min: number): string {
 }
 
 const SUM_KEYS = ['base', 'retenue', 'majContratMin', 'majContratAmount', 'joursActivite', 'complMin', 'normalesPlusMin', 'normalesPlusAmount', 'majMin', 'complAmount', 'majAmount', 'complPrevuMin', 'ferieAmount',
-  'presenceDays', 'extraDays', 'entretien', 'repas', 'km', 'net', 'contractDays', 'contractMin', 'deductedDays', 'deductedMin', 'normalesMin'] as const;
+  'presenceDays', 'extraDays', 'entretien', 'repas', 'km', 'joursPrevus', 'entretienPrevu', 'repasPrevu', 'net', 'contractDays', 'contractMin', 'deductedDays', 'deductedMin', 'normalesMin'] as const;
 
 function mergeParts(m: Month, parts: MonthBase[], cuts: ISODate[]): MonthBase {
   const r = emptyBase(m);
@@ -1110,6 +1118,7 @@ function computeRange(ctx: Ctx, m: Month, segFrom: ISODate, segTo: ISODate): Mon
   let entretienSousMin = 0, entretienMinVerse = 0;
   // T-044 : montants exacts (centimes non arrondis), arrondis une seule fois sur le mois.
   let entretienExact = 0;
+  let joursPrevus = 0, entretienPrevu = 0, repasPrevu = 0;
   let kmJours = 0, sansSoldePayes = 0, arretJours = 0;
   const forgotten: ISODate[] = [];
   for (const d of allDays) {
@@ -1159,6 +1168,17 @@ function computeRange(ctx: Ctx, m: Month, segFrom: ISODate, segTo: ISODate): Mon
         r.ferieAmount += Math.round((di.presentMin * c.rateNet * pct) / 100 / 60);
         r.ferieDays.push(d);
       }
+    }
+    // T-146 : jour prévu du mois en cours, pas encore passé : entretien et repas du contrat en estimation (même montant
+    // par jour que ci-dessus, sur la durée prévue). Les km ne se prévoient pas. Accueil occasionnel : non (salaire aussi par
+    // jour ; T-147 au registre).
+    if (!c.accueilOccasionnel && di.kind === 'prevu' && di.presentMin === 0 && di.plannedMin > 0 && d > ctx.today && monthOf(d) === monthOf(ctx.today)) {
+      const plancher = entretienPlancher(d, di.plannedMin);
+      const parHeure = (c.entretienMode ?? (c.entretienHeure ? 'heure' : 'jour')) === 'heure';
+      const brutJour = parHeure ? ((c.entretienHeure ?? 0) * di.plannedMin) / 60 : c.entretienJour;
+      entretienPrevu += Math.round(Math.max(brutJour, plancher ?? 0));
+      repasPrevu += c.repasParJour * c.repasPrix;
+      joursPrevus++;
     }
     // CCN art. 113 (T-025 C-2) : donnée manquante, le jour porte `donneeManquante` (computeDay) et le mois attend.
     if (di.rec?.km) {
@@ -1216,6 +1236,7 @@ function computeRange(ctx: Ctx, m: Month, segFrom: ISODate, segTo: ISODate): Mon
   // ARR-01 (décision du DG du 18/11/2026) : chaque montant du jour est arrondi au centime le plus proche (CCN 114.1 fixe un
   // montant journalier), comme les km jour par jour.
   r.entretien = entretienExact;
+  r.joursPrevus = joursPrevus; r.entretienPrevu = entretienPrevu; r.repasPrevu = repasPrevu;
   // T-038 (G-1, relecture V4 du diff m8) : mois terminé avec des jours notés « sans solde » avant la mise à jour T-035b. Il a
   // pu être déclaré à Pajemploi avec la retenue ; son salaire affiché est maintenant plus haut. Le dire, et quoi faire.
   if (sansSoldePayes && to < ctx.today) {

@@ -391,7 +391,9 @@ describe('Non-régression : un CDI donne exactement les mêmes sorties qu’avan
     // T-103 : champs retirés (parts « à confirmer », toutes à 0 dans la fixture) et champs nouveaux `brutConnu` (D1) et
     // `periodeDecesFin` (F8, date de fin de la période indemnisée d'un décès, déjà dite dans l'explication), sans effet
     // sur les montants : hors de la comparaison.
-    const HORS = new Set(['brutConnu', 'reductionHSManquante', 'periodeDecesFin', 'normalesPlusMin', 'normalesPlusAmount', 'evenementAConfirmer', 'ferieLocalAConfirmer', 'joursCpAConfirmer', 'joursEvenementAConfirmer', 'joursFerieLocalAConfirmer', 'joursMaintienAConfirmer', 'joursMaladieAConfirmer', 'kmAConfirmer']);
+    const HORS = new Set(['brutConnu', 'reductionHSManquante', 'periodeDecesFin', 'normalesPlusMin', 'normalesPlusAmount', 'evenementAConfirmer', 'ferieLocalAConfirmer', 'joursCpAConfirmer', 'joursEvenementAConfirmer', 'joursFerieLocalAConfirmer', 'joursMaintienAConfirmer', 'joursMaladieAConfirmer', 'kmAConfirmer',
+      // T-146 : estimation des jours prévus du mois en cours, 0 pour les mois passés de la fixture.
+      'joursPrevus', 'entretienPrevu', 'repasPrevu']);
     const filtre = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (HORS.has(k) ? undefined : v)));
     // Recapture (T-103, après relecture des écarts) : T076_RECAPTURE=1 npx vitest run tests/t076-cdd.test.ts
     // Recapture T-115 (R3, brut calculé depuis le net par F1) : écarts relus, tous liés au brut (brutEstime 28, brutsEstimes 12

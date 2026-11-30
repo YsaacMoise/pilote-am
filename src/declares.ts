@@ -9,9 +9,38 @@ export function declareLe(c: Pick<Contract, 'declares'>, month: Month): ISODate 
   return c.declares?.[month];
 }
 
-/** Contrat avec le mois noté déclaré le `jour`. Les autres mois ne bougent pas. */
-export function marquerDeclare(c: Contract, month: Month, jour: ISODate): Contract {
-  return { ...c, declares: { ...(c.declares ?? {}), [month]: jour } };
+/**
+ * Contrat avec le mois noté déclaré le `jour`. Les autres mois ne bougent pas. T-146 : `valeurs` (case → valeur affichée)
+ * garde ce qui a été déclaré, pour prévenir si le mois change ensuite.
+ */
+export function marquerDeclare(c: Contract, month: Month, jour: ISODate, valeurs?: Record<string, string>): Contract {
+  const out: Contract = { ...c, declares: { ...(c.declares ?? {}), [month]: jour } };
+  if (valeurs) out.declaresValeurs = { ...(c.declaresValeurs ?? {}), [month]: valeurs };
+  return out;
+}
+
+/** T-146 : cases Pajemploi (libellé → valeur) d'une liste de lignes. */
+export function valeursDeclarees(lignes: { label: string; value: string }[]): Record<string, string> {
+  return Object.fromEntries(lignes.map((l) => [l.label, l.value]));
+}
+
+export interface ChangementDeclare { label: string; avant: string; apres: string }
+
+/** T-146 : cases qui ont changé depuis « C'est déclaré » (vide si rien n'a été gardé ou si rien n'a changé). */
+export function changementsDepuisDeclaration(c: Pick<Contract, 'declares' | 'declaresValeurs'>, month: Month, lignes: { label: string; value: string }[]): ChangementDeclare[] {
+  const avant = c.declares?.[month] ? c.declaresValeurs?.[month] : undefined;
+  if (!avant) return [];
+  return lignes.filter((l) => l.label in avant && avant[l.label] !== l.value).map((l) => ({ label: l.label, avant: avant[l.label], apres: l.value }));
+}
+
+/**
+ * T-146 : message quand le mois a changé après sa déclaration. `pourParents` : vouvoiement, adressé au parent qui déclare.
+ * Aucun délai chiffré (délai de modification Pajemploi non vérifié en 2026, rapports/PORTE_T-146.md, A1).
+ */
+export function texteChangement(moisLabel: string, jour: ISODate, ch: ChangementDeclare[], pourParents = false): string {
+  const cases = ch.map((x) => `${x.label} : ${x.avant} → ${x.apres}`).join(' ; ');
+  const fin = pourParents ? 'Corrigez votre déclaration sur votre compte Pajemploi.' : 'Le parent corrige sa déclaration sur son compte Pajemploi.';
+  return `${moisLabel.charAt(0).toUpperCase()}${moisLabel.slice(1)} a changé depuis la déclaration notée le ${jour.slice(8, 10)}/${jour.slice(5, 7)}. ${cases}. ${fin}`;
 }
 
 /** Contrat sans la note « déclaré » de ce mois ; le champ disparaît quand plus aucun mois n'est noté. */
@@ -20,6 +49,12 @@ export function annulerDeclare(c: Contract, month: Month): Contract {
   delete d[month];
   const out: Contract = { ...c, declares: d };
   if (!Object.keys(d).length) delete out.declares;
+  // T-146 : les valeurs gardées partent avec la note.
+  if (c.declaresValeurs) {
+    const v = { ...c.declaresValeurs };
+    delete v[month];
+    if (Object.keys(v).length) out.declaresValeurs = v; else delete out.declaresValeurs;
+  }
   return out;
 }
 

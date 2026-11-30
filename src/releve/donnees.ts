@@ -2,7 +2,7 @@
 // Aucun nouveau calcul : tout vient de computeMonth, declarationLines et dayInfo, comme l'écran Mois.
 // Ce n'est pas un bulletin de salaire : ni brut, ni cotisations, ni net imposable.
 import { eachDay, firstDay, lastDay, monthLabel, monthOf, shortDate, type ISODate, type Month } from '../engine/dates';
-import { computeMonth, declarationLines, reductionVersee, totalAVerser, type DeclLine } from '../engine/month';
+import { computeMonth, declarationLines, entretienDeclare, reductionVersee, repasDeclare, totalAVerser, type DeclLine } from '../engine/month';
 import { dayInfo, inContract, type Ctx } from '../engine/payroll';
 import { euros, hoursLabel } from '../engine/money';
 import { AM_ABS_LABEL, CHILD_ABS_LABEL } from '../engine/model';
@@ -119,8 +119,9 @@ export function releveDonnees(
     // T-115 : le relevé n'est pas un bulletin de salaire (ni brut ni cotisations) ; la réduction de la T-109 y est dite
     // par ce qu'elle est pour la famille : une somme versée en plus du salaire net.
     ...(reductionVersee(r) ? [{ label: 'Heures complémentaires et majorées : somme versée en plus du salaire net', value: euros(reductionVersee(r)) }] : []),
-    { label: 'Indemnités d’entretien', value: euros(r.entretien) },
-    { label: 'Repas', value: euros(r.repas) },
+    // T-146 : jours prévus du mois en cours compris (estimation), comme le total.
+    { label: 'Indemnités d’entretien', value: euros(entretienDeclare(r)) },
+    { label: 'Repas', value: euros(repasDeclare(r)) },
     { label: 'Kilomètres', value: euros(r.km) },
     { label: 'Total à verser', value: euros(totalAVerser(r)), total: true },
   ];

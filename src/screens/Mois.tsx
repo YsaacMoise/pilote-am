@@ -2,7 +2,7 @@ import { AVERTISSEMENT_CALCUL, PAJEMPLOI_PLUS_DATE, PAJEMPLOI_PLUS_RAPPEL } from
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ctxFor, logUsage, putContract, toast, useStore, state } from '../store';
 import { addMonths, dayLabel, eachDay, firstDay, lastDay, monthLabel, monthOf, today, weekday, type ISODate, type Month } from '../engine/dates';
-import { computeMonth, declarationLines, declarationText, MESSAGE_REDUCTION_HS_BRUT, moisEnCoursAu, totalAVerser } from '../engine/month';
+import { computeMonth, declarationLines, declarationText, entretienDeclare, MESSAGE_REDUCTION_HS_BRUT, moisEnCoursAu, repasDeclare, totalAVerser } from '../engine/month';
 import { dayInfo, PREFIXE_ENTRETIEN_SOUS_MIN, termsAt } from '../engine/payroll';
 import { MESSAGE_CONGES_DEPART, MESSAGE_SOLDE_CONGES } from '../engine/conges';
 import { CongesDepart } from './CongesDepart';
@@ -11,7 +11,7 @@ import { euros, hoursLabel } from '../engine/money';
 import { baremesAttendus, messageBaremesAttendus } from '../engine/rates';
 import { CHILD_ABS_LABEL, AM_ABS_LABEL, type AmLeave, type Contract } from '../engine/model';
 import { CHILD_COLORS, CHILD_INKS } from '../ui/kit';
-import { annulerDeclare, declareLe, marquerDeclare, texteDeclare } from '../declares';
+import { annulerDeclare, changementsDepuisDeclaration, declareLe, marquerDeclare, texteChangement, texteDeclare, valeursDeclarees } from '../declares';
 import { Banner, Gommette, Topbar } from '../ui/kit';
 import { de } from '../engine/texte';
 import { Icon } from '../ui/icons';
@@ -432,14 +432,20 @@ function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; mon
   const noterDeclare = async (oui: boolean) => {
     const actuel = state.contracts.find((x) => x.id === c.id) ?? c;
     focusDeclare.current = true;
-    await putContract(oui ? marquerDeclare(actuel, month, today()) : annulerDeclare(actuel, month));
+    // T-146 : les cases affichées au geste sont gardées, pour prévenir si le mois change ensuite.
+    await putContract(oui ? marquerDeclare(actuel, month, today(), valeursDeclarees(lines)) : annulerDeclare(actuel, month));
   };
   const copier = async (v: string) => {
     try { await navigator.clipboard.writeText(valeurACopier(v)); toast('Copié'); } catch { /* presse-papiers refusé : rien n'est copié */ }
   };
 
+  // T-146 : mois changé depuis « C'est déclaré » : le dire, case par case.
+  const changements = fait ? changementsDepuisDeclaration(c, month, lines) : [];
+  const avisChangement = fait && changements.length ? texteChangement(monthLabel(month), fait, changements) : '';
+
   return (
     <>
+      {avisChangement && <Banner tone="warn">{paieVue ? avisChangement : masquerMontants(avisChangement)}</Banner>}
       {!c.pajemploiPlus && (!c.end || c.end >= PAJEMPLOI_PLUS_DATE) && <Banner tone="info">{PAJEMPLOI_PLUS_RAPPEL}</Banner>}
       {/* T-135 : paie cachée : les montants des alertes du mois aussi. */}
       {r.alerts.map((a) => a.startsWith(PREFIXE_ENTRETIEN_SOUS_MIN)
@@ -554,8 +560,9 @@ function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; mon
             <dd>{termsAt(c, `${month}-01`).yearType === 'complete' ? hoursLabel(r.divisorMin) : r.divisorDays}</dd></>)}
             {lignesDetail(c, month, r).map((l) => <><dt>{l.total ? <b>{l.label}</b> : l.label}</dt><dd><Montant v={l.montant < 0 ? `−${euros(-l.montant)}` : euros(l.montant)} /></dd></>)}
             {r.brutConnu && r.reductionHS > 0 && (<><dt>Réduction de cotisations des heures complémentaires et majorées</dt><dd><Montant v={euros(r.reductionHS)} /></dd></>)}
-            <dt>Entretien ({r.presenceDays} j)</dt><dd><Montant v={euros(r.entretien)} /></dd>
-            {r.repas > 0 && (<><dt>Repas</dt><dd><Montant v={euros(r.repas)} /></dd></>)}
+            {/* T-146 : jours prévus du mois en cours comptés en estimation, comme dans la déclaration et le total. */}
+            <dt>Entretien ({r.presenceDays + (r.joursPrevus ?? 0)} j{r.joursPrevus ? `, dont ${r.joursPrevus} prévu${r.joursPrevus > 1 ? 's' : ''}` : ''})</dt><dd><Montant v={euros(entretienDeclare(r))} /></dd>
+            {repasDeclare(r) > 0 && (<><dt>Repas</dt><dd><Montant v={euros(repasDeclare(r))} /></dd></>)}
             {r.km > 0 && (<><dt>Kilomètres</dt><dd><Montant v={euros(r.km)} /></dd></>)}
           </dl>
           {r.brutConnu && r.reductionHS > 0 && <p class="muted small">Heures complémentaires et majorées : elles ouvrent une réduction de tes cotisations de <Montant v={euros(r.reductionHS)} /> (11,31 % de leur brut, code de la sécurité sociale, art. L241-17 et D241-21), comptée dans le total à verser. Ces heures sont aussi exonérées d’impôt, dans la limite de 7 500 € par an.</p>}
