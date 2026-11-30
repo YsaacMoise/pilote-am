@@ -43,6 +43,7 @@
   --bloc: #1f1c1a;
   --bloc-ink: #ffffff;
   --bloc-accent: var(--or); /* chevron or sur le bloc encre : 6,1:1 */
+  --bloc-line: var(--bloc);
   --tabbar-bg: rgb(255 255 255 / 0.96); /* maquette 0,86 ; 0,96 garde 4,5:1 aux onglets même sur un aplat encre */
   --tabbar-line: rgb(31 28 26 / 0.07);
   --tabbar-shadow: 0 8px 24px rgb(31 28 26 / 0.10);
@@ -119,9 +120,10 @@
     --primary: var(--maison);
     --primary-ink: var(--maison-ink);
     --primary-press: var(--maison-press);
-    --bloc: #f2f2f2;
-    --bloc-ink: #141414;
-    --bloc-accent: #7a5e2e; /* or foncé sur le bloc clair de nuit */
+    --bloc: #2a2a2a;
+    --bloc-ink: #f2f2f2;
+    --bloc-accent: var(--or);
+    --bloc-line: var(--line-strong);
     --tabbar-bg: rgb(31 31 31 / 0.96);
     --tabbar-line: rgb(242 242 242 / 0.08);
     --tabbar-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
@@ -156,9 +158,10 @@
   --primary: var(--maison);
   --primary-ink: var(--maison-ink);
   --primary-press: var(--maison-press);
-  --bloc: #f2f2f2;
-  --bloc-ink: #141414;
-  --bloc-accent: #7a5e2e; /* or foncé sur le bloc clair de nuit */
+  --bloc: #2a2a2a;
+  --bloc-ink: #f2f2f2;
+  --bloc-accent: var(--or);
+  --bloc-line: var(--line-strong);
   --tabbar-bg: rgb(31 31 31 / 0.96);
   --tabbar-line: rgb(242 242 242 / 0.08);
   --tabbar-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
@@ -256,7 +259,7 @@ main {
 .tab-ico { width: 26px; height: 26px; display: grid; place-items: center; }
 
 .demo-banner {
-  background: var(--afaire-bg); color: var(--afaire-ink);
+  background: var(--surface-2); color: var(--ink-2); border-bottom: 1px solid var(--line); /* T-150 B : fond neutre, plus d'aplat beige */
   padding: calc(var(--safe-t) + 6px) var(--gutter) 6px;
   display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;
 }
@@ -278,7 +281,7 @@ main {
 .cond-banner p { flex: 1 1 calc(100% - 40px); }
 .cond-actions { display: flex; gap: 8px; margin-left: auto; }
 .cond-lire { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: inherit; font-weight: 600; }
-.demo-banner button { margin-left: auto; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.demo-banner button { margin-left: auto; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1.5px solid currentColor; background: transparent; color: var(--maison); font-weight: 600; font-size: 15px; white-space: nowrap; }
 
 /* ---------- Boutons ---------- */
 /* Pilules : principal encre 52 à 54 px, second 48 px (surface secondaire), contour 44 px (filet encre) */
@@ -738,7 +741,7 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .tuile-etat { font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.2; }
 .tuile-sous { font-size: 15px; color: var(--ink-2); line-height: 1.25; }
 .tuile-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tuile-encre { background: var(--bloc); color: var(--bloc-ink); border-color: var(--bloc); }
+.tuile-encre { background: var(--bloc); color: var(--bloc-ink); border-color: var(--bloc-line); }
 .tuile-encre .tuile-valeur svg { color: var(--bloc-accent); }
 .jauge-piste { fill: none; stroke: var(--piste); stroke-width: 4; }
 .jauge-part { fill: none; stroke: var(--maison); stroke-width: 4; stroke-linecap: round; }

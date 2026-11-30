@@ -20,14 +20,15 @@ import { centsToInput, parseEuros } from '../engine/money';
 
 // Vision 1.1 (T-126) : 8 teintes minérales. L'index de chaque enfant ne change pas (données inchangées) ; seule la teinte
 // affichée change.
-// T-150 piste B « Cadran bleu » : teintes plus franches, même clarté (OKLCH 0,62 à 0,655) et même saturation (0,07 à 0,095),
-// accordées au bleu nuit maison ; aucune ne tombe sur l'or (aujourd'hui) ni sur le bleu maison (ce qui se touche).
-// Sur le blanc 3:1 au moins (graphiques), sur la nuit #141414 5:1 au moins ; initiale encre partout (4,6 à 5,5:1).
+// T-150 piste B « Cadran bleu » (correction) : teintes sourdes de cadran, OKLCH clarté 0,61 à 0,67, chroma 0,062 à 0,07.
+// Les trois premières (Sauge, Mousse, Vert-de-gris) forment une famille calme, loin du bleu maison, de l'or et de la brique.
+// Teintes à risque (Argile près de la brique, Pétrole près du bleu, Prune près du rose) en positions 6 à 8.
+// Écart OKLab entre deux teintes : 5,8 au moins. Sur blanc 3:1 au moins, sur nuit 5:1 au moins, initiale encre 4,6:1 au moins.
 // 8 couleurs : 4 enfants accueillis en même temps (CASF L421-4), un de plus par dérogation, et des contrats à temps partiel
 // qui ne se croisent pas. Chaque couleur va à un seul enfant en cours de contrat. Nouvelles couleurs ajoutées à la fin
 // (les contrats existants gardent la leur).
-export const CHILD_COLORS = ['#639C6F', '#AD749C', '#4794A6', '#BE7764', '#9081BD', '#8C9452', '#AF7B46', '#5C9F96'];
-export const COLOR_NAMES = ['Sauge', 'Prune', 'Pétrole', 'Argile', 'Bruyère', 'Mousse', 'Ocre', 'Vert-de-gris'];
+export const CHILD_COLORS = ['#599179', '#83996D', '#639F9C', '#957EA9', '#8793BE', '#AE796B', '#5B8CA5', '#B38499'];
+export const COLOR_NAMES = ['Sauge', 'Mousse', 'Vert-de-gris', 'Bruyère', 'Lavande', 'Argile', 'Pétrole', 'Prune'];
 /** Couleur de l'initiale posée sur chaque teinte (même index que CHILD_COLORS) */
 export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A'];
 
