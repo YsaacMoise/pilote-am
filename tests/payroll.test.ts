@@ -488,14 +488,14 @@ describe('contrôle du bulletin', () => {
 });
 
 describe('déclaration Pajemploi', () => {
-  it('cases dans l’ordre de la déclaration', () => {
+  it('cases dans l’ordre de l’écran Pajemploi 2026 (T-153)', () => {
     const ctx = makeCtx(contract(), [], [], '2026-11-01');
     const lines = declarationLines(ctx, computeMonth(ctx, '2026-10'));
     expect(lines.map((l) => l.label)).toEqual([
-      'Heures normales', 'Jours d’activité', 'Jours de congés payés', 'Heures complémentaires', 'Heures majorées',
+      'Heures complémentaires', 'Heures majorées', 'Jours de congés payés', 'Jours d’activité', 'Heures normales',
       'Salaire net', 'Indemnités d’entretien', 'Frais de repas', 'Frais kilométriques',
     ]);
-    expect(lines[0].value).toBe('195 h');
+    expect(lines[4].value).toBe('195 h');
     expect(lines[5].value).toBe(euros(68250));
   });
 });
@@ -569,7 +569,9 @@ describe('corrections après audit de paie (28/10/2026)', () => {
     expect(r.majContratMin).toBe(650); // 2,5 × 52 ÷ 12 = 10 h 50
     expect(r.majMin).toBe(0);
     const maj = declarationLines(makeCtx(c, [], [], '2026-11-15'), r).find((l) => l.label === 'Heures majorées');
-    expect(maj?.value).toMatch(/^10\s?h\s?50/);
+    // T-153 : 10 h 50 faites, case Pajemploi en heure entière (arrondi au plus proche), détail sous la case.
+    expect(maj?.value).toBe('11 h');
+    expect(maj?.hint).toMatch(/Faites : 10\s?h\s?50, arrondies à l’heure$/);
   });
   it('Pajemploi : la retenue pour absence s’applique aux deux parts', () => {
     const c = contract({ planning: week('08:00', '17:30') });

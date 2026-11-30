@@ -152,7 +152,26 @@ export function aideHeuresNormales(r: MonthResult, occasionnel = false): string 
 export interface DeclLine { label: string; value: string; hint?: string }
 
 /**
- * Les cases de la déclaration Pajemploi, dans l'ordre. `pourParents` (lien des parents) : le salaire à confirmer ne nomme
+ * T-153 : Pajemploi n'accepte que des heures entières (« 3,5 » ou « 3 h 30 » refusés, constat du DG du 30/11/2026).
+ * Règle de Pajemploi (guide primo-déclarant) : décimale inférieure à 0,5, entier inférieur ; 0,5 ou plus, entier supérieur.
+ * Seule la case est arrondie : le salaire net reste calculé sur les heures faites.
+ */
+export function heuresPajemploi(min: number): number {
+  return Math.floor(min / 60 + 0.5);
+}
+
+function caseHeures(min: number): string {
+  return `${heuresPajemploi(min)} h`;
+}
+
+/** Heures faites, quand elles ne tombent pas juste : rappelées sous la case arrondie. */
+function faites(min: number): string {
+  // Espace insécable : « 10 h 50 » ne se coupe pas en fin de ligne sur téléphone (remarque du contrôle de la n° 97).
+  return min % 60 ? `. Faites : ${hoursLabel(min).replace(/ /g, '\u00a0')}, arrondies à l’heure` : '';
+}
+
+/**
+ * Les cases de la déclaration Pajemploi, dans l'ordre de son écran (T-153). `pourParents` (lien des parents) : le salaire à confirmer ne nomme
  * pas sa raison (décision du DG du 21/11/2026 : aucun motif d'absence de l'AM sur le lien des parents).
  */
 export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false): DeclLine[] {
@@ -164,23 +183,25 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
   const complete = t.yearType === 'complete' && !t.accueilOccasionnel;
   const majCompl = t.majorationCompl ?? 0;
   return [
-    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) + estimeOcc(r) },
-    { label: 'Jours d’activité', value: `${r.joursActivite}`, ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
+    // T-153 : ordre de l'écran Pajemploi de 2026 (guide Urssaf « Comment déclarer avec le service Pajemploi ? », mis à jour
+    // le 16/07/2026) : travail (complémentaires, majorées, congés payés, jours d'activité, heures normales), puis rémunération.
+    {
+      label: 'Heures complémentaires',
+      value: caseHeures(r.complMin),
+      hint: (majCompl ? `Jusqu’à 45 h dans la semaine, au taux du contrat majoré de ${majCompl}\u00a0%` : 'Jusqu’à 45 h dans la semaine, au taux du contrat') + faites(r.complMin),
+    },
+    {
+      label: 'Heures majorées',
+      value: caseHeures(r.majContratMin + r.majMin),
+      hint: `Au-delà de 45 h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%` + faites(r.majContratMin + r.majMin),
+    },
     {
       label: 'Jours de congés payés',
       value: complete ? '0' : `${r.cpJours}`,
       hint: complete ? 'Année complète : les congés sont compris dans le salaire' : undefined,
     },
-    {
-      label: 'Heures complémentaires',
-      value: hoursLabel(r.complMin),
-      hint: majCompl ? `Jusqu’à 45 h dans la semaine, au taux du contrat majoré de ${majCompl}\u00a0%` : 'Jusqu’à 45 h dans la semaine, au taux du contrat',
-    },
-    {
-      label: 'Heures majorées',
-      value: hoursLabel(r.majContratMin + r.majMin),
-      hint: `Au-delà de 45 h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%`,
-    },
+    { label: 'Jours d’activité', value: `${r.joursActivite}`, ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
+    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) + estimeOcc(r) },
     { label: 'Salaire net', value: euros(r.netTotal), ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
     {
       label: 'Indemnités d’entretien', value: euros(entretienDeclare(r)),

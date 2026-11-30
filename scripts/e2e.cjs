@@ -334,7 +334,11 @@ async function run(scheme) {
   await p.getByRole('link', { name: 'Mois' }).click();
   await p.getByRole('heading', { name: 'À déclarer sur Pajemploi' }).waitFor();
   const labels = await p.locator('.decl-label > span:first-child').allTextContents();
-  assert(labels[0] === 'Heures normales' && labels[5] === 'Salaire net', 'mois : cases dans l’ordre Pajemploi');
+  // T-153 : ordre de l'écran Pajemploi 2026 (guide Urssaf mis à jour le 16/07/2026).
+  const ordre = ['Heures complémentaires', 'Heures majorées', 'Jours de congés payés', 'Jours d’activité', 'Heures normales', 'Salaire net', 'Indemnités d’entretien', 'Frais de repas', 'Frais kilométriques'];
+  assert(labels.join('|') === ordre.join('|'), `mois : cases dans l’ordre Pajemploi (${labels.join(', ')})`);
+  const valeurs = await p.locator('.decl-value').allTextContents();
+  assert(/^\d+\s?h$/.test(valeurs[0].trim()) && /^\d+\s?h$/.test(valeurs[1].trim()), `mois : heures complémentaires et majorées en heures entières (${valeurs[0]}, ${valeurs[1]})`);
   await shot('06-mois');
   await p.getByRole('button', { name: 'Envoyer au parent' }).click();
   const clip2 = await p.evaluate(() => navigator.clipboard.readText().catch(() => ''));
