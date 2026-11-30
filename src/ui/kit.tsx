@@ -2,7 +2,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
 import { Logo } from './Logo';
-import { AIDE_PAR_ECRAN, aideEcran, VideoSheet } from './VideoGuide';
+import { aideEcran } from './VideoGuide';
 import { onToast, type ToastMsg, addFeedback, toast, logUsage, logErreur } from '../store';
 import type { ErreurCode } from '../usage-events';
 
@@ -19,14 +19,18 @@ export function useErreurAffichee(code: ErreurCode, visible: boolean, pendantFra
 import { centsToInput, parseEuros } from '../engine/money';
 
 // Vision 1.1 (T-126) : 8 teintes minérales. L'index de chaque enfant ne change pas (données inchangées) ; seule la teinte
-// affichée change. Initiale encre sur les six premières (6 à 8,5:1), porcelaine sur Mousse et Prune (4,9 et 5,1:1).
+// affichée change.
+// T-150 piste B « Cadran bleu » (correction) : teintes sourdes de cadran, OKLCH clarté 0,61 à 0,67, chroma 0,062 à 0,07.
+// Les trois premières (Sauge, Mousse, Vert-de-gris) forment une famille calme, loin du bleu maison, de l'or et de la brique.
+// Teintes à risque (Argile près de la brique, Pétrole près du bleu, Prune près du rose) en positions 6 à 8.
+// Écart OKLab entre deux teintes : 5,8 au moins. Sur blanc 3:1 au moins, sur nuit 5:1 au moins, initiale encre 4,6:1 au moins.
 // 8 couleurs : 4 enfants accueillis en même temps (CASF L421-4), un de plus par dérogation, et des contrats à temps partiel
 // qui ne se croisent pas. Chaque couleur va à un seul enfant en cours de contrat. Nouvelles couleurs ajoutées à la fin
 // (les contrats existants gardent la leur).
-export const CHILD_COLORS = ['#CDB48A', '#A9B59E', '#B0A194', '#C58F72', '#A497AE', '#7FA39A', '#656D4D', '#7D5E6B'];
-export const COLOR_NAMES = ['Sable', 'Sauge', 'Pierre', 'Argile', 'Bruyère', 'Vert-de-gris', 'Mousse', 'Prune'];
+export const CHILD_COLORS = ['#599179', '#83996D', '#639F9C', '#957EA9', '#8793BE', '#AE796B', '#5B8CA5', '#B38499'];
+export const COLOR_NAMES = ['Sauge', 'Mousse', 'Vert-de-gris', 'Bruyère', 'Lavande', 'Argile', 'Pétrole', 'Prune'];
 /** Couleur de l'initiale posée sur chaque teinte (même index que CHILD_COLORS) */
-export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#FFFFFF', '#FFFFFF'];
+export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A'];
 
 /** Couleurs déjà prises par les autres enfants en cours de contrat (index → prénom) */
 export function couleursPrises(contracts: { id: string; child: string; color: number; end?: string }[], exceptId: string, at: string): Map<number, string> {
@@ -50,20 +54,16 @@ export function Gommette({ name, color, size }: { name: string; color: number; s
 }
 
 /**
- * Barre du haut : titre + bouton « Ça coince » présent sur chaque écran. `apres` : bouton posé à droite de « Ça coince »
- * (Aujourd'hui : « Je serai absente »). `grand` (Vision 1.1, Aujourd'hui) : logo et boutons sur une ligne, titre centré dessous.
+ * Barre du haut : logo (ou retour) et titre. `apres` : bouton posé à droite (Aujourd'hui : « Je serai absente »).
+ * `grand` (Vision 1.1, Aujourd'hui) : logo et boutons sur une ligne, titre centré dessous.
+ * T-150 (demande du DG du 30/11/2026) : « Ça coince » quitte la barre du haut et vit dans Plus (CoinceSheet ci-dessous).
  */
-export function Topbar({ title, sub, back, screen, end, apres, grand }: { title: string; sub?: string; back?: string; screen: string; end?: ComponentChildren; apres?: ComponentChildren; grand?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const [video, setVideo] = useState(false);
-  const [signal, setSignal] = useState(false); // les aides viennent de partir dans « Ça coince » : le bouton s'anime
-  const aide = aideEcran(screen);
-  useEffect(() => {
-    let t: number | undefined;
-    const f = () => { setSignal(true); clearTimeout(t); t = window.setTimeout(() => setSignal(false), 6000); };
-    window.addEventListener('pam-coince', f);
-    return () => { window.removeEventListener('pam-coince', f); clearTimeout(t); };
-  }, []);
+/** Dernier écran vu avant Plus : « Ça coince » (dans Plus) le note avec la remarque et propose sa vidéo (contrôle qualité de la demande n° 95) */
+let dernier = 'aujourdhui';
+export const dernierEcran = (): string => dernier;
+
+export function Topbar({ title, sub, back, end, apres, grand, screen }: { title: string; sub?: string; back?: string; screen?: string; end?: ComponentChildren; apres?: ComponentChildren; grand?: boolean }) {
+  useEffect(() => { if (screen && screen !== 'plus') dernier = screen; }, [screen]);
   return (
     <header class={grand ? 'topbar topbar-grand' : 'topbar'}>
       {back ? (
@@ -71,25 +71,19 @@ export function Topbar({ title, sub, back, screen, end, apres, grand }: { title:
           <Icon name="left" />
         </a>
       ) : (
-        <span class="logo-tile" aria-hidden="true"><Logo size={30} /></span>
+        <span class="logo-tile" aria-hidden="true"><Logo size={36} /></span>
       )}
       <h1>
         {title}
         {sub && <span class="sub">{sub}</span>}
       </h1>
       {end}
-      <button class={`pill${signal ? ' signal' : ''}`} onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <Icon name="message" size={18} />
-        Ça coince
-      </button>
       {apres}
-      {open && <CoinceSheet screen={screen} onVideo={aide ? () => { setOpen(false); setVideo(true); logUsage('aide_video_coince', screen); } : undefined} onClose={() => setOpen(false)} />}
-      {video && aide && <VideoSheet aide={aide} vue={AIDE_PAR_ECRAN[screen]} onClose={() => setVideo(false)} />}
     </header>
   );
 }
 
-function CoinceSheet({ screen, onVideo, onClose }: { screen: string; onVideo?: () => void; onClose: () => void }) {
+export function CoinceSheet({ screen, onVideo, onClose }: { screen: string; onVideo?: () => void; onClose: () => void }) {
   const [text, setText] = useState('');
   const id = useId();
   const aide = aideEcran(screen);
@@ -98,11 +92,11 @@ function CoinceSheet({ screen, onVideo, onClose }: { screen: string; onVideo?: (
       {aide && onVideo && (
         <button type="button" class="coince-video" onClick={onVideo}>
           <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" width={16} height={16}><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
-          <span><b>Revoir la vidéo de cet écran</b><span>{aide.label} · {aide.duree}</span></span>
+          <span><b>Revoir la vidéo</b><span>{aide.label} · {aide.duree}</span></span>
         </button>
       )}
       {aide && <a class="coince-guide" href="#/guide">Toutes les vidéos</a>}
-      <p>Dis en quelques mots ce qui te gêne sur cet écran. C’est noté sur ton téléphone. Ta remarque fera partie du bilan anonyme du mois, sans aucun prénom.</p>
+      <p>Dis en quelques mots ce qui te gêne dans l’app. C’est noté sur ton téléphone. Ta remarque fera partie du bilan anonyme du mois, sans aucun prénom.</p>
       <div class="field">
         <label for={id}>Ce qui coince</label>
         <textarea id={id} class="input" value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} placeholder="Ex. : je ne trouve pas comment corriger une heure d’arrivée" />

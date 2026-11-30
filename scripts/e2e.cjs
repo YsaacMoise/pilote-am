@@ -350,8 +350,9 @@ async function run(scheme) {
   assert(true, 'contrôle : brut du bulletin comparé au brut calculé depuis le net (sans taux brut au contrat)');
   await shot('07-controle');
 
-  // Ça coince
-  await p.getByRole('button', { name: 'Ça coince' }).click();
+  // Ça coince (dans Plus depuis la T-150)
+  await p.getByRole('link', { name: 'Plus', exact: true }).click();
+  await p.getByRole('button', { name: /^Ça coince/ }).click();
   await p.getByLabel('Ce qui coince').fill('Lou : je ne trouve pas le bouton pour la sieste');
   await p.getByRole('button', { name: 'Envoyer la remarque' }).click();
   assert(await toastHas(/^Merci/), '« Ça coince » enregistré');

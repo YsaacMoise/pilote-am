@@ -55,8 +55,8 @@ const KINDS: KindDef[] = [
   { k: 'sieste', l: 'Sommeil', icon: 'moon', options: ['Sieste rapide (moins de 15 min)', 'Sommeil calme', 'Sommeil agité', 'Réveils pendant la sieste', 'N’a pas dormi'] },
   { k: 'change', l: 'Change', icon: 'couche', ...avec(CHANGE_GROUPES) },
   { k: 'humeur', l: 'Humeur', icon: 'smile', ...avec(HUMEUR_GROUPES) },
-  { k: 'soin', l: 'Soin', icon: 'pansement', ...avec(SOIN_GROUPES) },
-  { k: 'note', l: 'Note', icon: 'note', options: [] },
+  { k: 'soin', l: 'Soin', icon: 'trousse', ...avec(SOIN_GROUPES) },
+  { k: 'note', l: 'Note', icon: 'feuille', options: [] }, // T-150 : feuille à coin plié (le crayon veut dire « modifier »)
 ];
 // Ce que les parents doivent apporter : ce n'est pas un moment de la journée, donc une tuile à part.
 // Enregistré comme une note « À apporter : couches » (lisible tel quel partout, même par une ancienne version de l'app).
@@ -235,10 +235,11 @@ export function Carnet({ cid: cid0 }: { cid?: string } = {}) {
                 </ul>
               )}
             </section>
+            {/* T-150 : les boutons du carnet avant l'envoi, pour qu'ils restent visibles à l'ouverture */}
+            <QuickButtons label={`Ajouter au carnet ${de(c.child)}`} onPick={(k) => setSheet({ kind: k })} />
             <button class="btn btn-primary btn-block btn-lg" onClick={() => sendSummary(c)} disabled={!entries.length && !dayInfo(ctxFor(c), jour).rec}>
               <Icon name="share" />{estAuj ? 'Envoyer aux parents' : 'Envoyer le résumé de ce jour'}
             </button>
-            <QuickButtons label={`Ajouter au carnet ${de(c.child)}`} onPick={(k) => setSheet({ kind: k })} />
           </>
         )}
         {kids.length > 0 && estAuj && <AideVideo id="carnet" />}
