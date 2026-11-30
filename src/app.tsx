@@ -163,7 +163,7 @@ export function App() {
             await deleteDatabase('pam-demo');
             location.hash = '#/';
             location.reload();
-          }}>Quitter la démonstration</button>
+          }} aria-label="Quitter la démonstration">Quitter</button>
         </div>
       )}
       {!isDemo() && <RefusBanner />}

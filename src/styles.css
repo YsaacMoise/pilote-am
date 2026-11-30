@@ -1,15 +1,12 @@
 /* Arvela — Vision 1.1 « Cadran » (T-126, 26/11/2026). Maquette : calculateur-arvela, rapports/T-124/v2/claude-design/project.
    Blanc (fond, T-144 du 29/11/2026 ; porcelaine d'origine : branche claude/vision-1.1-creme), encre (texte, bouton principal), or (aujourd'hui, maintenant, ce qui attend), brique (alerte).
    Vision 1.0 (albâtre, argile, sauge) : branche claude/vision-1.0 ; retour = git revert -m 1 de la fusion T-126. */
+/* T-150 (30/11/2026) : Radio Canada, une seule famille pour tout (texte, titres, chiffres). Choix du rapport T-124b (couple 8) :
+   minuscules hautes (0,515 em), I à empattement, 3 et 8 bien distincts, chiffres tabulaires par défaut, licence OFL.
+   Remplace Source Sans 3 (minuscules à 0,478 em, texte jugé trop petit par le DG) et Inter Tight. */
 @font-face {
-  font-family: 'Inter Tight Variable'; font-style: normal; font-weight: 500 600; font-display: swap;
-  src: url('@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2') format('woff2-variations');
-}
-@font-face {
-  font-family: 'Source Sans 3 Variable'; font-style: normal; font-weight: 400 600; font-display: swap;
-  src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2') format('woff2-variations');
-  /* T-150 : minuscules de Source Sans 3 à 0,478 em contre 0,546 pour Inter Tight ; +10 % = texte aussi lisible que les titres */
-  size-adjust: 110%;
+  font-family: 'Radio Canada Variable'; font-style: normal; font-weight: 300 700; font-stretch: 75% 100%; font-display: swap;
+  src: url('@fontsource-variable/radio-canada/files/radio-canada-latin-standard-normal.woff2') format('woff2-variations');
 }
 
 :root {
@@ -61,10 +58,10 @@
   --shadow-hover: 0 12px 28px -16px rgb(31 28 26 / 0.12);
   --shadow-tab: none;
 
-  /* Polices : Inter Tight (titres, chiffres, initiales), Source Sans 3 (texte). Chiffres tabulaires partout. */
-  --font-body: 'Source Sans 3 Variable', -apple-system, system-ui, sans-serif;
-  --font-display: 'Inter Tight Variable', -apple-system, system-ui, sans-serif;
-  --font-num: 'Inter Tight Variable', -apple-system, system-ui, sans-serif;
+  /* Police : Radio Canada partout (T-150). Chiffres tabulaires partout. */
+  --font-body: 'Radio Canada Variable', -apple-system, system-ui, sans-serif;
+  --font-display: 'Radio Canada Variable', -apple-system, system-ui, sans-serif;
+  --font-num: 'Radio Canada Variable', -apple-system, system-ui, sans-serif;
 
   /* Formes : cartes 20 à 22, boutons en pilule, feuilles 28, champs 14 */
   --r-sm: 14px;
@@ -159,7 +156,7 @@ body {
   overscroll-behavior-y: none;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
-/* Titres en Inter Tight 600 ; aucune graisse au-dessus de 600, aucune graisse fine (consigne T-126, 9.7) */
+/* Titres en Radio Canada 600 ; aucune graisse au-dessus de 600, aucune graisse fine (consigne T-126, 9.7) */
 h1, h2 { font-family: var(--font-display); line-height: 1.15; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
 h3 { font-family: var(--font-display); line-height: 1.25; margin: 0; font-weight: 600; }
 h1 { font-size: 28px; }
@@ -169,7 +166,7 @@ b, strong { font-weight: 600; }
 p { margin: 0; }
 a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .num { font-variant-numeric: tabular-nums; }
-/* Chiffres, heures et montants en Inter Tight, chiffres tabulaires : les colonnes tombent juste. */
+/* Chiffres, heures et montants en Radio Canada, chiffres tabulaires : les colonnes tombent juste. */
 .num, .tl-time, .decl-value, .kv dd, .input.num, input[type='time'], .stepper output, .total, .big-time, .big-stat b, .stat-grid b, .daystrip .d-num {
   font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0;
 }
@@ -545,7 +542,7 @@ legend { font-family: var(--font-display); font-weight: 600; font-size: 20px; pa
 .plan-range { display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 6px; }
 .plan-range .input { padding: 8px 10px; text-align: center; }
 input[type='time'].input, input[type='date'].input { -webkit-appearance: none; appearance: none; min-width: 0; }
-/* Champ heure natif (la roue de l'heure de la maquette = celle de l'iPhone) : Inter Tight 20 px */
+/* Champ heure natif (la roue de l'heure de la maquette = celle de l’iPhone) : Radio Canada 20 px */
 input[type='time'].input { font-size: 20px; font-weight: 600; }
 
 /* ---------- Feuilles (dialog) ---------- */
