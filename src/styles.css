@@ -31,6 +31,10 @@
   --maison-on: #ffffff;    /* texte posé sur le vert : 8,1:1 */
   --maison-fond: #1D5A41;  /* grand rond ou tuile pleine (jour : le vert même) */
   --maison-fond-ink: #ffffff;
+  /* Blocs de synthèse (paie, simulation) : encre neutre, jamais la couleur maison (correction T-150) */
+  --bloc: #1f1c1a;
+  --bloc-ink: #ffffff;
+  --bloc-line: transparent;
   --or: #b8975a;           /* aujourd'hui, maintenant, ce qui attend ; jamais pour du texte courant */
   --or-ink: #7a5e2e;       /* texte or : 6:1 */
   --brique: #a8563a;       /* alerte : 5,2:1 sur le fond */
@@ -101,6 +105,9 @@
     --maison-press: #AACDBB;
     --maison-fond: #173B2B;  /* grand rond ou tuile pleine, toujours cerclé de --maison */
     --maison-fond-ink: #f2f2f2; /* 11:1 */
+    --bloc: #262626;          /* nuit : bloc gris sombre, pas d'aplat clair */
+    --bloc-ink: #f2f2f2;
+    --bloc-line: #3d3d3d;
     --maison-soft: #1C2F26;  /* fond d'un choix actif */
     --maison-on: #141414;    /* texte posé sur le vert clair : 8,2:1 */
     --ink: #f2f2f2;
@@ -138,6 +145,9 @@
   --maison-press: #AACDBB;
   --maison-fond: #173B2B;  /* grand rond ou tuile pleine, toujours cerclé de --maison */
   --maison-fond-ink: #f2f2f2; /* 11:1 */
+  --bloc: #262626;          /* nuit : bloc gris sombre, pas d'aplat clair */
+  --bloc-ink: #f2f2f2;
+  --bloc-line: #3d3d3d;
   --maison-soft: #1C2F26;  /* fond d'un choix actif */
   --maison-on: #141414;    /* texte posé sur le vert clair : 8,2:1 */
   --ink: #f2f2f2;
@@ -497,7 +507,7 @@ a.li:active, button.li:active { background: var(--select); }
 .decl-line:last-child { border-bottom: 0; }
 .decl-label { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .decl-hint { font-size: 15px; color: var(--ink-2); }
-.decl-value { font-weight: 600; font-size: 18px; text-align: right; overflow-wrap: anywhere; max-width: 60%; }
+.decl-value { font-weight: 600; font-size: 18px; text-align: right; overflow-wrap: anywhere; max-width: 60%; flex: none; white-space: nowrap; } /* T-150 : un montant ne se coupe plus (« 74,40 € » sur trois lignes) */
 /* T-103 (M5) : bouton « Choisir un jour », champ date natif invisible par-dessus (iPhone ouvre son sélecteur au toucher). */
 .pick-day { position: relative; overflow: hidden; }
 .pick-day input[type='date'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -964,9 +974,9 @@ h1.h-card { font-size: 25px; }
 .hours { font-family: var(--font-num); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
 
 /* Bloc de synthèse à l'encre (charte : « Clôture mensuelle estimée ») */
-.summary { background: var(--primary); color: var(--primary-ink); border-radius: var(--r-md); padding: 18px; }
+.summary { background: var(--bloc); color: var(--bloc-ink); border: 1px solid var(--bloc-line); border-radius: var(--r-md); padding: 18px; }
 .summary-label { font-size: 15px; font-weight: 600; opacity: 0.85; }
-.summary .total { color: var(--primary-ink); }
+.summary .total { color: var(--bloc-ink); }
 .summary-sub { font-size: 15px; opacity: 0.85; }
 .summary-note { align-self: flex-start; font-size: 15px; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--accent); color: #1f1c1a; }
 
@@ -1079,8 +1089,8 @@ h1.h-card { font-size: 25px; }
 .curseur label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 600; }
 .curseur output { font-family: var(--font-num); font-size: 17px; white-space: nowrap; }
 .curseur input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--accent); cursor: pointer; }
-.sim-apercu-res { display: flex; flex-direction: column; gap: 4px; background: var(--primary); color: var(--primary-ink); border-radius: var(--r-md); padding: 16px; }
-.sim-apercu-res .total { color: var(--primary-ink); }
+.sim-apercu-res { display: flex; flex-direction: column; gap: 4px; background: var(--bloc); color: var(--bloc-ink); border: 1px solid var(--bloc-line); border-radius: var(--r-md); padding: 16px; }
+.sim-apercu-res .total { color: var(--bloc-ink); }
 .sim-apercu-res .total small { font-family: var(--font-body, inherit); font-size: 16px; opacity: 0.8; }
 .sim-apercu-res b { font-family: var(--font-num); }
 .sim-apercu .btn svg { margin-left: 6px; }
@@ -1188,11 +1198,12 @@ h1.h-card { font-size: 25px; }
 .tm-etat { display: inline-flex; gap: 6px; align-items: flex-start; align-self: flex-start; font-size: 15px; font-weight: 600; padding: 6px 12px; border-radius: 14px; background: var(--surface-2); color: var(--ink); }
 .tm-etat svg { flex: none; margin-top: 2px; }
 .tm-arriere .total:focus { outline: none; }
-.tm-arriere .total:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 4px; border-radius: 6px; }
-.tm-revoir { background: transparent; color: var(--primary-ink); border: 1px solid color-mix(in srgb, var(--primary-ink) 35%, transparent); margin-top: 6px; }
-.tm-toujours .switch .label { color: var(--primary-ink); }
-.tm-toujours .switch input { background: color-mix(in srgb, var(--primary-ink) 45%, transparent); }
-.tm-toujours .switch input:checked { background: var(--accent); }
+.tm-arriere .total:focus-visible { outline: 2px solid var(--bloc-ink); outline-offset: 4px; border-radius: 6px; }
+.tm-revoir { background: transparent; color: var(--bloc-ink); border: 1px solid color-mix(in srgb, var(--bloc-ink) 60%, var(--bloc)); margin-top: 6px; }
+.tm-toujours .switch .label { color: var(--bloc-ink); }
+.tm-toujours .switch input { background: color-mix(in srgb, var(--bloc-ink) 45%, var(--bloc)); }
+.tm-toujours .switch input:checked { background: var(--or); } /* T-150 A : rail or sur bloc neutre, 6,1:1 jour, 6,8:1 nuit */
+.tm-toujours .switch input:checked::after { background: #1f1c1a; }
 .tm-avant .stat-grid b { font-size: 20px; white-space: nowrap; }
 
 /* T-118 : calendrier de suivi des congés payés (écran Congés) */

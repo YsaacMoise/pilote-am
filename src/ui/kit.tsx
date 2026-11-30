@@ -23,10 +23,11 @@ import { centsToInput, parseEuros } from '../engine/money';
 // 8 couleurs : 4 enfants accueillis en même temps (CASF L421-4), un de plus par dérogation, et des contrats à temps partiel
 // qui ne se croisent pas. Chaque couleur va à un seul enfant en cours de contrat. Nouvelles couleurs ajoutées à la fin
 // (les contrats existants gardent la leur).
-// T-150 piste A : même clarté et même saturation pour les huit (oklch 0,655 / 0,09), teintes réparties sur le cercle ;
-// toutes portent l'initiale en encre (5,1:1 au moins) et tiennent 3:1 sur le blanc. Noms et ordre inchangés.
-export const CHILD_COLORS = ['#B38850', '#67A073', '#6096C4', '#C17C6B', '#9087C4', '#40A2A2', '#949652', '#B37CA7'];
-export const COLOR_NAMES = ['Sable', 'Sauge', 'Pierre', 'Argile', 'Bruyère', 'Vert-de-gris', 'Mousse', 'Prune'];
+// T-150 piste A, après correction de la direction (30/11/2026) : une gamme oklch 0,645 / 0,068, initiale encre partout.
+// Les 3 premières (les plus vues) restent proches entre elles (bleu-vert, ardoise, bruyère) et loin du vert maison, de l'or
+// et de la brique. Les teintes à risque (sable proche de l'or, argile proche de la brique, rose) passent en 6e à 8e place.
+export const CHILD_COLORS = ['#589A9E', '#6A92B5', '#8D87B5', '#80966A', '#A380A5', '#A6885E', '#B37F72', '#B17C8C'];
+export const COLOR_NAMES = ['Pétrole', 'Ardoise', 'Bruyère', 'Mousse', 'Prune', 'Sable', 'Argile', 'Bois de rose'];
 /** Couleur de l'initiale posée sur chaque teinte (même index que CHILD_COLORS) */
 export const CHILD_INKS = ['#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A', '#1F1C1A'];
 
