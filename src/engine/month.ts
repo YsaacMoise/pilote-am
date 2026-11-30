@@ -114,7 +114,7 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
   const complete = t.yearType === 'complete' && !t.accueilOccasionnel;
   const majCompl = t.majorationCompl ?? 0;
   return [
-    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: t.accueilOccasionnel ? 'Les heures d’accueil payées ce mois, jusqu’à 45 h par semaine, arrondies à l’heure' : 'Les heures payées chaque mois, jusqu’à 45 h par semaine, arrondies à l’heure' },
+    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: t.accueilOccasionnel ? 'Les heures d’accueil prévues et payées ce mois, sans les heures en plus, arrondies à l’heure' : 'Les heures du contrat payées ce mois, sans les heures en plus, arrondies à l’heure' },
     { label: 'Jours d’activité', value: `${r.joursActivite}` },
     {
       label: 'Jours de congés payés',

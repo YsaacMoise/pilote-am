@@ -22,7 +22,7 @@ import { CongeSheet } from './Conges';
 import { lignesDetail } from '../engine/detail';
 import { dureeTexte, etatDeclaration, lignesResume, montantFinDeMois, resumeTravail, texteMoisEnCours } from '../engine/resume';
 import { mouvementReduit, paieToujoursVisible, setPaieToujoursVisible } from '../paie-visible';
-import { masquerMontants, Montant, usePaieVue } from '../ui/paie';
+import { BoutonPaie, masquerMontants, Montant, usePaieVue } from '../ui/paie';
 import { Switch } from '../ui/kit';
 import { releveDonnees } from '../releve/donnees';
 
@@ -53,9 +53,21 @@ async function partagerPdf(file: File): Promise<'ok' | 'refuse' | 'annule'> {
   return 'ok';
 }
 
+/**
+ * T-145 : mois ouvert par défaut. Du 1er au 5, le mois précédent tant qu'une de ses déclarations n'est pas notée « Déclaré »
+ * (Pajemploi : déclaration du 25 au 5 du mois suivant). Sinon le mois en cours.
+ */
+export function moisParDefaut(contracts: Contract[], jour: ISODate): Month {
+  const courant = monthOf(jour);
+  if (Number(jour.slice(8, 10)) > 5) return courant;
+  const avant = addMonths(courant, -1);
+  const aDeclarer = contracts.some((c) => c.start <= lastDay(avant) && (!c.end || c.end >= firstDay(avant)) && !c.declares?.[avant]);
+  return aDeclarer ? avant : courant;
+}
+
 export function Mois({ month: m0, cid: c0 }: { month?: string; cid?: string }) {
   const s = useStore();
-  const [month, setMonth] = useState<Month>((m0 as Month) ?? monthOf(today()));
+  const [month, setMonth] = useState<Month>((m0 as Month) ?? moisParDefaut(s.contracts, today()));
   const list = s.contracts.filter((c) => c.start <= lastDay(month) && (!c.end || c.end >= firstDay(month)));
   const [cid, setCid] = useState<string | undefined>(c0);
   // T-135 : enfant choisi (carte, puce ou lien) : la lunette devient son calendrier. Sans choix : la vue de tous.
@@ -435,7 +447,11 @@ function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; mon
       {r.cpNote && <Banner tone="info" icon="sun">{r.cpNote}</Banner>}
 
       <section class="decl-carte" aria-labelledby="decl-t">
-        <h2 id="decl-t">À déclarer sur Pajemploi</h2>
+        <div class="decl-tete">
+          <h2 id="decl-t">À déclarer sur Pajemploi</h2>
+          {/* T-145 : paie cachée : le geste qui montre les montants est dans la carte, pas seulement plus haut. */}
+          <BoutonPaie ecran="mois-declaration" />
+        </div>
         <p class="hint">Une déclaration par enfant, faite par le parent entre le 25 et le 5 du mois suivant, dans cet ordre.</p>
         <p class="hint">{AVERTISSEMENT_CALCUL}</p>
         <div class="decl">
