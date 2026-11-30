@@ -3,6 +3,7 @@
 // Aucun effet sur la paie : le calcul ne lit jamais ce champ.
 import type { ISODate, Month } from './engine/dates';
 import type { Contract } from './engine/model';
+import { heuresPajemploi } from './engine/month';
 
 /** Date (AAAA-MM-JJ) où le mois a été noté déclaré, ou undefined. */
 export function declareLe(c: Pick<Contract, 'declares'>, month: Month): ISODate | undefined {
@@ -35,7 +36,7 @@ export function changementsDepuisDeclaration(c: Pick<Contract, 'declares' | 'dec
 
 /**
  * T-149 : valeur d'une case, sans sa mise en forme, pour que l'avis compare des valeurs et pas des textes. Montant → centimes,
- * durée → minutes, nombre → nombre. Un changement d'espaces, d'unité écrite ou de format (« 12 h » et « 12 h 00 »,
+ * durée → heures arrondies comme sur Pajemploi (T-153), nombre → nombre. Un changement d'espaces, d'unité écrite ou de format (« 12 h » et « 12 h 00 »,
  * « 1 234,50 € » et « 1234,5 € ») n'est pas un changement du mois.
  */
 export function valeurCase(v: string): string {
@@ -43,7 +44,9 @@ export function valeurCase(v: string): string {
   const e = /^(-|−)?(\d+(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?€$/.exec(t);
   if (e) return `€${(e[1] ? -1 : 1) * (Number(e[2].replace(/\./g, '')) * 100 + Number((e[3] ?? '0').padEnd(2, '0')))}`;
   const h = /^(?:(\d+)h(\d{1,2})?|(\d+)min)$/.exec(t);
-  if (h) return `min${h[3] !== undefined ? Number(h[3]) : Number(h[1]) * 60 + Number(h[2] ?? 0)}`;
+  // T-153 : une durée se compare en heures arrondies comme la case Pajemploi : un mois noté « 3 h 30 » avant la T-153 et
+  // affiché « 4 h » ensuite n'a pas changé.
+  if (h) return `n${heuresPajemploi(h[3] !== undefined ? Number(h[3]) : Number(h[1]) * 60 + Number(h[2] ?? 0))}`;
   if (/^\d+$/.test(t)) return `n${Number(t)}`;
   return t;
 }

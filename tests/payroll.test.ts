@@ -569,7 +569,9 @@ describe('corrections après audit de paie (28/10/2026)', () => {
     expect(r.majContratMin).toBe(650); // 2,5 × 52 ÷ 12 = 10 h 50
     expect(r.majMin).toBe(0);
     const maj = declarationLines(makeCtx(c, [], [], '2026-11-15'), r).find((l) => l.label === 'Heures majorées');
-    expect(maj?.value).toMatch(/^10\s?h\s?50/);
+    // T-153 : 10 h 50 faites, case Pajemploi en heure entière (arrondi au plus proche), détail sous la case.
+    expect(maj?.value).toBe('11 h');
+    expect(maj?.hint).toMatch(/Faites : 10\s?h\s?50, arrondies à l’heure$/);
   });
   it('Pajemploi : la retenue pour absence s’applique aux deux parts', () => {
     const c = contract({ planning: week('08:00', '17:30') });

@@ -152,6 +152,24 @@ export function aideHeuresNormales(r: MonthResult, occasionnel = false): string 
 export interface DeclLine { label: string; value: string; hint?: string }
 
 /**
+ * T-153 : Pajemploi n'accepte que des heures entières (« 3,5 » ou « 3 h 30 » refusés, constat du DG du 30/11/2026).
+ * Règle de Pajemploi (guide primo-déclarant) : décimale inférieure à 0,5, entier inférieur ; 0,5 ou plus, entier supérieur.
+ * Seule la case est arrondie : le salaire net reste calculé sur les heures faites.
+ */
+export function heuresPajemploi(min: number): number {
+  return Math.floor(min / 60 + 0.5);
+}
+
+function caseHeures(min: number): string {
+  return `${heuresPajemploi(min)} h`;
+}
+
+/** Heures faites, quand elles ne tombent pas juste : rappelées sous la case arrondie. */
+function faites(min: number): string {
+  return min % 60 ? `. Faites : ${hoursLabel(min)}, arrondies à l’heure` : '';
+}
+
+/**
  * Les cases de la déclaration Pajemploi, dans l'ordre. `pourParents` (lien des parents) : le salaire à confirmer ne nomme
  * pas sa raison (décision du DG du 21/11/2026 : aucun motif d'absence de l'AM sur le lien des parents).
  */
@@ -173,13 +191,13 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
     },
     {
       label: 'Heures complémentaires',
-      value: hoursLabel(r.complMin),
-      hint: majCompl ? `Jusqu’à 45 h dans la semaine, au taux du contrat majoré de ${majCompl}\u00a0%` : 'Jusqu’à 45 h dans la semaine, au taux du contrat',
+      value: caseHeures(r.complMin),
+      hint: (majCompl ? `Jusqu’à 45 h dans la semaine, au taux du contrat majoré de ${majCompl}\u00a0%` : 'Jusqu’à 45 h dans la semaine, au taux du contrat') + faites(r.complMin),
     },
     {
       label: 'Heures majorées',
-      value: hoursLabel(r.majContratMin + r.majMin),
-      hint: `Au-delà de 45 h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%`,
+      value: caseHeures(r.majContratMin + r.majMin),
+      hint: `Au-delà de 45 h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%` + faites(r.majContratMin + r.majMin),
     },
     { label: 'Salaire net', value: euros(r.netTotal), ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
     {
