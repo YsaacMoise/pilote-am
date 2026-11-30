@@ -28,6 +28,8 @@ export interface ReleveDonnees {
   /** « novembre 2026 » */
   moisLabel: string;
   moisEnCours: boolean;
+  /** T-146 : jours prévus du mois en cours comptés en estimation (jamais en accueil occasionnel) */
+  estime: boolean;
   titre: string;
   enfant: string;
   famille: string;
@@ -130,6 +132,7 @@ export function releveDonnees(
     mois: m,
     moisLabel: moisL,
     moisEnCours,
+    estime: !!r.joursPrevus,
     titre: moisEnCours ? `Relevé du mois en cours, au ${aujourdhui.slice(8, 10)}/${aujourdhui.slice(5, 7)}` : 'Relevé du mois',
     enfant: c.child,
     famille: c.family,

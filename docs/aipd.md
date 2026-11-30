@@ -136,10 +136,10 @@ Effets : risque 3 (disparition) : le carnet n’est plus perdu que si l’AM per
 
 | Donnée | Données sensibles ? | Minimisation | Base légale proposée (pour l’AM) | Sur le lien des parents |
 |---|---|---|---|---|
-| Mois déclarés sur Pajemploi selon l’AM (`declares` du contrat : mois → date du geste) | Non : suivi des démarches de l’employeur, sans santé ni vie personnelle | Seulement le mois et la date du geste ; ni heure, ni montant, ni personne ; « Annuler » efface la date. Jamais lu par le calcul de la paie, absent de la mesure d’usage et de l’export du pilote | 6.1.b (exécution du contrat de travail : aide à la déclaration mensuelle) | Non |
-| T-146 (30/11/2026) : cases Pajemploi affichées au geste (`declaresValeurs` : mois → case → valeur) | Non : montants de paie déjà calculés et déjà gardés dans la partie lisible du contrat ; sans santé ni vie personnelle | Seulement les cases de la déclaration du mois noté ; « Annuler » les efface ; jamais lues par le calcul | Même base que le contrat | Oui : un seul avis « le mois a changé depuis la déclaration », case par case |
+| Mois déclarés sur Pajemploi selon l’AM (`declares` du contrat : mois → date du geste) | Non : suivi des démarches de l’employeur, sans santé ni vie personnelle | Seulement le mois et la date du geste ; ni heure, ni personne ; depuis la T-146, aussi les cases affichées au geste (ligne suivante) ; « Annuler » efface la date et les cases. Jamais lu par le calcul de la paie, absent de la mesure d’usage et de l’export du pilote | 6.1.b (exécution du contrat de travail : aide à la déclaration mensuelle) | Depuis la T-146 : seulement l’avis de changement (ligne suivante) |
+| T-146 (30/11/2026) : cases Pajemploi affichées au geste (`declaresValeurs` : mois → case → valeur) | Non : montants du mois que l’app calcule déjà à partir du contrat et des journées (le contrat gardait jusqu’ici les taux, pas ces montants) ; sans santé ni vie personnelle | Seulement les cases de la déclaration du mois noté ; « Annuler » les efface ; jamais lues par le calcul | Même base que le contrat | Oui : un seul avis « le mois a changé depuis la déclaration », case par case |
 
-Mêmes durées et mêmes mesures que les autres champs du contrat (registre, B1 et B1 bis). Risques 1 à 3 : rien de nouveau (une date de plus dans la partie lisible du contrat, déjà copiée en ligne).
+Mêmes durées et mêmes mesures que les autres champs du contrat (registre, B1 et B1 bis). Risques 1 à 3 : rien de nouveau (une date de plus et, depuis la T-146, les cases du mois déclaré, dans la partie lisible du contrat, déjà copiée en ligne ; ces montants se recalculent déjà à partir des taux et des journées gardés en ligne).
 
 ## 3. Risques
 

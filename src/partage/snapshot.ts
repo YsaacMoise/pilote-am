@@ -47,6 +47,8 @@ export interface MoisParent {
   lignes: LigneDecl[];
   /** T-146 : le mois a changé depuis la déclaration notée par l'AM (texte pour le parent) */
   changement?: string;
+  /** T-146 : jours prévus du mois en cours comptés en estimation (jamais en accueil occasionnel) */
+  estime?: boolean;
   /** T-031 : mois que l'app ne calcule pas (cas non géré) : aucun montant ni aucune case n'est envoyé */
   nonGere?: boolean;
   joursAccueil: number;
@@ -117,6 +119,7 @@ function moisParent(ctx: Ctx, m: Month, enfants: number): MoisParent | null {
     // Décision du DG du 21/11/2026 : aucun motif d'absence de l'AM sur le lien (« pourParents »).
     lignes: declarationLines(ctx, r, true).map((l) => (l.hint ? { label: l.label, value: l.value, hint: l.hint } : { label: l.label, value: l.value })),
     ...changementPourParents(ctx, m, r),
+    ...(r.joursPrevus ? { estime: true } : {}),
     joursAccueil: r.presenceDays,
     absences,
   };

@@ -101,3 +101,15 @@ describe('Mois changé depuis « C’est déclaré »', () => {
     expect(changementsDepuisDeclaration(c, '2026-11', declarationLines(ctx, computeMonth(ctx, '2026-11', 0)))).toEqual([]);
   });
 });
+
+describe('Textes du mois en cours selon l’estimation (réserve 1 du contrôle)', () => {
+  it('relevé : « estimé » seulement si des jours prévus sont comptés (pas en accueil occasionnel)', async () => {
+    const { releveDonnees } = await import('../src/releve/donnees');
+    const o = { amName: 'Awa', now: new Date('2026-11-25T10:00:00'), version: 't' };
+    expect(releveDonnees(makeCtx(base(), [], [], '2026-11-25'), '2026-11', o).estime).toBe(true);
+    const occ = base({ planning: {}, accueilOccasionnel: true, majorationCompl: 0,
+      accueils: [{ id: 'a1', du: '2026-11-02', au: '2026-11-30', planning: week('08:00', '17:00') }] } as unknown as Partial<Contract>);
+    expect(releveDonnees(makeCtx(occ, [], [], '2026-11-25'), '2026-11', o).estime).toBe(false);
+    expect(releveDonnees(makeCtx(base(), [], [], '2026-12-02'), '2026-11', { ...o, now: new Date('2026-12-02T10:00:00') }).estime).toBe(false);
+  });
+});
