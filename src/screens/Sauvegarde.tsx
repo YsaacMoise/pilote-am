@@ -6,6 +6,13 @@ import { Banner, Sheet, Topbar, useErreurAffichee } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { useCloud } from '../cloud-state';
 
+/** T-152 : date et heure d'une copie, l'heure écrite comme ailleurs dans l'app (« 10 h », « 10 h 05 ») et d'un seul tenant */
+function dateHeure(ts: number | string): string {
+  const d = new Date(ts);
+  const h = d.getHours(), m = d.getMinutes();
+  return `${d.toLocaleDateString('fr-FR', { dateStyle: 'full' })} à\u00a0${h}\u00a0h${m ? `\u00a0${String(m).padStart(2, '0')}` : ''}`;
+}
+
 export function Sauvegarde() {
   const s = useStore();
   const cloud = useCloud();
@@ -43,7 +50,7 @@ export function Sauvegarde() {
             : 'Sans compte, tes données ne sont que sur ce téléphone. Une fois par semaine, enregistre une copie dans l’app Fichiers (iCloud Drive) : si le téléphone est perdu, tu pourras tout récupérer.'}</p>
           <p class="muted">{last ? `Dernière sauvegarde : ${new Date(last).toLocaleDateString('fr-FR', { dateStyle: 'full' })}.` : 'Aucune sauvegarde pour l’instant.'}</p>
           <button class="btn btn-primary btn-lg btn-block" onClick={backup}><Icon name="share" />Sauvegarder dans Fichiers</button>
-          <p class="hint">Dans la feuille de partage, choisis « Enregistrer dans Fichiers », puis iCloud Drive.</p>
+          <p class="hint">Dans la feuille de partage, choisis «&nbsp;Enregistrer dans Fichiers&nbsp;», puis iCloud Drive.</p>
         </section>
 
         <section class="card stack">
@@ -72,7 +79,7 @@ export function Sauvegarde() {
               {snaps.map((sn) => (
                 <button class="li" onClick={() => setPendingSnap(sn)}>
                   <span class="li-main">
-                    <span class="li-title">{new Date(sn.ts).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}</span>
+                    <span class="li-title">{dateHeure(sn.ts)}</span>
                     <span class="li-sub">{(sn.data.contracts as unknown[]).length} contrat(s)</span>
                   </span>
                   <span class="li-end">Restaurer</span>
@@ -114,7 +121,7 @@ export function Sauvegarde() {
       )}
       {pendingSnap && (
         <Sheet title="Revenir à cette copie ?" onClose={() => setPendingSnap(null)}>
-          <p>Copie du {new Date(pendingSnap.ts).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}.</p>
+          <p>Copie du {dateHeure(pendingSnap.ts)}.</p>
           <Banner tone="warn">Les changements faits depuis seront remplacés. Une copie de l’état actuel est faite juste avant.</Banner>
           <button class="btn btn-primary btn-lg btn-block" onClick={async () => {
             await restoreDump(pendingSnap.data);

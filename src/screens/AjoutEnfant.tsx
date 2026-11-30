@@ -559,7 +559,7 @@ export function AjoutEnfant({ id }: { id?: string }) {
                     <button type="button" class="btn btn-outline" onClick={() => set({ balances: { ...c.balances, cpSaisi: true } })}>Je n’ai aucun congé de départ</button>
                   </>
                 )}
-                {departCalculable && <button type="button" class="btn btn-ghost" onClick={() => setR({ cpManuel: false })}>Revenir au calcul d’Arvela</button>}
+                {departCalculable && <button type="button" class="btn btn-ghost" onClick={() => setR({ cpManuel: false })}><Icon name="undo" size={18} />Revenir au calcul d’Arvela</button>}
               </>
             )}
             </Groupe>

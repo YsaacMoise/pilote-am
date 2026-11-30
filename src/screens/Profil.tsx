@@ -4,7 +4,8 @@ import { saveSettings, state, useStore } from '../store';
 import { DEPARTEMENTS, libelleDepartement, trouverDepartement } from '../engine/departements';
 import { Stepper, TextInput } from '../ui/kit';
 
-export const AIDE_DEPARTEMENT = '';
+// T-152 : l'exemple quitte le champ (texte d'aide coupé net à 375 et 390 px) pour la ligne d'aide dessous, mot pour mot.
+export const AIDE_DEPARTEMENT = 'Numéro ou nom : 31 ou Haute-Garonne';
 export const AIDE_ENFANTS_A_CHARGE = 'Moins de 15 ans au 30 avril, ou en situation de handicap, et vivant chez toi.';
 
 /** Département choisi dans la liste (numéro ou nom). `onChange(undefined)` tant que la saisie ne mène à aucun département. */
@@ -18,7 +19,7 @@ export function DepartementSaisie({ value, onChange, label = 'Département où t
   return (
     <div class="field">
       <label for={id}>{label}</label>
-      <input id={id} class="input" list={`${id}-l`} value={saisie} autoComplete="off" placeholder="Numéro ou nom : 31 ou Haute-Garonne"
+      <input id={id} class="input" list={`${id}-l`} value={saisie} autoComplete="off"
         aria-invalid={msg ? 'true' : undefined} aria-describedby={[hint && `${id}-h`, msg && `${id}-e`].filter(Boolean).join(' ') || undefined}
         onInput={(e) => { const v = (e.target as HTMLInputElement).value; setSaisie(v); onChange(trouverDepartement(v)); }} />
       <datalist id={`${id}-l`}>{DEPARTEMENTS.map((d) => <option value={`${d.code} – ${d.nom}`} />)}</datalist>

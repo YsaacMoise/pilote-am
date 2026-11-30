@@ -87,7 +87,7 @@ export function Fiscal() {
               <dt>Entretien et repas</dt><dd><Montant v={eurosArrondis(f.entretienRepas)} /></dd>
               {f.km > 0 && (<><dt>Indemnités kilométriques</dt><dd><Montant v={eurosArrondis(f.km)} /></dd></>)}
               {f.repasParents > 0 && (<><dt>Repas fournis par les parents (avantage en nature)</dt><dd><Montant v={eurosArrondis(f.repasParents)} /></dd></>)}
-              <dt>Jours d’accueil</dt><dd>{f.jours}{f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8 h)` : ''}</dd>
+              <dt>Jours d’accueil</dt><dd>{f.jours}{f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8\u00a0h)` : ''}</dd>
               {typeof c.majoreFiscal !== 'boolean' ? (<><dt>Abattement</dt><dd>non calculé</dd></>) : (<>
               <dt>Abattement ({f.facteur} × SMIC {f.smics.length > 1 ? f.smics.map(euros).join(' puis ') : euros(f.smic)} par jour)</dt><dd><Montant v={`−${eurosArrondis(f.abattement)}`} /></dd>
               <dt>Reste après abattement</dt><dd><Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} /></dd>

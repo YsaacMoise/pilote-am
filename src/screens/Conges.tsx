@@ -133,7 +133,7 @@ function CongesTous({ contrats, t, enfants, leaves, onChoisir, tableau = true }:
         <div class="cal-legende" aria-hidden="true">
           <span><i class="l-pris" />pris</span><span><i class="l-pose" />posé, à venir</span><span><i class="l-auj" />aujourd’hui</span><span><i class="l-ferie" />férié</span>
         </div>
-        <p class="hint">Décompte en jours ouvrables : du lundi au samedi, hors fériés. Pour poser des congés : « Ajouter une absence ».</p>
+        <p class="hint">Décompte en jours ouvrables : du lundi au samedi, hors fériés. Pour poser des congés : «&nbsp;Ajouter une absence&nbsp;».</p>
       </section>
       {tableau && lignes.length > 0 && (
         <section class="card stack" aria-labelledby="cpt-t">
@@ -320,8 +320,8 @@ function decompteTexte(l: AmLeave, contrats: Contract[]): string {
   if (!res.length) return '';
   if (res.some((r) => r.d.demande)) return ', une autre absence est saisie sur ces jours';
   const n = res[0].d.jours;
-  if (res.every((r) => r.d.jours === n)) return `, ${n} jour${n > 1 ? 's' : ''} ouvrable${n > 1 ? 's' : ''} décompté${n > 1 ? 's' : ''}`;
-  return `, ${res.map((r) => `${r.d.jours} jour${r.d.jours > 1 ? 's' : ''} pour ${r.c.child}`).join(', ')}`;
+  if (res.every((r) => r.d.jours === n)) return `, ${n}\u00a0jour${n > 1 ? 's' : ''} ouvrable${n > 1 ? 's' : ''} décompté${n > 1 ? 's' : ''}`;
+  return `, ${res.map((r) => `${r.d.jours}\u00a0jour${r.d.jours > 1 ? 's' : ''} pour ${r.c.child}`).join(', ')}`;
 }
 
 export { state };

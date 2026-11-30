@@ -292,8 +292,9 @@ main {
 
 /* ---------- Boutons ---------- */
 /* Pilules : principal encre 52 à 54 px, second 48 px (surface secondaire), contour 44 px (filet encre) */
+/* T-152 : 8 px d'air en haut et en bas (le texte replié sur deux lignes touchait le contour) ; hauteur d'une ligne inchangée */
 .btn {
-  min-height: var(--tap); padding: 0 22px; border-radius: 999px; border: 0;
+  min-height: var(--tap); padding: 8px 22px; border-radius: 999px; border: 0;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font-weight: 600; font-size: 17px; cursor: pointer; text-decoration: none; text-wrap: balance; line-height: 1.2;
   transition: background var(--dur), transform 80ms;
@@ -311,7 +312,15 @@ main {
 .btn-danger { background: var(--alerte-bg); color: var(--alerte-ink); }
 .btn-block { width: 100%; }
 .btn-lg { min-height: 54px; font-size: 18px; }
-.btn-sm { min-height: 44px; padding: 0 16px; font-size: 16px; }
+/* T-152 : même air vertical pour le petit bouton */
+.btn-sm { min-height: 44px; padding: 6px 16px; font-size: 16px; }
+/* T-152 : bouton avec pictogramme en tête ; le pictogramme suit le texte centré (il restait au bord gauche quand le texte
+   se repliait). Bloc centré verticalement par align-content ; :where garde la spécificité de .btn */
+.btn:where(:has(> svg:first-child)) { display: inline-block; text-align: center; align-content: center; }
+.btn-block:where(:has(> svg:first-child)) { display: block; }
+.btn:where(:has(> svg:first-child)) > svg:first-child { display: inline-block; vertical-align: middle; margin-inline-end: 8px; position: relative; top: -0.08em; }
+/* T-152 : bouton fantôme posé à gauche (simulateur, plages) : texte replié aligné sur le pictogramme */
+.btn-ghost:not(.btn-block):where(:has(> svg:first-child)) { text-align: start; }
 .btn[disabled] { opacity: 0.45; cursor: default; }
 .icon-btn {
   width: var(--tap); height: var(--tap); border-radius: 50%; border: 0; background: transparent; color: var(--ink);
@@ -369,14 +378,20 @@ main {
 
 /* Bande de la semaine : flèches de part et d'autre, jour choisi en or, point brique sur un départ non pointé */
 .semaine { display: flex; flex-direction: column; gap: 2px; }
-.daynav { display: flex; align-items: center; gap: 2px; }
+/* T-152 : même grille que la barre du Carnet (.day-nav) ; flèches toujours de part et d'autre de la semaine,
+   « Revenir à aujourd'hui » sur sa propre ligne (le texte agrandi faisait monter la semaine seule et flotter les flèches) */
+.daynav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 0 2px; }
+.daynav > .daynav-arrow:first-child { grid-column: 1; grid-row: 1; }
+.daynav > .daynav-arrow:last-child { grid-column: 3; grid-row: 1; }
 .daynav-arrow {
   width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--primary);
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex: none;
 }
 .daynav-arrow:disabled { opacity: 0.3; cursor: default; }
-.daynav-range { flex: 1; margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 8px; min-height: 44px; font-size: 15px; color: var(--ink-2); text-align: center; }
-.daynav-range .btn { min-height: 44px; padding: 0 8px; }
+/* T-152 : le paragraphe s'efface de la grille ; la semaine entre les flèches, le lien de retour centré dessous */
+.daynav-range { display: contents; }
+.daynav-range > span { grid-column: 2; grid-row: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--ink-2); text-align: center; }
+.daynav-range .btn { grid-column: 1 / -1; grid-row: 2; justify-self: center; min-height: 44px; padding: 0 8px; }
 .daystrip { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .daystrip button {
   min-height: 56px; border: 0; background: transparent; color: var(--ink); border-radius: var(--r-sm);
@@ -406,6 +421,8 @@ main {
 .kid-name a { color: inherit; text-decoration: none; }
 .kid-plan { font-size: 15px; color: var(--ink-2); }
 .kid-plan .hours { font-family: var(--font-body); font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+/* T-152 : dans la feuille Journée, les heures du plan gardent le texte de la phrase (même écriture que la ligne de l'enfant) */
+.plan-feuille .hours { font: inherit; letter-spacing: inherit; color: inherit; white-space: nowrap; }
 .kid-status { display: flex; flex-wrap: wrap; gap: 6px; }
 .kid-edit { width: 44px; height: 44px; color: var(--ink-2); }
 .kid-absente { align-self: center; color: var(--ink-2); text-decoration: none; }
@@ -416,7 +433,9 @@ main {
 .kid-line .gommette { width: 40px; height: 40px; font-size: 17px; }
 .kid-line .kid-name { font-size: 17px; }
 .kid-line .btn-outline { min-height: 44px; padding: 0 18px; flex: none; }
-.kid-line .kid-prevoir { flex: none; }
+/* T-152 : un jour futur, « Prévoir une absence » passe sous le plan au lieu d'écraser la colonne du prénom */
+.kid-line .kl-main:has(.kid-prevoir), .kid-head:has(.kid-prevoir) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 0; }
+.kid-line .kid-prevoir, .kid-head .kid-prevoir { grid-column: 2; justify-self: start; padding-inline: 0; }
 .kl-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-left: 52px; }
 .kid-line .kid-status, .kid-line .pointage-choix { padding-left: 52px; }
 
@@ -493,8 +512,9 @@ main {
 }
 a.li:active, button.li:active { background: var(--select); }
 .li-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.li-title { font-weight: 400; font-size: 17px; }
-.li-sub { font-size: 15px; color: var(--ink-2); }
+/* T-152 : pas de mot ni d'heure seul en fin de bloc */
+.li-title { font-weight: 400; font-size: 17px; text-wrap: pretty; }
+.li-sub { font-size: 15px; color: var(--ink-2); text-wrap: pretty; }
 .li-end { color: var(--ink-2); display: flex; align-items: center; gap: 6px; flex: none; font-size: 15px; }
 .li-end svg { width: 18px; height: 18px; }
 .li-ico { width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2); color: var(--ink); display: grid; place-items: center; flex: none; }
@@ -506,9 +526,10 @@ a.li:active, button.li:active { background: var(--select); }
 .decl { display: flex; flex-direction: column; }
 .decl-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
 .decl-line:last-child { border-bottom: 0; }
-.decl-label { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+/* T-152 : le libellé se replie, le montant reste d'un bloc avec son signe et son € (il était coupé au milieu du nombre) */
+.decl-label { display: flex; flex-direction: column; min-width: 0; flex: 1 1 0; }
 .decl-hint { font-size: 15px; color: var(--ink-2); }
-.decl-value { font-weight: 600; font-size: 18px; text-align: right; overflow-wrap: anywhere; max-width: 60%; }
+.decl-value { font-weight: 600; font-size: 18px; text-align: right; white-space: nowrap; flex: none; }
 /* T-103 (M5) : bouton « Choisir un jour », champ date natif invisible par-dessus (iPhone ouvre son sélecteur au toucher). */
 .pick-day { position: relative; overflow: hidden; }
 .pick-day input[type='date'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -517,8 +538,10 @@ a.li:active, button.li:active { background: var(--select); }
 details.more { background: var(--surface); border-radius: var(--r-md); border: 1px solid var(--line); box-shadow: var(--shadow); }
 details.more > summary { min-height: 52px; padding: 12px 16px; font-weight: 600; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
 details.more > summary::-webkit-details-marker { display: none; }
-details.more > summary::after { content: '+'; font-size: 24px; color: var(--primary); line-height: 1; }
-details.more[open] > summary::after { content: '–'; }
+/* T-152 : un seul pictogramme pour tous les dépliants, le chevron des lignes de liste (il tourne à l'ouverture) ; couleur inchangée */
+details.more > summary::after { content: ''; flex: none; width: 18px; height: 18px; background: var(--primary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform var(--dur); }
+details.more[open] > summary::after { transform: rotate(90deg); }
 details.more > .more-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 
 /* ---------- Formulaires ---------- */
@@ -530,6 +553,8 @@ details.more > .more-body { padding: 0 16px 16px; display: flex; flex-direction:
   min-height: var(--tap); padding: 10px 14px; border-radius: var(--r-sm); border: 1.5px solid var(--line-strong);
   background: var(--surface); color: var(--ink); width: 100%; font-size: 17px;
 }
+/* T-152 : un texte trop long pour son champ finit par des points de suspension au lieu d'être coupé net */
+.input { text-overflow: ellipsis; }
 textarea.input { min-height: 96px; resize: vertical; }
 .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .input[aria-invalid='true'] { border-color: var(--brique); }
@@ -543,8 +568,9 @@ legend { font-family: var(--font-display); font-weight: 600; font-size: 20px; pa
 
 /* Choix segmentés et options */
 /* Segment : surface secondaire, choix actif en encre */
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px; gap: 4px; }
-.seg button { min-height: 44px; border-radius: 999px; border: 0; background: transparent; font-weight: 400; color: var(--ink); cursor: pointer; padding: 4px 10px; line-height: 1.2; }
+/* T-152 : rayon qui accepte un choix sur deux lignes ; texte 15 px équilibré (« Les mêmes chaque jour » se coupait) */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 24px; padding: 4px; gap: 4px; }
+.seg button { min-height: 44px; border-radius: 999px; border: 0; background: transparent; font-weight: 400; font-size: 15px; color: var(--ink); cursor: pointer; padding: 6px 8px; line-height: 1.2; text-wrap: balance; }
 .seg button[aria-pressed='true'], .seg button[aria-checked='true'], .seg button[aria-selected='true'] { background: var(--primary); color: var(--primary-ink); font-weight: 600; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
 .choice {
@@ -553,10 +579,15 @@ legend { font-family: var(--font-display); font-weight: 600; font-size: 20px; pa
 }
 .choice[aria-checked='true'], .choice[aria-pressed='true'], .choice[aria-expanded='true'] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-soft); font-weight: 600; }
 .choice .c-sub { display: block; font-size: 15px; color: var(--ink-2); font-weight: 400; }
+/* T-152 : sur un choix à plusieurs lignes, le rond face au titre du choix, pas au milieu du bloc */
+.choice:has(.c-sub) { align-items: flex-start; }
+.choice:has(.c-sub) .c-radio { margin-top: 1px; }
 .choice .c-radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); flex: none; display: grid; place-items: center; }
 .choice[aria-checked='true'] .c-radio { border-color: var(--primary); }
 .choice[aria-checked='true'] .c-radio::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }
-.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+/* T-152 : fondu au bord droit qui signale la suite ; marge de fin pour que la dernière puce sorte du fondu */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 32px 2px 2px; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
 .chips::-webkit-scrollbar { display: none; }
 /* Puce d'enfant : pastille et prénom ; choisie = encre */
 .chip {
@@ -575,6 +606,8 @@ legend { font-family: var(--font-display); font-weight: 600; font-size: 20px; pa
 .switch input:checked { background: var(--primary); }
 .switch input:checked::after { transform: translateX(20px); background: var(--primary-ink); }
 .switch input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* T-152 : pas de mot ni de date seul en fin de libellé court (pris en charge par Safari 26 et Chrome, sans effet ailleurs) */
+.switch .label, .switch .hint, .summary-label, .field > label, .banner .b-body, .stepper, .fiche-tete { text-wrap: pretty; }
 
 /* Planning */
 .plan-day { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -632,7 +665,10 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* Fil de la journée : heure, puis ce qui a été noté ; filet entre les lignes */
 .carnet-fil h2 { font-size: 20px; }
 .timeline { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-.tl-item { display: grid; grid-template-columns: 94px 1fr auto; gap: 8px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); padding: 2px 0; }
+/* T-152 : colonne de l'heure à la largeur de l'heure la plus longue du jour, la même pour toutes les lignes (sous-grille) ;
+   la note gagne la place perdue (« De bonne humeur » se coupait). Sans sous-grille : 94 px comme avant */
+.timeline { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: 10px; }
+.tl-item { grid-column: 1 / -1; display: grid; grid-template-columns: 94px 1fr auto; grid-template-columns: subgrid; gap: 8px 10px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); padding: 2px 0; }
 .tl-time { font-weight: 600; font-size: 17px; color: var(--ink); font-family: var(--font-display); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .tl-time svg { flex: none; }
 .tl-item > * { min-width: 0; }
@@ -721,15 +757,18 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .check-ok { color: var(--ok); }
 .check-warn { color: var(--warn); }
 .check-info { color: var(--accent-ink); }
-.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+/* T-152 : une valeur longue se replie dans sa colonne au lieu d'écraser les libellés */
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(36%); gap: 6px 12px; }
 .kv dt { color: var(--ink-2); }
-.kv dd { margin: 0; font-weight: 600; text-align: right; }
+/* T-152 : valeur repliée en lignes équilibrées */
+.kv dd { margin: 0; font-weight: 600; text-align: right; text-wrap: balance; }
 .big-stat { display: flex; flex-direction: column; gap: 2px; }
 .big-stat b { font-size: 30px; font-weight: 600; line-height: 1; color: var(--primary); }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .stat-grid > div { background: var(--bg); border-radius: var(--r-btn); padding: 12px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
 .stat-grid b { font-size: 24px; font-weight: 600; line-height: 1; color: var(--primary); }
-.stat-grid span { font-size: 15px; color: var(--ink-2); line-height: 1.25; }
+/* T-152 : libellés de tuile équilibrés */
+.stat-grid span { font-size: 15px; color: var(--ink-2); line-height: 1.25; text-wrap: balance; }
 .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .month-nav h2 { text-align: center; flex: 1; font-size: 28px; }
 
@@ -747,8 +786,11 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* Tuiles : Simuler (encre), Mes congés (jauge), Compte, Impôts */
 .plus-tuiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .plus-tuiles > * { min-width: 0; }
+/* T-152 : une tuile seule sur sa rangée prend toute la largeur (pas de trou à droite) */
+.plus-tuiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .tuile { display: flex; flex-direction: column; gap: 6px; min-height: 92px; padding: 14px 16px; border-radius: 20px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); text-decoration: none; }
-.tuile-titre { font-size: 16px; font-weight: 600; }
+/* T-152 : titres de tuile équilibrés sur deux lignes */
+.tuile-titre { font-size: 16px; font-weight: 600; text-wrap: balance; }
 .tuile-valeur { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.15; }
 .tuile-valeur b { font-size: 26px; font-weight: 600; }
 .tuile-etat { font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.2; }
@@ -850,9 +892,13 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* Cases Pajemploi : libellé, valeur, « Copier » ; puis « C'est déclaré » */
 .decl-carte { display: flex; flex-direction: column; gap: 8px; }
 .decl-carte h2 { font-family: var(--font-body); font-size: 15px; font-weight: 400; color: var(--ink-2); }
-.decl-carte .decl-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.decl-carte .decl-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* T-152 : à 375 px, le titre se replie et « Cacher les montants » reste à sa droite (il passait seul dessous) */
+.decl-carte .decl-tete h2 { flex: 1 1 auto; min-width: 0; }
+.decl-carte .decl-tete .btn { flex: none; }
 .decl-carte .decl { border-top: 1px solid var(--line); }
-.decl-carte .decl-line { align-items: center; border-bottom: 1px solid var(--line); padding: 6px 0; min-height: 54px; }
+/* T-152 : valeur et « Copier » sur la ligne de base du titre de la case, avec ou sans explication dessous */
+.decl-carte .decl-line { align-items: baseline; border-bottom: 1px solid var(--line); padding: 6px 0; min-height: 54px; }
 .decl-carte .decl-label { min-width: 0; flex: 1 1 auto; }
 .decl-carte .decl-value { font-family: var(--font-display); font-size: 20px; max-width: none; flex: none; white-space: nowrap; }
 .decl-copier { flex: none; min-height: 44px; min-width: 76px; padding: 0 12px; border-radius: 22px; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 15px; }
@@ -912,7 +958,8 @@ h1:focus { outline: none; }
 .site-links a:hover { color: var(--ink); }
 /* Quatre liens (dont les conditions d'utilisation) : moins d'espace entre eux sur les écrans moyens */
 @media (max-width: 1099px) { .site-links { gap: 14px; } }
-.btn-sm { min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 999px; }
+/* T-152 : même air vertical que le petit bouton de l'app */
+.btn-sm { min-height: 44px; padding: 6px 16px; font-size: 15px; border-radius: 999px; }
 
 .landing-main { display: flex; flex-direction: column; gap: 24px; }
 .hero { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center; }
@@ -937,7 +984,9 @@ h1.h-card { font-size: 25px; }
 /* Lien d'action discret (« Me connecter »), zone de toucher de 44 px */
 .btn-link { background: none; border: 0; color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 4px; cursor: pointer; }
 .hero-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-family: var(--font-num); font-size: 15px; letter-spacing: 0.04em; color: var(--ink-2); }
-.hero-meta span + span::before { content: '●'; color: var(--primary); margin-right: 6px; font-size: 9px; vertical-align: 2px; }
+/* T-152 : un point devant chaque élément (vraie liste) et chaque élément d'un seul tenant ; le point n'ouvre plus seul une ligne */
+.hero-meta span { white-space: nowrap; }
+.hero-meta span::before { content: '●'; color: var(--primary); margin-right: 6px; font-size: 9px; vertical-align: 2px; }
 /* Formulaire de compte ouvert à la place des boutons, sans faire défiler la page */
 .hero-form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; scroll-margin-top: 16px; }
 .hero-video { display: block; }
@@ -1120,8 +1169,9 @@ h1.h-card { font-size: 25px; }
 .cal-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; }
 .cal-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .cal-row:last-child { border-bottom: 0; }
-.cal-head { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: 10px; }
-.cal-mois { font-size: 15px; }
+/* T-152 : colonne du mois élargie et mois d'un seul tenant (« mars 2027 » se coupait) ; même largeur à chaque ligne, barres alignées */
+.cal-head { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 10px; }
+.cal-mois { font-size: 15px; white-space: nowrap; }
 .cal-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .cal-bar > span { display: block; height: 100%; background: var(--ink); opacity: 0.55; border-radius: 3px; }
 .cal-row.is-event .cal-bar > span { background: var(--accent); opacity: 1; }
@@ -1138,6 +1188,8 @@ h1.h-card { font-size: 25px; }
 }
 .video-affiche .logo { color: #1f1c1a; }
 .video-affiche-eyebrow { font-family: var(--font-num); font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #7a5e2e; }
+/* T-152 : la durée garde son « s » minuscule dans un sur-titre en capitales (« 21 S » se lisait comme une unité fausse) */
+.eyebrow .duree, .video-affiche-eyebrow .duree { text-transform: none; }
 .video-affiche-titre { font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 1.05; max-width: 11em; }
 .video-affiche .video-play { width: 76px; height: 76px; margin-top: 6px; }
 .video-affiche-son { font-size: 15px; color: #65635f; }
@@ -1149,6 +1201,8 @@ h1.h-card { font-size: 25px; }
 /* Bulle d'aide posée sur l'écran concerné */
 .aide-video { display: flex; align-items: stretch; gap: 0; align-self: flex-start; max-width: 100%; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; overflow: hidden; }
 .aide-video-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 5px; border: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; }
+/* T-152 : lignes équilibrées ; la durée ne part plus seule sur la deuxième ligne */
+.aide-video-btn > span { text-wrap: balance; }
 .aide-video-btn .video-play { width: 34px; height: 34px; flex: none; box-shadow: none; }
 .aide-video-x { min-width: 44px; border: 0; border-left: 1px solid var(--line-strong); background: none; font-size: 22px; color: var(--ink-2); cursor: pointer; }
 /* Vidéo déjà vue ou bulle réduite, pendant la semaine de prise en main : une ligne discrète, lisible (contraste AA), qu'on peut toujours relancer */
@@ -1221,7 +1275,8 @@ h1.h-card { font-size: 25px; }
 .cal-d.pose { box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent-ink); font-weight: 600; }
 .cal-d.ferie::after { content: ''; position: absolute; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--sauge); }
 .cal-d.auj { outline: 2px solid var(--ink); outline-offset: -2px; }
-.cal-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 15px; color: var(--ink-2); }
+/* T-152 : légende en deux colonnes (« férié » partait seul sur la 2e ligne) */
+.cal-legende { display: grid; grid-template-columns: repeat(2, max-content); gap: 6px 20px; font-size: 15px; color: var(--ink-2); }
 .cal-legende i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
 .cal-legende .l-pris { background: var(--primary); }
 .cal-legende .l-pose { box-shadow: inset 0 0 0 2px var(--accent); }

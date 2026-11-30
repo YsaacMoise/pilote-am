@@ -507,7 +507,7 @@ export function Simulateur({ back, connecte }: { back: string; connecte: boolean
                 </div>
               ))}
             </div>
-            {r.cmgEligible && levier[0]?.part < 1 && <p class="hint">Pour cette famille, la CAF et le crédit d’impôt absorbent {Math.round((1 - levier[0].part) * 100)} % de la hausse.</p>}
+            {r.cmgEligible && levier[0]?.part < 1 && <p class="hint">Pour cette famille, la CAF et le crédit d’impôt absorbent {Math.round((1 - levier[0].part) * 100)}&nbsp;% de la hausse.</p>}
             {r.cmgEligible && tarifMax > 0 && <p class="hint">{tarifMax > i.tauxBrut ? `Jusqu’à ${euros(tarifMax)} brut de l’heure, la CAF prend en charge toutes les cotisations de cette famille.` : `Au-delà de ${euros(tarifMax)} brut de l’heure, une partie des cotisations reste à la charge de la famille.`}</p>}
             {!r.cmgEligible && <p class="hint">Sans aide de la CAF, chaque hausse coûte plus à la famille qu’elle ne rapporte en net, à cause des cotisations.</p>}
           </section>

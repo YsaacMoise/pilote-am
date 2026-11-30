@@ -341,7 +341,7 @@ export function Contrat({ id, section }: { id?: string; section?: 'planning' }) 
                       <button type="button" class="btn btn-outline" onClick={() => set({ balances: { ...c.balances, cpSaisi: true } })}>Je n’ai aucun congé de départ</button>
                     </>
                   )}
-                  {departCalculable && <button type="button" class="btn btn-ghost" onClick={() => setCpManuel(false)}>Revenir au calcul d’Arvela</button>}
+                  {departCalculable && <button type="button" class="btn btn-ghost" onClick={() => setCpManuel(false)}><Icon name="undo" size={18} />Revenir au calcul d’Arvela</button>}
                 </>
               )}
               <NumberInput label="Jours d’absence de l’enfant malade déjà déduits" hint="Avec certificat médical, retenus sur ton salaire depuis le début de l’année de contrat en cours" value={c.balances.maladieDeduits} max={14} onChange={(v) => set({ balances: { ...c.balances, maladieDeduits: v ?? 0, ...(v ? {} : { maladieDeduitsLongue: undefined }) } })} />
@@ -392,7 +392,7 @@ export function ChoixDepartement({ c, set }: { c: Contract; set: (p: Partial<Con
   const ancien = !c.departement && c.alsaceMoselle !== undefined;
   return (
     <div class="field">
-      <label for="departement">Dans quel département accueilles-tu l’enfant ?</label>
+      <label for="departement">Dans quel département accueilles-tu l’enfant&nbsp;?</label>
       <input id="departement" class="input" list="departements-liste" value={saisie} autoComplete="off" placeholder="Numéro ou nom : 75 ou Paris"
         aria-invalid={inconnu ? 'true' : undefined} aria-describedby="departement-h"
         onInput={(e) => {

@@ -130,7 +130,7 @@ function Affiche({ titre, duree, onPlay }: { titre: string; duree: string; onPla
   return (
     <button class="video-affiche" type="button" aria-label={`Lire la vidéo : ${titre} (${duree}, avec le son)`} onClick={onPlay}>
       <Logo size={44} />
-      <span class="video-affiche-eyebrow">Vidéo · {duree}</span>
+      <span class="video-affiche-eyebrow">Vidéo · <span class="duree">{duree}</span></span>
       <span class="video-affiche-titre">{titre}</span>
       <Lecture taille={30} />
       <span class="video-affiche-son">Avec le son</span>
@@ -269,7 +269,7 @@ export function ApercuVideo() {
           <Lecture taille={30} />
         </span>
         <span class="apercu-legende">
-          <span class="eyebrow">Vidéo · {CLIPS.quotidien.duree} · avec le son</span>
+          <span class="eyebrow">Vidéo · <span class="duree">{CLIPS.quotidien.duree}</span> · avec le son</span>
           <b>Voir Arvela en action</b>
           <small>Une journée notée d’un geste, vue en direct par les parents, et le mois prêt à déclarer.</small>
         </span>

@@ -134,7 +134,7 @@ export function Carnet({ cid: cid0 }: { cid?: string } = {}) {
             <Icon name="right" size={20} />
           </button>
           <span class="day-nav-plus">
-            {!estAuj && <button class="btn btn-ghost btn-sm" onClick={() => setJour(t)}>Revenir à aujourd’hui</button>}
+            {!estAuj && <button class="btn btn-ghost btn-sm" onClick={() => setJour(t)}><Icon name="undo" size={18} />Revenir à aujourd’hui</button>}
             {plusAncien < t && (
               <span class="pick-day icon-btn day-nav-date">
                 <Icon name="calendar" size={20} />
@@ -482,11 +482,11 @@ function EntrySheet({ cs, kind, date, edit, ouverte, onClose }: {
     <div class="stack-sm">
       <div class="spread">
         <label for="jr-debut" class="label">Endormissement</label>
-        <input id="jr-debut" class="input num" style={{ width: '140px' }} type="time" value={debutPasse} onInput={(e) => setDebutPasse((e.target as HTMLInputElement).value)} />
+        <input id="jr-debut" class="input num" style={{ width: 'auto', minWidth: '140px' }} type="time" value={debutPasse} onInput={(e) => setDebutPasse((e.target as HTMLInputElement).value)} />
       </div>
       <div class="spread">
         <label for="jr-fin-passe" class="label">Réveil</label>
-        <input id="jr-fin-passe" class="input num" style={{ width: '140px' }} type="time" value={finPasse} onInput={(e) => setFinPasse((e.target as HTMLInputElement).value)} />
+        <input id="jr-fin-passe" class="input num" style={{ width: 'auto', minWidth: '140px' }} type="time" value={finPasse} onInput={(e) => setFinPasse((e.target as HTMLInputElement).value)} />
       </div>
       {passeInvalide && <p class="hint warn" role="alert">L’heure du réveil doit être après l’endormissement.</p>}
       <button
@@ -531,7 +531,7 @@ function EntrySheet({ cs, kind, date, edit, ouverte, onClose }: {
           <button class="btn btn-primary btn-block btn-lg" disabled={maintenant <= ouverte.time} onClick={() => reveiller(maintenant)}>Réveil maintenant</button>
           <div class="spread">
             <label for="jr-reveil" class="label">Ou réveil à</label>
-            <input id="jr-reveil" class="input num" style={{ width: '140px' }} type="time" value={heureReveil} onInput={(e) => setHeureReveil((e.target as HTMLInputElement).value)} />
+            <input id="jr-reveil" class="input num" style={{ width: 'auto', minWidth: '140px' }} type="time" value={heureReveil} onInput={(e) => setHeureReveil((e.target as HTMLInputElement).value)} />
           </div>
           {reveilInvalide && <p class="hint warn" role="alert">L’heure du réveil doit être après l’endormissement ({hh(ouverte.time)}).</p>}
           <button class="btn btn-secondary btn-block" disabled={!heureReveil || reveilInvalide} onClick={() => reveiller(heureReveil)}>Enregistrer le réveil</button>
@@ -539,7 +539,7 @@ function EntrySheet({ cs, kind, date, edit, ouverte, onClose }: {
       ) : (sommeil && !edit && estAuj) || kind.apporter ? null : (
         <div class="spread">
           <label for="jr-time" class="label">{sommeil && edit ? 'Endormissement' : 'Heure'}</label>
-          <input id="jr-time" class="input num" style={{ width: '140px' }} type="time" value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} />
+          <input id="jr-time" class="input num" style={{ width: 'auto', minWidth: '140px' }} type="time" value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} />
         </div>
       )}
 
@@ -547,7 +547,7 @@ function EntrySheet({ cs, kind, date, edit, ouverte, onClose }: {
         <>
           <div class="spread">
             <label for="jr-fin" class="label">Réveil <span class="muted small">(vide s’il dort encore)</span></label>
-            <input id="jr-fin" class="input num" style={{ width: '140px' }} type="time" value={fin} onInput={(e) => setFin((e.target as HTMLInputElement).value)} />
+            <input id="jr-fin" class="input num" style={{ width: 'auto', minWidth: '140px' }} type="time" value={fin} onInput={(e) => setFin((e.target as HTMLInputElement).value)} />
           </div>
           {finInvalide && <p class="hint warn" role="alert">L’heure du réveil doit être après l’endormissement.</p>}
           <button class="btn btn-primary btn-block btn-lg" disabled={!time || finInvalide} onClick={() => save({ sommeil: true, fin: fin || undefined, detail: detailSieste(time, fin || undefined) }, 'carnet_sommeil')}>
