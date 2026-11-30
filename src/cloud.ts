@@ -917,6 +917,9 @@ export async function cutShare(cid: string): Promise<boolean> {
 export function messageFor(code: string): string {
   if (code.includes('email-already-in-use')) return 'Un compte existe déjà avec cette adresse. Connecte-toi plutôt.';
   if (code.includes('invalid-email')) return 'Cette adresse e-mail n’est pas valable.';
+  // T-143 : champ vide, message clair au lieu de « Ça n’a pas marché ».
+  if (code.includes('missing-email')) return 'Écris ton adresse e-mail.';
+  if (code.includes('missing-password')) return 'Écris ton mot de passe.';
   if (code.includes('weak-password') || code.includes('password-does-not-meet-requirements')) return PASSWORD_RULE;
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found') || code.includes('invalid-login')) {
     return 'Adresse ou mot de passe incorrect.';
@@ -951,6 +954,9 @@ export async function createAccount(email: string, password: string) {
 }
 
 export async function signIn(email: string, password: string) {
+  // T-143 : un champ vide est refusé avant tout appel au service.
+  if (!email.trim()) throw new Error(messageFor('missing-email'));
+  if (!password) throw new Error(messageFor('missing-password'));
   const b = await startCloud();
   const done = nextLink();
   try { await b.signIn(email.trim(), password); } catch (e) { settle(); throw friendly(e); }
@@ -959,6 +965,7 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function resetPassword(email: string) {
+  if (!email.trim()) throw new Error(messageFor('missing-email'));
   const b = await startCloud();
   try { await b.resetPassword(email.trim()); } catch (e) { throw friendly(e); }
 }

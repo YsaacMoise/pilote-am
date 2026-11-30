@@ -102,6 +102,8 @@ createServer(async (req, res) => {
       const m = data.get(body.uid) ?? new Map();
       data.set(body.uid, m);
       for (const d of body.docs) m.set(`${d.s}~${d.k}`, { ...d, t: ++clock, d: body.d });
+      // T-148 : trace de chaque écriture (sans contenu) dans .robot/faux-service.log, pour qu'un parcours rouge dise qui a écrit quoi.
+      console.log(`write ${body.d ?? '?'} ${body.docs.map((d) => `${d.s}~${d.k}@${m.get(`${d.s}~${d.k}`).t}${d.v && d.v.includes('"sante"') ? '+bloc' : ''}`).join(' ')}`);
       return send(res, 200, {});
     }
     // T-121 : coffre créé seulement s'il n'existe pas ; remplacement seulement si le document n'a pas changé
@@ -122,6 +124,7 @@ createServer(async (req, res) => {
         m.set(`${d.s}~${d.k}`, { s: d.s, k: d.k, v: d.v, t: ++clock, d: body.d });
         n++;
       }
+      console.log(`remplacer-si ${body.d ?? '?'} ${n}/${body.docs.length}`);
       return send(res, 200, { n });
     }
     // T-125 : copie scellée (comme functions/sequestre.js, avec la clé du faux KMS)
@@ -157,6 +160,7 @@ createServer(async (req, res) => {
       return send(res, 200, { docs: [...m.values()].filter((d) => d.t > since) });
     }
     case '/reset-all': {
+      console.log('reset-all');
       users.clear();
       data.clear();
       shares.clear();

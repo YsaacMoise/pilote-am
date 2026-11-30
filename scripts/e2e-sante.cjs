@@ -60,7 +60,11 @@ const j2 = note('j2', 'note', 'A toussé toute la matinée', { time: '10:30' });
 const j4 = note('j4', 'repas', 'A tout mangé', { time: '12:00' });
 const reglages = { k: 'settings', v: { amName: 'Sonia', enfantsACharge: 0, onboarded: true, conditionsAcceptees: { version: '2026-11-26-2', date: today } } };
 const stable = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
-const SANTE = /38,4|fièvre|Température|toussé|majoreFiscal|SecretDuLien|4827/;
+// T-148 : le code du lien est cherché entre guillemets, pour qu'un horodatage (…4827…) ne soit jamais pris pour lui.
+const SANTE = /38,4|fièvre|Température|toussé|majoreFiscal|SecretDuLien|"4827"/;
+// T-148 : en cas d'échec, nommer chaque document en cause (magasin, clé, version, appareil qui l'a écrit, texte trouvé).
+const enCause = (docs) => docs.filter((d) => { const v = d.v ? JSON.parse(d.v) : null; if (v && v.sante) delete v.sante; return SANTE.test(stable(v)); })
+  .map((d) => { const v = JSON.parse(d.v); delete v.sante; return { s: d.s, k: d.k, t: d.t, appareil: d.d, trouve: stable(v).match(SANTE)[0] }; });
 
 async function telephone(b, nom) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', hasTouch: true, isMobile: true });
@@ -112,6 +116,7 @@ const lireLocal = (p, s, k) => p.evaluate(async ({ s, k }) => {
   console.log('  état noté sur le téléphone :', JSON.stringify(etat));
   const apres = await dump(uid);
   const lisible = stable(apres.map((d) => { const v = d.v ? JSON.parse(d.v) : null; if (v && v.sante) delete v.sante; return { ...d, v }; }));
+  if (SANTE.test(lisible)) console.log('  documents en cause :', JSON.stringify(enCause(apres)));
   assert(!SANTE.test(lisible), 'après : plus aucune donnée de santé lisible en ligne (températures, notes, case handicap, secret et code du lien)');
   assert(['j1', 'j2', 'j4'].every((k) => valeur(apres, 'journal', k).sante), 'chaque note du carnet est chiffrée');
   const cEnLigne = valeur(apres, 'contracts', 'c1');

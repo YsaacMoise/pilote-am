@@ -209,6 +209,9 @@ export function posthogOptions() {
       maskTextFn: (text: string) => text.replace(/\S/g, '•'),
     },
     advanced_disable_feature_flags: true,
+    // T-142 : aucune configuration à distance (eu-assets.i.posthog.com) ni drapeau. Les réglages ci-dessus sont les seuls qui
+    // comptent : la console PostHog ne peut rien rallumer, et la règle de sécurité du site n'a rien à ouvrir de plus.
+    advanced_disable_flags: true,
     before_send: (ev: any) => {
       // Dernier verrou : après un refus, ou hors de l'app d'une utilisatrice, rien ne part.
       if (!ev || !mesureActive() || !utilisatrice()) return null;
