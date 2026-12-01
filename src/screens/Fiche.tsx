@@ -109,7 +109,8 @@ export function FicheEnfant({ id }: { id: string }) {
           <ListLink href={`#/enfant/${c.id}/absences`} title="Absences et congés"
             end={<span class="fiche-valeur-sous">{cp ? `${nb(cp.reste)} j à poser` : '10 %'}</span>}
             sub={cp ? undefined : 'congés versés à chaque accueil'} />
-          <ListLink href={`#/enfant/${c.id}/parents`} title="Les parents et leur lien" sub={c.partage ? 'Lien actif' : 'Lien pas encore créé'} end={c.partage ? undefined : <span class="tag afaire">À faire</span>} />
+          {/* T-154 : contrat terminé : pas de lien à créer ; archivé : lien fermé. */}
+          <ListLink href={`#/enfant/${c.id}/parents`} title="Les parents et leur lien" sub={c.partage ? 'Lien actif' : estArchive(c, t) ? 'Lien fermé' : 'Lien pas encore créé'} end={c.partage || (c.end && c.end < t) ? undefined : <span class="tag afaire">À faire</span>} />
           <ListLink href={`#/carnet/${c.id}`} title="Son carnet" sub={journee ? `${journee} note${journee > 1 ? 's' : ''} aujourd’hui` : 'Aucune note aujourd’hui'} />
           {/* 9.8 : « Historique » et « Bulletins d'avant Arvela » sont le même écran : une seule ligne. */}
           {avant && <ListLink href={`#/historique/${c.id}`} title="Bulletins d’avant Arvela" end={<span>Facultatif</span>} sub={`Avant le ${shortDate(c.trackedFrom)} · ${c.history.length} saisi${c.history.length > 1 ? 's' : ''}`} />}
