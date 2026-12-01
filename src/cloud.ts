@@ -8,6 +8,8 @@ import { PASSWORD_RULE, passwordChecks } from './password';
 import { acceptationConditions } from './legal';
 import { autoCopy, ctxFor, load, logErreur, logUsage, putContract, saveSettings, state, subscribe, toast } from './store';
 import { buildSnapshot } from './partage/snapshot';
+import { sortLien } from './engine/finContrat';
+import { today } from './engine/dates';
 import { newShare, open as openShare, seal } from './partage/crypto';
 import { clesLocales, cloudInfo, deviceId, garderCleLocale, oublierClesLocales, LS, lsGet, lsSet, messageRefus, setCloud, type EtatChiffrement } from './cloud-state';
 import { creerCleAcces, ouvrirAvecCleAcces, paquetsDe, PREFIXE as PAQUET, type Paquet } from './sync/cleacces';
@@ -839,7 +841,18 @@ async function pushShares() {
   for (const c of state.contracts) {
     const k = c.partage;
     if (!k) continue;
-    if (coupes.has(k.id)) {
+    // T-154 : contrat terminé, 2 mois après la déclaration de son dernier mois (ou après un report) : le lien se ferme seul,
+    // jamais moins de 7 jours après le début du préavis (affiché dans Plus et sur la fiche). Décision : engine/finContrat.ts.
+    const sort = sortLien(c, today(), coupes)!;
+    if (sort.fermer) {
+      await saveSettings({ liensCoupes: [...(state.settings.liensCoupes ?? []).filter((x) => x !== k.id), k.id].slice(-50) });
+      const { partage: _, ...rest } = c;
+      await putContract(rest);
+      sentShares.delete(k.id);
+      deleteLater(k.id);
+      continue;
+    }
+    if (sort.coupeAilleurs) {
       // Lien coupé ailleurs, revenu avec un contrat envoyé par un autre appareil : on le retire.
       const { partage: _, ...rest } = c;
       await putContract(rest);
@@ -847,6 +860,11 @@ async function pushShares() {
       continue;
     }
     live.add(k.id);
+    // Début du préavis : noté avec le contrat ; le lien reste vivant (la page des parents est refaite au passage suivant).
+    if (sort.preavis) {
+      await putContract({ ...c, preavisLe: today() });
+      continue;
+    }
     // T-121 : sans la clé de secours, ce téléphone n'a pas le secret du lien : il ne le met pas à jour (un autre appareil le fait).
     if (!k.secret || !k.code) continue;
     const snap = buildSnapshot({ ctx: ctxFor(c), journal: state.journal, amName: state.settings.amName, enfants: state.settings.enfantsACharge ?? 0, now: 0 });

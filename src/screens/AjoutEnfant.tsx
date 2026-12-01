@@ -261,13 +261,17 @@ function JoursHoraires({ planning, onChange, errs }: { planning: Planning; onCha
   );
 }
 
-export function AjoutEnfant({ id }: { id?: string }) {
+export function AjoutEnfant({ id, familleDe }: { id?: string; familleDe?: string }) {
   const s = useStore();
   const curMonthStart = debutMoisEnCours();
   const [b, setB] = useState<Brouillon>(() => {
     const ex = id ? lireBrouillon(id) : undefined;
     if (ex) return ex;
     const c = contratVide();
+    // T-154 : « Nouveau contrat avec cette famille » : employeur et contact repris du contrat de départ.
+    const k = familleDe ? state.contracts.find((x) => x.id === familleDe) : undefined;
+    const f = k?.family.trim();
+    if (k && f) return { id: c.id, c: { ...c, family: f, parentEmail: k.parentEmail, parentTel: k.parentTel }, r: { employeur: f }, etape: 1, ecran: 0, faites: [], maj: Date.now() };
     return { id: c.id, c, r: {}, etape: 1, ecran: 0, faites: [], maj: Date.now() };
   });
   // Reprise d'un contrat pas fini : la liste des étapes d'abord (maquette 03), ce n'est pas un menu.

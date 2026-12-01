@@ -5,6 +5,7 @@ import { isDemo } from '../db';
 import { deleteJournal, logUsage, putContract, state, toast, useStore } from '../store';
 import { estNoteSante } from '../engine/carnet';
 import { today } from '../engine/dates';
+import { estArchive } from '../engine/finContrat';
 import { shareText } from '../share';
 import { shareUrl } from '../partage/crypto';
 import { Banner, Sheet } from '../ui/kit';
@@ -54,6 +55,8 @@ export function PartageCard({ cid }: { cid: string }) {
           <Banner tone="info">Le lien passe par ton compte en ligne. Branche-le d’abord, c’est gratuit.</Banner>
           <a class="btn btn-outline btn-block" href="#/compte"><Icon name="user" />Brancher mon compte</a>
         </>
+      ) : !k && estArchive(c, today()) ? (
+        <Banner tone="info">Contrat archivé : lien fermé.</Banner>
       ) : !k && cl.cleManquante ? (
         <Banner tone="info">Entre d’abord ta clé de secours (Plus › Compte) : le lien est chiffré avec elle.</Banner>
       ) : !k ? (

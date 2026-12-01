@@ -2,10 +2,13 @@ import { useState } from 'preact/hooks';
 import { ctxFor, logUsage, useStore } from '../store';
 import { isDemo } from '../db';
 import { statusLine, useCloud } from '../cloud-state';
-import { daysBetween, today } from '../engine/dates';
+import { daysBetween, shortDate, today } from '../engine/dates';
+import { docsEnRetard, fermetureProche } from '../engine/finContrat';
+import { de } from '../engine/texte';
+import type { Contract } from '../engine/model';
 import { compteursCP } from '../engine/compteurs-cp';
 import { BrouillonsEnCours, libelleDebut } from './Fiche';
-import { CoinceSheet, dernierEcran, Gommette, ListLink, Sheet, Topbar } from '../ui/kit';
+import { Banner, CoinceSheet, dernierEcran, Gommette, ListLink, Sheet, Topbar } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { AIDE_PAR_ECRAN, VIDEOS_PRETES, aideEcran, nbVideos, VideoSheet } from '../ui/VideoGuide';
 
@@ -45,20 +48,29 @@ export function Plus() {
         <section aria-labelledby="enf">
           <h2 id="enf" class="sr-only">Les enfants accueillis</h2>
           <div class="plus-enfants">
-            {[...enCours, ...termines].map((c) => (
-              // Classes « li » et « li-title » gardées : les parcours e2e retrouvent l'enfant comme dans la Vision 1.0.
-              <a class={`li pe-enfant${c.end && c.end < t ? ' termine' : ''}`} href={`#/enfant/${c.id}`}>
-                <Gommette name={c.child} color={c.color} size="lg" />
-                <span class="li-title pe-nom">{c.child}</span>
-                <span class="sr-only">, {libelleDebut(c, t)}</span>
-              </a>
-            ))}
+            {enCours.map((c) => <CaseEnfant c={c} t={t} />)}
             <a class="pe-enfant pe-ajouter" href="#/contrat/nouveau">
               <span class="pe-plus" aria-hidden="true"><Icon name="plus" /></span>
               <span class="pe-nom">Ajouter<span class="sr-only"> un enfant accueilli</span></span>
             </a>
           </div>
           <div class="list pe-brouillons"><BrouillonsEnCours liste /></div>
+          {/* T-154 : ce qui reste à faire après une fin de contrat, puis les contrats terminés, repliés. */}
+          {termines.map((c) => {
+            const f = fermetureProche(c, t);
+            return (
+              <>
+                {docsEnRetard(c, t).length > 0 && <a class="plus-avis" href={`#/enfant/${c.id}`}><Banner tone="warn">{c.child} : documents de fin pas encore reçus.</Banner></a>}
+                {f && c.partage && <a class="plus-avis" href={`#/enfant/${c.id}`}><Banner tone="info">Le lien des parents {de(c.child)} se ferme le {shortDate(f)}.</Banner></a>}
+              </>
+            );
+          })}
+          {termines.length > 0 && (
+            <details class="plus-termines">
+              <summary>Contrats terminés ({termines.length})<Icon name="right" size={20} /></summary>
+              <div class="plus-enfants">{termines.map((c) => <CaseEnfant c={c} t={t} />)}</div>
+            </details>
+          )}
         </section>
 
         <section class="plus-tuiles" aria-label="Paie et droits">
@@ -134,5 +146,16 @@ function Jauge({ part }: { part: number }) {
       <circle cx="20" cy="20" r={r} class="jauge-piste" />
       <circle cx="20" cy="20" r={r} class="jauge-part" style={{ strokeDasharray: `${part * L} ${L}` }} transform="rotate(-90 20 20)" />
     </svg>
+  );
+}
+
+/** Case d'un enfant dans Plus. Classes « li » et « li-title » gardées : les parcours e2e retrouvent l'enfant comme dans la Vision 1.0. */
+function CaseEnfant({ c, t }: { c: Contract; t: string }) {
+  return (
+    <a class={`li pe-enfant${c.end && c.end < t ? ' termine' : ''}`} href={`#/enfant/${c.id}`}>
+      <Gommette name={c.child} color={c.color} size="lg" />
+      <span class="li-title pe-nom">{c.child}</span>
+      <span class="sr-only">, {libelleDebut(c, t)}</span>
+    </a>
   );
 }

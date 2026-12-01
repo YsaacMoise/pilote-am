@@ -67,7 +67,9 @@ export function Parent({ link }: { link: string }) {
     if (etat.k === 'ok') document.title = `${etat.snap.child} · Carnet de liaison · Arvela`;
   }, [etat.k === 'ok' && etat.snap.child]);
 
-  if (etat.k === 'ok') return <Vue snap={etat.snap} />;
+  // T-154 : contrat terminé, page fermée à la date prévue, même si le téléphone de l'AM n'a pas encore effacé le lien.
+  const fermee = etat.k === 'ok' && !!etat.snap.fermeLe && today() >= etat.snap.fermeLe;
+  if (etat.k === 'ok' && !fermee) return <Vue snap={etat.snap} />;
 
   return (
     <div class="ph">
@@ -81,6 +83,12 @@ export function Parent({ link }: { link: string }) {
           <section class="card stack-sm">
             <h1 class="h-card">Ce lien est incomplet</h1>
             <p>Il manque une partie de l’adresse. Rouvrez le lien depuis le message reçu, en entier.</p>
+          </section>
+        )}
+        {fermee && (
+          <section class="card stack-sm">
+            <h1 class="h-card">Cette page est fermée</h1>
+            <p>Le contrat est terminé.</p>
           </section>
         )}
         {etat.k === 'coupe' && (
@@ -191,6 +199,7 @@ function Vue({ snap }: { snap: ParentSnapshot }) {
         <p class="foot" role="status">
           <span class="live-dot" aria-hidden="true" />Mis à jour en direct · dernière nouvelle {majJour === jour ? `à ${majHeure}` : `le ${dayLabel(majJour)} à ${majHeure}`}
         </p>
+        {snap.fermeLe && <p class="foot">Page ouverte jusqu’au {dayLabel(snap.fermeLe, true)}.</p>}
         <p class="foot">Lien privé, à ne pas transférer. {cap(snap.am)} peut le couper à tout moment.</p>
         <div class="foot-aide"><AideVideo id="parents" permanente /></div>
       </main>

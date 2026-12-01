@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { estArchive } from '../engine/finContrat';
 import { ctxFor, deleteContract, logErreur, logUsage, putContract, state, toast, uid, useStore } from '../store';
 import { addMonthsToDate, deMois, firstDay, mondayOf, monthOf, shortDate, today, JOUR_NOMS, type Month } from '../engine/dates';
 import { dureeMoyenneContrat, informationsDurees, SEUIL_ACCORD_MIN } from '../engine/durees';
@@ -363,7 +364,11 @@ export function Contrat({ id, section }: { id?: string; section?: 'planning' }) 
         {!isNew && <AvenantsCard c={c} />}
         {!isNew && <PartageCard cid={c.id} />}
 
-        <button class="btn btn-primary btn-block btn-lg" onClick={save}>{isNew ? (reprise ? 'Enregistrer et reprendre l’historique' : 'Enregistrer le contrat') : 'Enregistrer'}</button>
+        {/* T-154 : contrat archivé (délai de correction Pajemploi passé) : consultation seule. */}
+        {/* Une date de fin tapée par erreur se corrige ou se retire ci-dessus : le contrat n'est plus archivé, il s'enregistre. */}
+        {existing && estArchive(existing, today()) && estArchive(c, today())
+          ? <Banner tone="info">Contrat archivé : consultation seule. Seule la date de fin se corrige.</Banner>
+          : <button class="btn btn-primary btn-block btn-lg" onClick={save}>{isNew ? (reprise ? 'Enregistrer et reprendre l’historique' : 'Enregistrer le contrat') : 'Enregistrer'}</button>}
         {!isNew && (
           <>
             <a class="btn btn-outline btn-block" href={`#/fin/${c.id}`}><Icon name="door" />Fin de contrat</a>

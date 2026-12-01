@@ -791,6 +791,13 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .pe-plus { width: 56px; height: 56px; border-radius: 50%; border: 1.5px dashed var(--primary); display: grid; place-items: center; color: var(--primary); }
 .pe-brouillons:empty { display: none; }
 .pe-brouillons { margin-top: 8px; }
+/* T-154 : ce qui reste à faire après une fin de contrat, puis les contrats terminés, repliés. */
+.plus-avis { display: block; margin-top: 8px; text-decoration: none; color: inherit; }
+.plus-termines { margin-top: 12px; }
+.plus-termines > summary { min-height: 44px; display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--ink-2); font-weight: 600; list-style: none; }
+.plus-termines > summary::-webkit-details-marker { display: none; }
+.plus-termines[open] > summary svg { transform: rotate(90deg); }
+.plus-termines > .plus-enfants { margin-top: 8px; }
 /* Tuiles : Simuler (encre), Mes congés (jauge), Compte, Impôts */
 .plus-tuiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .plus-tuiles > * { min-width: 0; }
