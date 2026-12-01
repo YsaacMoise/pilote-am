@@ -2,10 +2,11 @@
 // pour que la règle de sécurité CSP puisse interdire tout script écrit dans la page (audit C-043).
 
 // Une seule adresse pour l'app (audit C-111) : les adresses techniques Firebase renvoient vers arvela.fr.
-// Sauf les aperçus de test (arvela-app--nom.web.app), qui servent à vérifier une version avant sa publication.
+// Sauf les aperçus de test (arvela-app--nom.web.app), qui servent à vérifier une version avant sa publication,
+// et l'environnement d'essai (T-156 : arvela-essai.web.app, projet séparé à comptes fictifs, titre « ESSAI »).
 (function () {
   var h = location.hostname;
-  if ((/\.web\.app$/.test(h) || /\.firebaseapp\.com$/.test(h)) && h.indexOf('--') < 0 && location.pathname.indexOf('/__/') !== 0) {
+  if ((/\.web\.app$/.test(h) || /\.firebaseapp\.com$/.test(h)) && h.indexOf('--') < 0 && h.indexOf('arvela-essai.') !== 0 && location.pathname.indexOf('/__/') !== 0) {
     location.replace('https://arvela.fr' + location.pathname + location.search + location.hash);
   }
 })();

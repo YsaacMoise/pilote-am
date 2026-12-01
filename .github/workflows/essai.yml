@@ -75,6 +75,9 @@ jobs:
           service_account: github-publication@arvela-app.iam.gserviceaccount.com
       - name: Publier test.arvela.fr et les règles Firestore
         run: npx --no-install firebase deploy --config firebase.essai.json --only hosting,firestore:rules --project arvela-essai --non-interactive
+      # Contrôle de la n° 100, R2 : tant que la zone de stockage d'arvela-essai n'existe pas, cette étape échoue ;
+      # après une fusion, l'échec est signalé sans faire échouer la publication de l'essai.
       - name: Publier les règles Storage
         if: ${{ github.event_name == 'push' || inputs.stockage == 'oui' }}
+        continue-on-error: ${{ github.event_name == 'push' }}
         run: npx --no-install firebase deploy --config firebase.essai.json --only storage --project arvela-essai --non-interactive
