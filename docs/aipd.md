@@ -145,6 +145,16 @@ Mêmes durées et mêmes mesures que les autres champs du contrat (registre, B1 
 
 Échelles de la CNIL. Gravité : négligeable, limitée, importante, maximale. Vraisemblance : négligeable, limitée, importante, maximale. Les niveaux sont ceux qui restent avec les mesures existantes, puis avec les mesures prévues.
 
+### 2 sexies. Après la fin d’un contrat (T-154, 1er décembre 2026)
+
+| Donnée | Données sensibles ? | Minimisation | Base légale proposée (pour l’AM) | Sur le lien des parents |
+|---|---|---|---|---|
+| Documents de fin reçus (`docsFin` du contrat : certificat de travail, attestation France Travail, reçu pour solde de tout compte → date notée ; pour le solde, date de signature) | Non : suivi des obligations de l’employeur (CCN socle commun, art. 69), sans santé ni vie personnelle | Seulement trois dates, ni contenu ni copie des documents | Intérêt légitime de l’AM (réclamer ses documents, connaître la limite de contestation du solde : 6 mois) | Non |
+| Report du lien (`lienJusqua`) et début du préavis de fermeture (`preavisLe`) | Non | Deux dates | Intérêt légitime (fermer le lien sans surprise) | Non |
+| Date de fermeture de la page des parents (`fermeLe`, dans l’instantané chiffré) | Non : laisse savoir que le contrat est terminé, ce que les parents, employeurs, savent déjà ; jamais le motif ni les indemnités | Une date | Intérêt légitime | Oui, chiffrée comme le reste |
+
+Effet sur les durées : le contenu du lien d’un contrat terminé est effacé 2 mois après la déclaration du dernier mois (délai de modification d’une déclaration Pajemploi), avec 7 jours de préavis au moins, au lieu de rester tant que l’AM ne coupe pas le lien. Risques 1 à 3 : la durée d’exposition du lien diminue ; rien de nouveau par ailleurs. Limite : l’effacement en ligne se fait au lancement de l’app de l’AM ; si elle ne l’ouvre plus, la page se ferme quand même à la date (`fermeLe`), mais le texte chiffré reste en ligne jusqu’à la suppression du compte (garantie par les règles Firestore inscrite au registre des tâches, T-154).
+
 ### Mesures existantes (vérifiées dans le code et la configuration)
 
 - Cloisonnement par compte dans firestore.rules, schéma contrôlé, matrice de cas exécutée sur l’émulateur à chaque envoi de code.
@@ -255,3 +265,4 @@ Modèle remis par le sous-traitant, que chaque AM peut reprendre à son compte.
 | 26 novembre 2026 | T-126 (Vision 1.1) : champ `declares` du contrat, « C’est déclaré » (section 2 quinquies) : mois et date du geste, sans donnée sensible, jamais lu par le calcul ; aucun risque nouveau. Rien de nouveau vers les parents ni dans la mesure d’usage. Le reste de la T-126 change l’apparence de l’app, pas ses données. |
 | 26 novembre 2026 | T-125 activée : clé KMS HSM créée, compte de service dédié au déchiffrement (moindre privilège, T-129), clé publique dans l'app. E-mails de la copie scellée envoyés par la boîte OVHcloud d’Arvela, prestataire déjà déclaré (adresse et texte court seulement). Risque 1 inchangé : seul le compte de service peut déchiffrer, et seulement par les fonctions, avec délai de 72 h, e-mail et trace. |
 | 30 novembre 2026 | T-146 : champ `declaresValeurs` du contrat (section 2 quinquies) : cases Pajemploi au geste « C’est déclaré », pour prévenir si le mois change ensuite ; avis transmis au lien des parents. Montants déjà calculés par l’app : aucun risque nouveau. |
+| 1er décembre 2026 | T-154 : après la fin d’un contrat (section 2 sexies) : dates des documents de fin, report et préavis du lien ; fermeture automatique du lien des parents ; date de fermeture sur la page des parents. Aucune donnée sensible, durée d’exposition du lien réduite. Rien de nouveau dans la mesure d’usage. |

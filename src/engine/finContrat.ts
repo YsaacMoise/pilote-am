@@ -45,21 +45,53 @@ export function fermetureLien(c: Pick<Contract, 'end' | 'declares' | 'lienJusqua
   return c.lienJusqua && c.lienJusqua > calcule ? c.lienJusqua : calcule;
 }
 
-/** Contrat archivé : la fermeture est passée. Plus rien ne s'y modifie (Pajemploi ne permet plus de corriger). */
-export function estArchive(c: Pick<Contract, 'end' | 'declares' | 'lienJusqua'>, t: ISODate): boolean {
+type Fin = Pick<Contract, 'end' | 'declares' | 'lienJusqua' | 'preavisLe'>;
+
+/** Préavis minimal avant de fermer un lien (contrôle de la n° 98, R1 et R2). */
+export const PREAVIS_JOURS = 7;
+
+/**
+ * Date de fermeture du lien, préavis compris : jamais moins de 7 jours après le début du préavis. Sans préavis commencé,
+ * au plus tôt dans 7 jours (date donnée aux parents : la page ne se ferme jamais avant la fin du préavis).
+ */
+export function fermetureEffective(c: Fin, t: ISODate): ISODate | undefined {
+  const f = fermetureLien(c);
+  if (!f) return undefined;
+  const plancher = addDays(c.preavisLe ?? t, PREAVIS_JOURS);
+  return f > plancher ? f : plancher;
+}
+
+/** Le préavis commence : contrat terminé, lien ouvert, fermeture dans 7 jours ou moins, préavis pas encore commencé. */
+export function debutPreavis(c: Fin & Pick<Contract, 'partage'>, t: ISODate): boolean {
+  const f = fermetureLien(c);
+  return !!c.partage && !!f && !!c.end && c.end < t && !c.preavisLe && t >= addDays(f, -PREAVIS_JOURS);
+}
+
+/** Lien à fermer : préavis commencé et sa fin atteinte. */
+export function lienAFermer(c: Fin & Pick<Contract, 'partage'>, t: ISODate): boolean {
+  if (!c.partage || !c.preavisLe) return false;
+  const f = fermetureEffective(c, t);
+  return !!f && t >= f;
+}
+
+/**
+ * Contrat archivé (consultation seule) : la fermeture calculée est passée. L'écran Fin reste ouvert, pour corriger une date
+ * de fin tapée par erreur (contrôle de la n° 98, R1).
+ */
+export function estArchive(c: Fin, t: ISODate): boolean {
   const f = fermetureLien(c);
   return !!f && t >= f;
 }
 
-/** Préavis : la fermeture tombe dans les 7 prochains jours (contrat terminé seulement). */
-export function fermetureProche(c: Pick<Contract, 'end' | 'declares' | 'lienJusqua'>, t: ISODate): ISODate | undefined {
-  const f = fermetureLien(c);
-  if (!f || !c.end || c.end >= t) return undefined;
-  return t < f && t >= addDays(f, -7) ? f : undefined;
+/** Préavis affiché : date de fermeture du lien, quand le préavis a commencé et que la fermeture n'est pas atteinte. */
+export function fermetureProche(c: Fin, t: ISODate): ISODate | undefined {
+  if (!c.preavisLe) return undefined;
+  const f = fermetureEffective(c, t);
+  return f && t < f && t >= addDays(f, -PREAVIS_JOURS) ? f : undefined;
 }
 
-/** Report d'un mois, à partir de la fermeture actuelle. */
-export function reporterFermeture(c: Pick<Contract, 'end' | 'declares' | 'lienJusqua'>): ISODate | undefined {
-  const f = fermetureLien(c);
+/** Report d'un mois, à partir de la fermeture actuelle ; le préavis repart de zéro (voir `preavisLe`). */
+export function reporterFermeture(c: Fin, t: ISODate): ISODate | undefined {
+  const f = fermetureEffective(c, t);
   return f ? addMonthsToDate(f, 1) : undefined;
 }

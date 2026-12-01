@@ -336,6 +336,12 @@ export interface Contract {
   /** T-154 : lien des parents gardé ouvert jusqu'à cette date (report demandé par l'AM), au-delà de la fermeture calculée */
   lienJusqua?: ISODate;
   /**
+   * T-154 (contrôle de la n° 98, R1 et R2) : date où le préavis de fermeture du lien a commencé à s'afficher. Le lien ne se
+   * ferme jamais moins de 7 jours après : ni une date de fin tapée par erreur, ni un contrat fini depuis longtemps ne coupent
+   * le lien sans prévenir.
+   */
+  preavisLe?: ISODate;
+  /**
    * T-146 (décision du DG du 30/11/2026) : cases Pajemploi affichées au moment de « C'est déclaré », mois → (case → valeur).
    * Sert seulement à prévenir si le mois change ensuite. Jamais lu par le calcul de la paie.
    */

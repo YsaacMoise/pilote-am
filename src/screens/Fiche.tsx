@@ -9,7 +9,7 @@ import { euros, hoursLabel } from '../engine/money';
 import { AM_ABS_LABEL, CHILD_ABS_LABEL, type Contract } from '../engine/model';
 import { de } from '../engine/texte';
 import { Banner, CHILD_COLORS, COLOR_NAMES, couleursPrises, DateInput, Gommette, ListLink, Sheet, Switch, TextInput, Topbar } from '../ui/kit';
-import { DOCS_FIN, docsEnRetard, estArchive, fermetureLien, limiteDenonciation, reporterFermeture, type DocFin } from '../engine/finContrat';
+import { DOCS_FIN, docsEnRetard, estArchive, fermetureEffective, limiteDenonciation, reporterFermeture, type DocFin } from '../engine/finContrat';
 import { Icon } from '../ui/icons';
 import { PartageCard } from './PartageCard';
 import { AmAbsenceSheet, DaySheet } from './Today';
@@ -144,7 +144,7 @@ function FinContrat({ c }: { c: Contract }) {
   const t = today();
   const archive = estArchive(c, t);
   const retard = docsEnRetard(c, t);
-  const ferme = fermetureLien(c);
+  const ferme = fermetureEffective(c, t);
   const noter = async (k: DocFin, d: string | undefined) => {
     const docs = { ...(c.docsFin ?? {}) };
     if (d) docs[k] = d; else delete docs[k];
@@ -170,13 +170,15 @@ function FinContrat({ c }: { c: Contract }) {
           </>
         );
       })}
-      {c.partage && ferme && c.end! < t && !archive && (
+      {c.partage && ferme && c.end! < t && (
         <>
           <p>Lien des parents ouvert jusqu’au {shortDate(ferme)}.</p>
           <button class="btn btn-outline btn-block" type="button" onClick={async () => {
-            const n = reporterFermeture(c);
+            const n = reporterFermeture(c, t);
             if (!n) return;
-            await putContract({ ...c, lienJusqua: n });
+            // Le préavis repart de zéro : il recommencera 7 jours avant la nouvelle date.
+            const { preavisLe: _, ...rest } = c;
+            await putContract({ ...rest, lienJusqua: n });
             toast(`Lien ouvert jusqu’au ${shortDate(n)}`, undefined, 'ok');
           }}>Garder le lien un mois de plus</button>
         </>

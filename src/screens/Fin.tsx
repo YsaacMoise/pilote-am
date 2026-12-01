@@ -1,7 +1,6 @@
 import { MESSAGE_TAUX_BRUT, termsAt } from '../engine/payroll';
 import { useState } from 'preact/hooks';
 import { ctxFor, putContract, toast, useStore } from '../store';
-import { estArchive } from '../engine/finContrat';
 import { MESSAGE_CONGES_DEPART, soldesDepartAConfirmer } from '../engine/conges';
 import { CongesDepart } from './CongesDepart';
 import { addDays, addMonths, monthLabel, monthOf, shortDate, today, type Month } from '../engine/dates';
@@ -252,7 +251,7 @@ export function Fin({ id }: { id?: string }) {
           <h2 id="fin-save">Enregistrer cette fin de contrat</h2>
           {c.end && !enregistre && <Banner tone="warn">La date de fin enregistrée ({shortDate(c.end)}) ou les réponses enregistrées ne correspondent pas à ce calcul. Tant qu’elles ne concordent pas avec le préavis, l’app ne calcule pas les derniers mois.</Banner>}
           <p class="hint">Sans elle, les derniers mois ne sont pas calculés.</p>
-          {enregistre ? <p>Enregistrée.</p> : estArchive(c, today()) ? <Banner tone="info">Contrat archivé : consultation seule.</Banner> : <button class="btn btn-primary btn-block" onClick={enregistrer}>Enregistrer la fin du contrat</button>}
+          {enregistre ? <p>Enregistrée.</p> : <button class="btn btn-primary btn-block" onClick={enregistrer}>Enregistrer la fin du contrat</button>}
         </section>
         {/* T-122 (décision 3 du DG) : les bulletins d'avant Arvela, facultatifs, rendent ce calcul plus juste. */}
         {c.trackedFrom > c.start && surBrut && (
@@ -365,7 +364,7 @@ function FinCddEcran({ c }: { c: Contract }) {
         {finCdd === 'suite_cdi'
           ? <p class="hint">Ton CDD continue en CDI : ne l’enregistre pas comme une fin. Ouvre le contrat et passe-le en CDI.</p>
           : finCdd && !finGeree ? <p class="hint">L’app ne calcule pas ce cas : elle n’enregistre pas cette fin, et ne garde pas ta réponse.</p>
-          : enregistre ? <p>Enregistrée.</p> : estArchive(c, today()) ? <Banner tone="info">Contrat archivé : consultation seule.</Banner> : <button class="btn btn-primary btn-block" onClick={enregistrer} disabled={!finGeree}>Enregistrer la fin du CDD</button>}
+          : enregistre ? <p>Enregistrée.</p> : <button class="btn btn-primary btn-block" onClick={enregistrer} disabled={!finGeree}>Enregistrer la fin du CDD</button>}
       </section>
     </>
   );

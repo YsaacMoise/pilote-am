@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Contract, Planning } from '../src/engine/model';
 import { makeCtx } from '../src/engine/payroll';
 import { buildSnapshot } from '../src/partage/snapshot';
-import { docsEnRetard, estArchive, fermetureLien, fermetureProche, limiteDenonciation, reporterFermeture } from '../src/engine/finContrat';
+import { debutPreavis, docsEnRetard, estArchive, fermetureEffective, fermetureLien, fermetureProche, lienAFermer, limiteDenonciation, reporterFermeture } from '../src/engine/finContrat';
 
 function week(start: string, end: string): Planning {
   const p: Planning = {};
@@ -37,18 +37,43 @@ describe('T-154 : fermeture du lien des parents', () => {
   });
   it('report : un mois de plus, cumulable ; un report plus tôt que le calcul ne raccourcit pas', () => {
     const c = { ...base, end: '2026-11-13', declares: { '2026-11': '2026-11-28' } };
-    const r1 = reporterFermeture(c)!;
+    const r1 = reporterFermeture(c, '2027-01-22')!;
     expect(r1).toBe('2027-02-28');
     expect(fermetureLien({ ...c, lienJusqua: r1 })).toBe('2027-02-28');
-    expect(reporterFermeture({ ...c, lienJusqua: r1 })).toBe('2027-03-28');
+    expect(reporterFermeture({ ...c, lienJusqua: r1 }, '2027-02-20')).toBe('2027-03-28');
     expect(fermetureLien({ ...c, lienJusqua: '2026-12-01' })).toBe('2027-01-28');
   });
-  it('préavis : 7 jours avant, contrat terminé seulement', () => {
-    const c = { ...base, end: '2026-11-13', declares: { '2026-11': '2026-11-28' } };
-    expect(fermetureProche(c, '2027-01-20')).toBeUndefined();
-    expect(fermetureProche(c, '2027-01-21')).toBe('2027-01-28');
-    expect(fermetureProche(c, '2027-01-28')).toBeUndefined();
-    expect(fermetureProche({ ...c, end: '2027-02-01' }, '2027-01-25')).toBeUndefined();
+});
+
+describe('T-154 : préavis de 7 jours garanti (contrôle de la n° 98, R1 et R2)', () => {
+  const partage = { id: 'x', secret: 's', code: '1234', salt: 'y', createdAt: 0 };
+  const c = { ...base, end: '2026-11-13', declares: { '2026-11': '2026-11-28' }, partage };
+  it('le préavis commence 7 jours avant, contrat terminé et lien ouvert seulement', () => {
+    expect(debutPreavis(c, '2027-01-20')).toBe(false);
+    expect(debutPreavis(c, '2027-01-21')).toBe(true);
+    expect(debutPreavis({ ...c, partage: undefined }, '2027-01-21')).toBe(false);
+    expect(debutPreavis({ ...c, preavisLe: '2027-01-21' }, '2027-01-22')).toBe(false);
+    expect(debutPreavis({ ...c, end: '2027-02-01' }, '2027-01-25')).toBe(false);
+  });
+  it('cas normal : fermeture à la date calculée, préavis affiché les 7 jours d’avant', () => {
+    const p = { ...c, preavisLe: '2027-01-21' };
+    expect(fermetureProche(p, '2027-01-21')).toBe('2027-01-28');
+    expect(lienAFermer(p, '2027-01-27')).toBe(false);
+    expect(lienAFermer(p, '2027-01-28')).toBe(true);
+    expect(lienAFermer(c, '2027-03-01')).toBe(false);
+  });
+  it('contrat fini depuis longtemps (R2) ou date de fin tapée dans le passé (R1) : 7 jours après le début du préavis', () => {
+    const vieux = { ...c, end: '2026-06-30', declares: {} };
+    expect(debutPreavis(vieux, '2026-12-01')).toBe(true);
+    const p = { ...vieux, preavisLe: '2026-12-01' };
+    expect(fermetureEffective(p, '2026-12-01')).toBe('2026-12-08');
+    expect(fermetureProche(p, '2026-12-03')).toBe('2026-12-08');
+    expect(lienAFermer(p, '2026-12-07')).toBe(false);
+    expect(lienAFermer(p, '2026-12-08')).toBe(true);
+    expect(fermetureEffective(vieux, '2026-12-01')).toBe('2026-12-08');
+  });
+  it('archive : à la date calculée ; l’écran Fin reste ouvert pour corriger', () => {
+    expect(estArchive({ ...c, end: '2025-12-19', declares: {} }, '2026-12-01')).toBe(true);
   });
 });
 

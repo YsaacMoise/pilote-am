@@ -8,7 +8,7 @@ import { PASSWORD_RULE, passwordChecks } from './password';
 import { acceptationConditions } from './legal';
 import { autoCopy, ctxFor, load, logErreur, logUsage, putContract, saveSettings, state, subscribe, toast } from './store';
 import { buildSnapshot } from './partage/snapshot';
-import { estArchive } from './engine/finContrat';
+import { debutPreavis, lienAFermer } from './engine/finContrat';
 import { today } from './engine/dates';
 import { newShare, open as openShare, seal } from './partage/crypto';
 import { clesLocales, cloudInfo, deviceId, garderCleLocale, oublierClesLocales, LS, lsGet, lsSet, messageRefus, setCloud, type EtatChiffrement } from './cloud-state';
@@ -841,8 +841,13 @@ async function pushShares() {
   for (const c of state.contracts) {
     const k = c.partage;
     if (!k) continue;
-    // T-154 : contrat terminé, 2 mois après la déclaration de son dernier mois (ou après un report) : le lien se ferme seul.
-    if (estArchive(c, today())) {
+    // T-154 : contrat terminé, 2 mois après la déclaration de son dernier mois (ou après un report) : le lien se ferme seul,
+    // jamais moins de 7 jours après le début du préavis (affiché dans Plus et sur la fiche).
+    if (debutPreavis(c, today())) {
+      await putContract({ ...c, preavisLe: today() });
+      continue;
+    }
+    if (lienAFermer(c, today())) {
       await saveSettings({ liensCoupes: [...(state.settings.liensCoupes ?? []).filter((x) => x !== k.id), k.id].slice(-50) });
       const { partage: _, ...rest } = c;
       await putContract(rest);
