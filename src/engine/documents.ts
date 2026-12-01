@@ -77,10 +77,12 @@ export function deballer(b: Uint8Array<ArrayBuffer>): { meta: FicheDocument; dat
 
 /**
  * Sort d'un fichier qu'aucun contrat ne cite (et pas supprimé exprès) : `rattacher` à son contrat s'il existe ; `effacer`
- * si son contrat n'existe plus et que le fichier a plus de 30 jours ; `garder` sinon (attendre).
+ * si son contrat n'existe plus depuis plus de 30 jours (date de suppression du contrat lue en ligne ; inconnue : date
+ * d'ajout du fichier, toujours antérieure) ; `garder` sinon. Contrôle de la n° 99, L1 : un contrat supprimé par erreur,
+ * puis rétabli depuis une sauvegarde, retrouve ses documents pendant 30 jours.
  */
-export function sortOrphelin(id: string, fiche: FicheDocument, contratsExistants: Set<string>, now: number): 'rattacher' | 'effacer' | 'garder' {
+export function sortOrphelin(id: string, fiche: FicheDocument, contratsExistants: Set<string>, now: number, contratSupprimeLe?: number): 'rattacher' | 'effacer' | 'garder' {
   if (contratsExistants.has(fiche.cid)) return 'rattacher';
-  const h = heureDeId(id);
-  return h !== null && now - h > AGE_CONTRAT_DISPARU_MS ? 'effacer' : 'garder';
+  const depuis = contratSupprimeLe ?? heureDeId(id);
+  return depuis !== null && depuis !== undefined && now - depuis > AGE_CONTRAT_DISPARU_MS ? 'effacer' : 'garder';
 }

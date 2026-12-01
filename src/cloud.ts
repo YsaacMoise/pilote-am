@@ -1146,6 +1146,9 @@ async function nettoyerFichiers(u: CloudUser): Promise<void> {
   if (!enLigne.length) { lsSet(LS.nettoyageFichiers, String(Date.now())); return; }
   const docs = await be.fetchAll(u.uid);
   const serveur: Array<{ id?: string; documents?: DocContrat[]; documentsSupprimes?: string[] }> = [];
+  // Contrats supprimés : leur marque en ligne garde l'heure de la suppression (le délai de 30 jours part de là).
+  const supprimesLe = new Map<string, number>();
+  for (const d of docs) if (d.s === 'contracts' && !d.v) supprimesLe.set(d.k, d.t);
   for (const d of docs) {
     if (d.s !== 'contracts' || !d.v) continue;
     try { serveur.push(JSON.parse(d.v) as { id?: string; documents?: DocContrat[]; documentsSupprimes?: string[] }); } catch { return; }
@@ -1164,7 +1167,7 @@ async function nettoyerFichiers(u: CloudUser): Promise<void> {
       try { fiche = deballer(await ouvrirFichier(k, id, s)).meta; break; } catch { /* autre clé */ }
     }
     if (!fiche) continue;
-    const sort = sortOrphelin(id, fiche, existants, Date.now());
+    const sort = sortOrphelin(id, fiche, existants, Date.now(), supprimesLe.get(fiche.cid));
     if (sort === 'effacer') { await be.deleteFile(id); continue; }
     if (sort !== 'rattacher') continue;
     const c = state.contracts.find((x) => x.id === fiche!.cid);

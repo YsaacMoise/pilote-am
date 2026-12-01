@@ -49,7 +49,7 @@ describe('T-155 : identifiants et fichiers orphelins', () => {
     expect([...d]).toEqual([37, 80, 68, 70]);
     expect(() => deballer(new Uint8Array([255, 255, 255, 255, 1]))).toThrow();
   });
-  it('fichier qu’aucun contrat ne cite : rattaché à son contrat ; effacé seulement si le contrat a disparu depuis 30 jours', () => {
+  it('fichier qu’aucun contrat ne cite : rattaché à son contrat ; effacé seulement 30 jours après la suppression du contrat', () => {
     const recent = nouvelId(now - 2 * 24 * 3600 * 1000, new Uint8Array(16));
     const vieux = nouvelId(now - AGE_CONTRAT_DISPARU_MS - 1, new Uint8Array(16));
     const fiche = { ...doc(recent), cid: 'c1' };
@@ -57,6 +57,9 @@ describe('T-155 : identifiants et fichiers orphelins', () => {
     expect(sortOrphelin(vieux, { ...fiche, id: vieux }, new Set(['c1']), now)).toBe('rattacher');
     expect(sortOrphelin(recent, fiche, new Set(['c2']), now)).toBe('garder');
     expect(sortOrphelin(vieux, { ...fiche, id: vieux }, new Set(['c2']), now)).toBe('effacer');
+    // L1 (second contrôle) : le délai part de la suppression du contrat, pas de l'ajout du fichier.
+    expect(sortOrphelin(vieux, { ...fiche, id: vieux }, new Set(['c2']), now, now - 24 * 3600 * 1000)).toBe('garder');
+    expect(sortOrphelin(recent, fiche, new Set(['c2']), now, now - AGE_CONTRAT_DISPARU_MS - 1)).toBe('effacer');
   });
   it('les documents de fin cochent leur case', () => {
     expect(caseDeFin('certificat')).toBe('certificat');
