@@ -365,8 +365,9 @@ export function Contrat({ id, section }: { id?: string; section?: 'planning' }) 
         {!isNew && <PartageCard cid={c.id} />}
 
         {/* T-154 : contrat archivé (délai de correction Pajemploi passé) : consultation seule. */}
-        {existing && estArchive(existing, today())
-          ? <Banner tone="info">Contrat archivé : consultation seule.</Banner>
+        {/* Une date de fin tapée par erreur se corrige ou se retire ci-dessus : le contrat n'est plus archivé, il s'enregistre. */}
+        {existing && estArchive(existing, today()) && estArchive(c, today())
+          ? <Banner tone="info">Contrat archivé : consultation seule. Seule la date de fin se corrige.</Banner>
           : <button class="btn btn-primary btn-block btn-lg" onClick={save}>{isNew ? (reprise ? 'Enregistrer et reprendre l’historique' : 'Enregistrer le contrat') : 'Enregistrer'}</button>}
         {!isNew && (
           <>

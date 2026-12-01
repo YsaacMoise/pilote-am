@@ -95,3 +95,17 @@ export function reporterFermeture(c: Fin, t: ISODate): ISODate | undefined {
   const f = fermetureEffective(c, t);
   return f ? addMonthsToDate(f, 1) : undefined;
 }
+
+/**
+ * Sort de chaque lien des parents à l'envoi (cloud.ts, pushShares). `vivant` : le lien reste en ligne ; tout lien en ligne
+ * qui n'est pas vivant est effacé, et un lien effacé ne se rouvre jamais (pierre tombale, règles Firestore). Le début du
+ * préavis garde donc le lien vivant (deuxième contrôle de la n° 98).
+ */
+export type SortLien = { vivant: boolean; preavis: boolean; fermer: boolean; coupeAilleurs: boolean };
+export function sortLien(c: Fin & Pick<Contract, 'partage'>, t: ISODate, coupes: Set<string>): SortLien | undefined {
+  const k = c.partage;
+  if (!k) return undefined;
+  if (coupes.has(k.id)) return { vivant: false, preavis: false, fermer: false, coupeAilleurs: true };
+  if (lienAFermer(c, t)) return { vivant: false, preavis: false, fermer: true, coupeAilleurs: false };
+  return { vivant: true, preavis: debutPreavis(c, t), fermer: false, coupeAilleurs: false };
+}

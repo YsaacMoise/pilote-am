@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Contract, Planning } from '../src/engine/model';
 import { makeCtx } from '../src/engine/payroll';
 import { buildSnapshot } from '../src/partage/snapshot';
-import { debutPreavis, docsEnRetard, estArchive, fermetureEffective, fermetureLien, fermetureProche, lienAFermer, limiteDenonciation, reporterFermeture } from '../src/engine/finContrat';
+import { debutPreavis, docsEnRetard, estArchive, fermetureEffective, fermetureLien, fermetureProche, lienAFermer, limiteDenonciation, reporterFermeture, sortLien } from '../src/engine/finContrat';
 
 function week(start: string, end: string): Planning {
   const p: Planning = {};
@@ -102,5 +102,26 @@ describe('T-154 : page des parents d’un contrat terminé', () => {
     const snap = buildSnapshot({ ctx: makeCtx(base, [], [], '2026-11-04'), journal: [], amName: 'Sonia', enfants: 0, now: 1 });
     expect(snap.fermeLe).toBeUndefined();
     expect(snap.mois.map((m) => m.month)).toEqual(['2026-10', '2026-11']);
+  });
+});
+
+describe('T-154 : sort du lien à l’envoi (deuxième contrôle de la n° 98)', () => {
+  const partage = { id: 'x', secret: 's', code: '1234', salt: 'y', createdAt: 0 };
+  const c = { ...base, end: '2026-06-30', declares: {}, partage };
+  it('le jour où le préavis commence, le lien reste vivant (un lien effacé ne se rouvre jamais)', () => {
+    const s = sortLien(c, '2026-12-01', new Set())!;
+    expect(s).toEqual({ vivant: true, preavis: true, fermer: false, coupeAilleurs: false });
+  });
+  it('vivant chaque jour du préavis, fermé seulement à sa fin', () => {
+    const p = { ...c, preavisLe: '2026-12-01' };
+    for (const d of ['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-07']) expect(sortLien(p, d, new Set())!.vivant).toBe(true);
+    expect(sortLien(p, '2026-12-08', new Set())).toEqual({ vivant: false, preavis: false, fermer: true, coupeAilleurs: false });
+  });
+  it('lien coupé sur un autre appareil : retiré, sans préavis', () => {
+    expect(sortLien(c, '2026-12-01', new Set(['x']))).toEqual({ vivant: false, preavis: false, fermer: false, coupeAilleurs: true });
+  });
+  it('contrat en cours : vivant, rien d’autre', () => {
+    expect(sortLien({ ...base, partage }, '2026-12-01', new Set())).toEqual({ vivant: true, preavis: false, fermer: false, coupeAilleurs: false });
+    expect(sortLien(base, '2026-12-01', new Set())).toBeUndefined();
   });
 });
