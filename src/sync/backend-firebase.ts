@@ -11,7 +11,7 @@ import {
   query, runTransaction, serverTimestamp, Timestamp, waitForPendingWrites, where, writeBatch, type DocumentData,
 } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { appCheckActif, firebaseConfig, RECAPTCHA_SITE_KEY, SEQUESTRE_PEM } from '../firebase-config';
+import { appCheckActif, ESSAI, firebaseConfig, RECAPTCHA_SITE_KEY, SEQUESTRE_PEM } from '../firebase-config';
 import { errCode, type Backend, type CloudUser, type SharedDoc } from './backend';
 import { docId, isSyncedStore, type RemoteDoc } from './plan';
 import { deviceId } from '../cloud-state';
@@ -93,7 +93,7 @@ function rejected(e: unknown, docs: Array<{ s: RemoteDoc['s']; k: string }>) {
 /** T-125 : fonctions serveur de la copie scellée (functions/sequestre.js, région europe-west9), chargées à la demande. */
 async function appel(nom: string): Promise<unknown> {
   // T-112 : la copie scellée (Cloud KMS) n'existe pas sur les émulateurs : réponse « indisponible », sans requête vers l'extérieur.
-  if (EMULATEURS) throw Object.assign(new Error('Copie scellée absente des émulateurs'), { code: 'functions/unavailable' });
+  if (EMULATEURS || ESSAI) throw Object.assign(new Error('Copie scellée absente des émulateurs et de l\'essai'), { code: 'functions/unavailable' });
   const { getFunctions, httpsCallable } = await import('firebase/functions');
   return (await httpsCallable(getFunctions(app, 'europe-west9'), nom)()).data;
 }

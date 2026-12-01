@@ -1,0 +1,80 @@
+# T-156 (01/12/2026) : publication de l'environnement d'essai test.arvela.fr, projet Firebase séparé « arvela-essai ».
+# Même code que arvela.fr, construit avec VITE_ENV=essai : autre projet, aucune mesure d'usage, copie scellée et App Check éteints.
+# Comptes fictifs seulement : aucune donnée réelle n'y passe. Les règles Firestore et Storage sont les mêmes qu'en réel.
+# Lancement à la main (onglet Actions) ou après chaque publication de main.
+name: Publier l'essai
+on:
+  workflow_dispatch:
+    inputs:
+      stockage:
+        description: "Publier aussi les règles Storage (oui une fois la zone de stockage créée)"
+        default: "oui"
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: publication-essai
+  cancel-in-progress: true
+jobs:
+  construction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # Contrôles : le site d'essai vise bien arvela-essai et ne contient ni la clé PostHog, ni le projet réel, ni la clé de la copie scellée.
+      - name: Construction d'essai
+        run: |
+          npm ci
+          npx tsc --noEmit -p .
+          npm test
+          VITE_ENV=essai npm run build
+          grep -rq "arvela-essai" dist/assets
+          ! grep -rq -e "phc_" -e "arvela-app.firebaseapp" -e "BEGIN PUBLIC KEY" dist/assets
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-essai
+          path: dist
+          retention-days: 3
+  publication:
+    needs: construction
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Même publication sans clé que arvela.fr : le compte github-publication a reçu sur arvela-essai les seuls rôles
+    # Firebase Hosting Admin, Firebase Rules Admin, Service Usage Consumer et API Keys Viewer.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      # Sans scripts d'installation, comme pour arvela.fr : rien de téléchargé ne tourne pendant que le laissez-passer Google est présent.
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site-essai
+          path: dist
+      # Le site d'hébergement par défaut du projet d'essai s'appelle « arvela-essai » ; pas de fonctions serveur en essai.
+      - name: Configuration Firebase d'essai
+        run: node -e "const c=require('./firebase.json'); c.hosting.site='arvela-essai'; delete c.functions; require('fs').writeFileSync('firebase.essai.json', JSON.stringify(c,null,2))"
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: projects/371665732009/locations/global/workloadIdentityPools/github/providers/pilote-am
+          service_account: github-publication@arvela-app.iam.gserviceaccount.com
+      - name: Publier test.arvela.fr et les règles Firestore
+        run: npx --no-install firebase deploy --config firebase.essai.json --only hosting,firestore:rules --project arvela-essai --non-interactive
+      - name: Publier les règles Storage
+        if: ${{ github.event_name == 'push' || inputs.stockage == 'oui' }}
+        run: npx --no-install firebase deploy --config firebase.essai.json --only storage --project arvela-essai --non-interactive

@@ -9,6 +9,16 @@ import { authAction } from './auth-action';
 import { MotDePasse } from './screens/MotDePasse';
 import { Parent } from './screens/Parent';
 import { applyTheme } from './theme';
+import { ESSAI } from './firebase-config';
+
+// T-156 : l'environnement d'essai se reconnaît au premier coup d'œil et n'est pas indexé.
+if (ESSAI) {
+  document.title = `ESSAI · ${document.title}`;
+  const m = document.createElement('meta');
+  m.name = 'robots';
+  m.content = 'noindex, nofollow';
+  document.head.appendChild(m);
+}
 
 applyTheme();
 

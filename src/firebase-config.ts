@@ -4,7 +4,23 @@
 // des données repose sur les règles de sécurité Firestore, pas sur cette clé.
 // Base Firestore : europe-west9 (Paris), mode production (tout est fermé par défaut).
 // Connexion activée : e-mail et mot de passe.
-export const firebaseConfig = {
+/**
+ * T-156 : environnement d'essai (test.arvela.fr, projet Firebase séparé « arvela-essai », créé le 01/12/2026).
+ * Construit avec VITE_ENV=essai : autre projet, aucune mesure d'usage, copie scellée et App Check éteints.
+ * Aucune donnée réelle n'y passe : comptes fictifs seulement.
+ */
+export const ESSAI = import.meta.env.VITE_ENV === 'essai';
+
+const CONFIG_ESSAI = {
+  apiKey: 'AIzaSyAy5KuFegxKMAXL6f9JtVQ0RoR-wus59Nk',
+  authDomain: 'arvela-essai.firebaseapp.com',
+  projectId: 'arvela-essai',
+  storageBucket: 'arvela-essai.firebasestorage.app',
+  messagingSenderId: '1027962620456',
+  appId: '1:1027962620456:web:200c74d39ebf5c2240c31d',
+} as const;
+
+const CONFIG_PROD = {
   apiKey: 'AIzaSyD9DxzHst1IlSyeat2GgIEe5PqsOqhgk6E',
   authDomain: 'arvela-app.firebaseapp.com',
   projectId: 'arvela-app',
@@ -13,6 +29,8 @@ export const firebaseConfig = {
   appId: '1:371665732009:web:a0d17e3375b65eb28fc4b8',
 } as const;
 
+export const firebaseConfig = ESSAI ? CONFIG_ESSAI : CONFIG_PROD;
+
 // Protection anti-robots (Firebase App Check, fournisseur reCAPTCHA Enterprise, créé le 03/11/2026).
 // Clé de site publique par conception : elle est envoyée au navigateur et limitée au domaine arvela.fr
 // dans la console Google Cloud. Clé à score, sans case à cocher : rien n'est visible pour l'utilisatrice.
@@ -20,7 +38,7 @@ export const RECAPTCHA_SITE_KEY = '6LdxAg8uAAAAAAahu93N7aNBjnG80EIM2QhxyJG-';
 
 /** App Check ne tourne que sur l'adresse réelle : la clé refuse les autres domaines (tests, aperçus). */
 export function appCheckActif(hostname: string): boolean {
-  return hostname === 'arvela.fr';
+  return !ESSAI && hostname === 'arvela.fr';
 }
 
 /**
@@ -28,7 +46,7 @@ export function appCheckActif(hostname: string): boolean {
  * au format PEM. Clé créée le 26/11/2026 (version 1, empreinte MD5 du fichier PEM 567b1a49…). Vide : copie scellée désactivée.
  * Une clé publique n'est pas un secret.
  */
-export const SEQUESTRE_PEM = [
+const PEM_PROD = [
   '-----BEGIN PUBLIC KEY-----',
   'MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAjxzfVpSmSdpjQpr0VV39',
   'pP1B9/Sr2Boax24NA/2gUMnO4iWNjdwqHlHxaOM/B+x9P95IH75jYO9qBdYjagho',
@@ -41,3 +59,6 @@ export const SEQUESTRE_PEM = [
   '6hUrNni0KWTRuMZcDsd6fXHTGqLcwpjM3039t44iGl4NAgMBAAE=',
   '-----END PUBLIC KEY-----',
 ].join('\n');
+
+/** Essai : pas de copie scellée (la clé Cloud KMS n'existe que dans le projet réel). */
+export const SEQUESTRE_PEM = ESSAI ? '' : PEM_PROD;

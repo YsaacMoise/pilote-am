@@ -14,6 +14,7 @@
 // PostHog sous-traitant sans réutilisation, jamais les visiteurs du site, le simulateur avant compte ni les parents.
 import { state, toast } from './store';
 import { isDemo } from './db';
+import { ESSAI } from './firebase-config';
 
 declare const __APP_VERSION__: string;
 
@@ -241,7 +242,7 @@ export function utilisatrice(): boolean {
 }
 
 export async function initAnalytics() {
-  if (ph || !import.meta.env.PROD || !mesureActive() || !utilisatrice()) return;
+  if (ph || !import.meta.env.PROD || ESSAI || !mesureActive() || !utilisatrice()) return;
   const host = location.hostname;
   if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost')) return;
   renouvelerIdentifiant();

@@ -8,6 +8,7 @@ import { today } from '../engine/dates';
 import { estArchive } from '../engine/finContrat';
 import { shareText } from '../share';
 import { shareUrl } from '../partage/crypto';
+import { ESSAI } from '../firebase-config';
 import { Banner, Sheet } from '../ui/kit';
 import { AideVideo } from '../ui/VideoGuide';
 import { Icon } from '../ui/icons';
@@ -24,7 +25,7 @@ export function PartageCard({ cid }: { cid: string }) {
   if (!c) return null;
   const k = c.partage;
   const connecte = !!cl.email && cl.status !== 'off' && cl.status !== 'choice';
-  const url = k ? shareUrl(k, location.origin.includes('localhost') || location.origin.includes('127.0.0.1') ? `${location.origin}${location.pathname.replace(/\/$/, '')}` : 'https://arvela.fr') : '';
+  const url = k ? shareUrl(k, ESSAI || location.origin.includes('localhost') || location.origin.includes('127.0.0.1') ? `${location.origin}${location.pathname.replace(/\/$/, '')}` : 'https://arvela.fr') : '';
 
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
