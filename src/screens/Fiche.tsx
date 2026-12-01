@@ -8,7 +8,8 @@ import { compteursCP } from '../engine/compteurs-cp';
 import { euros, hoursLabel } from '../engine/money';
 import { AM_ABS_LABEL, CHILD_ABS_LABEL, type Contract } from '../engine/model';
 import { de } from '../engine/texte';
-import { Banner, CHILD_COLORS, COLOR_NAMES, couleursPrises, DateInput, Gommette, ListLink, Sheet, TextInput, Topbar } from '../ui/kit';
+import { Banner, CHILD_COLORS, COLOR_NAMES, couleursPrises, DateInput, Gommette, ListLink, Sheet, Switch, TextInput, Topbar } from '../ui/kit';
+import { DOCS_FIN, docsEnRetard, estArchive, fermetureLien, limiteDenonciation, reporterFermeture, type DocFin } from '../engine/finContrat';
 import { Icon } from '../ui/icons';
 import { PartageCard } from './PartageCard';
 import { AmAbsenceSheet, DaySheet } from './Today';
@@ -114,10 +115,13 @@ export function FicheEnfant({ id }: { id: string }) {
           {avant && <ListLink href={`#/historique/${c.id}`} title="Bulletins d’avant Arvela" end={<span>Facultatif</span>} sub={`Avant le ${shortDate(c.trackedFrom)} · ${c.history.length} saisi${c.history.length > 1 ? 's' : ''}`} />}
           <ListLink title="Couleur" onClick={() => setCouleur(true)} end={<Gommette name={c.child} color={c.color} size="sm" />} />
         </div>
+        {c.end && <FinContrat c={c} />}
         <div class="fiche-actions">
-          <a class="btn btn-outline" href={`#/avenant/${c.id}/nouveau`}><span class="sr-only">Changer le contrat (</span>Avenant<span class="sr-only">)</span></a>
+          {!estArchive(c, t) && <a class="btn btn-outline" href={`#/avenant/${c.id}/nouveau`}><span class="sr-only">Changer le contrat (</span>Avenant<span class="sr-only">)</span></a>}
           <a class="btn btn-ghost" href={`#/fin/${c.id}`}>Fin du contrat</a>
         </div>
+        {/* T-154 : un frère ou une sœur arrive : l'assistant part avec l'employeur et son contact déjà choisis. */}
+        {c.family.trim() && <a class="btn btn-ghost btn-block" href={`#/contrat/nouveau/famille/${c.id}`}><Icon name="plus" />Nouveau contrat avec cette famille</a>}
         {(c.avenants?.length || c.end) && (
           <p class="hint fiche-notes">
             {c.avenants?.length ? `${c.avenants.length} avenant${c.avenants.length > 1 ? 's' : ''} déjà enregistré${c.avenants.length > 1 ? 's' : ''}` : ''}
@@ -128,6 +132,55 @@ export function FicheEnfant({ id }: { id: string }) {
       </main>
       {couleur && <CouleurSheet c={c} onClose={() => setCouleur(false)} />}
     </>
+  );
+}
+
+/**
+ * T-154 (décision du DG du 01/12/2026) : après la date de fin. Documents de fin à recevoir (CCN socle commun, art. 69),
+ * fermeture du lien des parents et son report, contrat archivé.
+ */
+function FinContrat({ c }: { c: Contract }) {
+  const t = today();
+  const archive = estArchive(c, t);
+  const retard = docsEnRetard(c, t);
+  const ferme = fermetureLien(c);
+  const noter = async (k: DocFin, d: string | undefined) => {
+    const docs = { ...(c.docsFin ?? {}) };
+    if (d) docs[k] = d; else delete docs[k];
+    await putContract({ ...c, docsFin: docs });
+  };
+  return (
+    <section class="card stack-sm" aria-labelledby="fin-t">
+      <h2 id="fin-t">Fin du contrat</h2>
+      {archive && <Banner tone="info">Contrat archivé : consultation seule.</Banner>}
+      {retard.length > 0 && (
+        <Banner tone="warn">Pas encore reçu : {retard.map((k) => DOCS_FIN.find((d) => d.k === k)!.dans).join(', ')}. Ton employeur doit te les remettre à la fin du contrat (convention, article 69).</Banner>
+      )}
+      <p class="hint">Documents reçus</p>
+      {DOCS_FIN.map((d) => {
+        const le = c.docsFin?.[d.k];
+        return (
+          <>
+            <Switch label={d.l} checked={!!le} onChange={(v) => void noter(d.k, v ? t : undefined)}
+              hint={le ? (d.k === 'solde' ? `Signé le ${shortDate(le)} : contestable jusqu’au ${shortDate(limiteDenonciation(le))}` : `Noté le ${shortDate(le)}`) : undefined} />
+            {d.k === 'solde' && le && (
+              <DateInput label="Date de signature" value={le} max={t} onChange={(v) => { if (v) void noter('solde', v); }} />
+            )}
+          </>
+        );
+      })}
+      {c.partage && ferme && c.end! < t && !archive && (
+        <>
+          <p>Lien des parents ouvert jusqu’au {shortDate(ferme)}.</p>
+          <button class="btn btn-outline btn-block" type="button" onClick={async () => {
+            const n = reporterFermeture(c);
+            if (!n) return;
+            await putContract({ ...c, lienJusqua: n });
+            toast(`Lien ouvert jusqu’au ${shortDate(n)}`, undefined, 'ok');
+          }}>Garder le lien un mois de plus</button>
+        </>
+      )}
+    </section>
   );
 }
 

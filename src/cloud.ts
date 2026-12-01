@@ -8,6 +8,8 @@ import { PASSWORD_RULE, passwordChecks } from './password';
 import { acceptationConditions } from './legal';
 import { autoCopy, ctxFor, load, logErreur, logUsage, putContract, saveSettings, state, subscribe, toast } from './store';
 import { buildSnapshot } from './partage/snapshot';
+import { estArchive } from './engine/finContrat';
+import { today } from './engine/dates';
 import { newShare, open as openShare, seal } from './partage/crypto';
 import { clesLocales, cloudInfo, deviceId, garderCleLocale, oublierClesLocales, LS, lsGet, lsSet, messageRefus, setCloud, type EtatChiffrement } from './cloud-state';
 import { creerCleAcces, ouvrirAvecCleAcces, paquetsDe, PREFIXE as PAQUET, type Paquet } from './sync/cleacces';
@@ -839,6 +841,15 @@ async function pushShares() {
   for (const c of state.contracts) {
     const k = c.partage;
     if (!k) continue;
+    // T-154 : contrat terminé, 2 mois après la déclaration de son dernier mois (ou après un report) : le lien se ferme seul.
+    if (estArchive(c, today())) {
+      await saveSettings({ liensCoupes: [...(state.settings.liensCoupes ?? []).filter((x) => x !== k.id), k.id].slice(-50) });
+      const { partage: _, ...rest } = c;
+      await putContract(rest);
+      sentShares.delete(k.id);
+      deleteLater(k.id);
+      continue;
+    }
     if (coupes.has(k.id)) {
       // Lien coupé ailleurs, revenu avec un contrat envoyé par un autre appareil : on le retire.
       const { partage: _, ...rest } = c;

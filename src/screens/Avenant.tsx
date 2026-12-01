@@ -2,6 +2,7 @@
 // cochées seulement (salaire, planning avec semaines sans accueil, frais ; date de fin d'un CDD).
 import { NON_GERE_47_51, semaines4751 } from '../engine/nonGeres';
 import { useState } from 'preact/hooks';
+import { estArchive } from '../engine/finContrat';
 import { logErreur, logUsage, putContract, state, toast, uid, useStore } from '../store';
 import { firstDay, monthLabel, monthOf, shortDate, today, JOUR_NOMS, type Month } from '../engine/dates';
 import { daysPerWeek, joursMensualises, mensuelMinutes, salaireMensualise, termsAt, weeklyMinutes } from '../engine/payroll';
@@ -241,7 +242,7 @@ export function Avenant({ cid, aid }: { cid: string; aid?: string }) {
         </section>
 
         {errors.length > 0 && <Banner tone="warn"><strong>À corriger avant d’enregistrer</strong><ul>{errors.map((e) => <li>{e}</li>)}</ul></Banner>}
-        <button class="btn btn-primary btn-block btn-lg" onClick={save}>Enregistrer l’avenant</button>
+        {estArchive(c, today()) ? <Banner tone="info">Contrat archivé : consultation seule.</Banner> : <button class="btn btn-primary btn-block btn-lg" onClick={save}>Enregistrer l’avenant</button>}
         <button class="btn btn-ghost btn-block" onClick={() => { setErrors([]); setEtape(1); }}><Icon name="left" />Date et parties</button>
       </main>
     </>

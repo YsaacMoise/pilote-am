@@ -7,6 +7,7 @@ import { changementsDepuisDeclaration, texteChangement } from '../declares';
 import { dayInfo, inContract, type Ctx } from '../engine/payroll';
 import { computeMonth, declarationLines, entretienDeclare, moisADeclarer, reductionVersee, repasDeclare, totalAVerser } from '../engine/month';
 import { baremesAttendus } from '../engine/rates';
+import { fermetureLien } from '../engine/finContrat';
 import { CHILD_ABS_LABEL, type Journal, type Plage, type Presence } from '../engine/model';
 import { detailReveilOublie, estNoteSante, reveilOublie } from '../engine/carnet';
 
@@ -69,8 +70,10 @@ export interface ParentSnapshot {
   /** Du plus récent au plus ancien, aujourd'hui en premier */
   jours: JourParent[];
   carnet: EntreeCarnet[];
-  /** Mois précédent puis mois en cours, s'ils sont suivis par l'app */
+  /** Mois précédent puis mois en cours, s'ils sont suivis par l'app (T-154 : contrat terminé, les deux derniers du contrat) */
   mois: MoisParent[];
+  /** T-154 : contrat terminé, date de fermeture de la page (engine/finContrat.ts) */
+  fermeLe?: ISODate;
 }
 
 function motifAm(type: string, am: string): string {
@@ -144,7 +147,9 @@ export function buildSnapshot(o: { ctx: Ctx; journal: Journal[]; amName: string;
     .filter((j) => j.cid === c.id && j.date >= from && j.date <= t && !('sante' in j) && (!!c.accordSante || !estNoteSante(j)))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
     .map((j) => ({ date: j.date, time: j.time, kind: j.kind, detail: reveilOublie(j, t) ? detailReveilOublie(j.time) : j.detail }));
-  const cur = monthOf(t);
+  // T-154 : contrat terminé, les parents gardent ses deux derniers mois (le dernier se déclare après la fin).
+  const cur = monthOf(c.end && c.end < t ? c.end : t);
   const mois = [addMonths(cur, -1), cur].map((m) => moisParent(ctx, m, o.enfants)).filter((x): x is MoisParent => !!x);
-  return { v: SNAPSHOT_VERSION, child: c.child, color: c.color, am, maj: o.now, today: t, jours, carnet, mois };
+  const fermeLe = fermetureLien(c);
+  return { v: SNAPSHOT_VERSION, child: c.child, color: c.color, am, maj: o.now, today: t, jours, carnet, mois, ...(fermeLe ? { fermeLe } : {}) };
 }
