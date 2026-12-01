@@ -203,6 +203,7 @@ a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1p
   font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0;
 }
 label.btn:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+label.btn:has(input[type=file]:focus) { outline: 3px solid var(--ink); outline-offset: 2px; } /* T-155 : un champ fichier caché ne reçoit pas toujours :focus-visible */
 html, body { overflow-x: hidden; }
 .muted { color: var(--ink-2); }
 .small { font-size: 15px; }
@@ -791,6 +792,13 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .pe-plus { width: 56px; height: 56px; border-radius: 50%; border: 1.5px dashed var(--primary); display: grid; place-items: center; color: var(--primary); }
 .pe-brouillons:empty { display: none; }
 .pe-brouillons { margin-top: 8px; }
+/* T-155 : coffre de documents de la fiche. */
+.docs-liste { list-style: none; margin: 0; padding: 0; }
+.docs-ligne { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
+.docs-ligne:first-child { border-top: 0; }
+.docs-ouvrir { flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: start; background: none; border: 0; padding: 8px 0; cursor: pointer; }
+.docs-type { font-weight: 600; }
+.docs-image { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
 /* T-154 : ce qui reste à faire après une fin de contrat, puis les contrats terminés, repliés. */
 .plus-avis { display: block; margin-top: 8px; text-decoration: none; color: inherit; }
 .plus-termines { margin-top: 12px; }

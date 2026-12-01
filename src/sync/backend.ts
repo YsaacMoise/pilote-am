@@ -71,6 +71,14 @@ export interface Backend {
   listShares(): Promise<string[]>;
   /** Lien parent : coupe le lien (le document disparaît) */
   deleteShare(id: string): Promise<void>;
+  /** T-155 : coffre de documents. Écrit un fichier déjà chiffré (users/{uid}/documents/{id}). Il faut du réseau. */
+  putFile(id: string, data: Uint8Array<ArrayBuffer>): Promise<void>;
+  /** T-155 : relit un fichier chiffré ; null s'il n'existe pas. Il faut du réseau. */
+  getFile(id: string): Promise<Uint8Array<ArrayBuffer> | null>;
+  /** T-155 : efface un fichier (sans erreur s'il n'existe plus) */
+  deleteFile(id: string): Promise<void>;
+  /** T-155 : identifiants des fichiers du compte en ligne */
+  listFiles(): Promise<string[]>;
   /** Lien parent, côté parents (sans compte) : suit le document en direct ; null s'il n'existe pas ou plus */
   watchShare(id: string, cb: (d: SharedDoc | null) => void, onError: (e: unknown) => void): () => void;
 }

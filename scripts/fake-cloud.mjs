@@ -14,6 +14,7 @@ const data = new Map(); // uid -> Map(docId -> doc)
 const verifies = new Map(); // code du lien de confirmation -> email
 const shares = new Map(); // id du lien parent -> { owner, v, iv, salt, t }
 const resets = new Map(); // code du lien -> email (comme le lien d'un e-mail de réinitialisation)
+const fichiers = new Map(); // T-155 : `${uid}/${id}` -> texte base64 du fichier chiffré
 let clock = Date.now();
 
 function send(res, code, body) {
@@ -76,27 +77,43 @@ createServer(async (req, res) => {
       const u = users.get(body.email);
       if (!u || u.password !== body.password) return send(res, 400, { code: 'auth/invalid-credential' });
       data.delete(u.uid);
-      for (const [id, sh] of shares) if (sh.owner === u.uid) shares.delete(id);
+      // Comme la vraie suppression : les liens deviennent des pierres tombales, les fichiers disparaissent.
+      for (const [id, sh] of shares) if (sh.owner === u.uid) shares.set(id, { owner: u.uid, revoque: true, t: ++clock });
+      for (const k of [...fichiers.keys()]) if (k.startsWith(`${u.uid}/`)) fichiers.delete(k);
       users.delete(body.email);
       return send(res, 200, {});
     }
     // Lien parent : lisible par qui a l'identifiant, écrit et effacé par le seul compte qui l'a créé
     case '/share': {
       const sh = shares.get(url.searchParams.get('id'));
-      return send(res, 200, { doc: sh ? { v: sh.v, iv: sh.iv, salt: sh.salt, t: sh.t } : null });
+      return send(res, 200, { doc: sh && !sh.revoque ? { v: sh.v, iv: sh.iv, salt: sh.salt, t: sh.t } : null });
     }
-    case '/share-list': return send(res, 200, { ids: [...shares].filter(([, sh]) => sh.owner === url.searchParams.get('owner')).map(([id]) => id) });
+    case '/share-list': return send(res, 200, { ids: [...shares].filter(([, sh]) => sh.owner === url.searchParams.get('owner') && !sh.revoque).map(([id]) => id) });
     case '/share-put': {
       const prev = shares.get(body.id);
-      if (prev && prev.owner !== body.owner) return send(res, 403, { code: 'permission-denied' });
+      // Comme les règles Firestore : un lien coupé (pierre tombale) ne se rouvre jamais (remarque M2 du contrôle de la n° 98).
+      if (prev && (prev.owner !== body.owner || prev.revoque)) return send(res, 403, { code: 'permission-denied' });
       shares.set(body.id, { owner: body.owner, v: body.v, iv: body.iv, salt: body.salt, t: ++clock });
       return send(res, 200, {});
     }
     case '/share-delete': {
       const prev = shares.get(body.id);
       if (prev && prev.owner !== body.owner) return send(res, 403, { code: 'permission-denied' });
-      shares.delete(body.id);
+      if (prev) shares.set(body.id, { owner: body.owner, revoque: true, t: ++clock });
       return send(res, 200, {});
+    }
+    // T-155 : coffre de documents (fichiers déjà chiffrés par l'app), comme storage.rules : 10 Mo en clair au plus.
+    case '/file-put': {
+      if (!/^[0-9a-z]{6,10}-[0-9a-z]{16}$/.test(body.id ?? '')) return send(res, 403, { code: 'storage/unauthorized' });
+      if (Buffer.from(body.data ?? '', 'base64').length > 10 * 1024 * 1024 + 4100 + 29) return send(res, 403, { code: 'storage/unauthorized' });
+      fichiers.set(`${body.uid}/${body.id}`, body.data);
+      return send(res, 200, {});
+    }
+    case '/file-get': return send(res, 200, { data: fichiers.get(`${url.searchParams.get('uid')}/${url.searchParams.get('id')}`) ?? null });
+    case '/file-delete': { fichiers.delete(`${body.uid}/${body.id}`); return send(res, 200, {}); }
+    case '/file-list': {
+      const p = `${url.searchParams.get('uid')}/`;
+      return send(res, 200, { ids: [...fichiers.keys()].filter((k) => k.startsWith(p)).map((k) => k.slice(p.length)) });
     }
     case '/write': {
       const m = data.get(body.uid) ?? new Map();
@@ -164,6 +181,7 @@ createServer(async (req, res) => {
       users.clear();
       data.clear();
       shares.clear();
+      fichiers.clear();
       return send(res, 200, {});
     }
     case '/stats': {

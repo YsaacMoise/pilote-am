@@ -14,7 +14,8 @@ import { newShare, open as openShare, seal } from './partage/crypto';
 import { clesLocales, cloudInfo, deviceId, garderCleLocale, oublierClesLocales, LS, lsGet, lsSet, messageRefus, setCloud, type EtatChiffrement } from './cloud-state';
 import { creerCleAcces, ouvrirAvecCleAcces, paquetsDe, PREFIXE as PAQUET, type Paquet } from './sync/cleacces';
 import { lireOuverture, sceller, SEQUESTRE, type Sequestre } from './sync/sequestre';
-import { aChiffrer, chiffrer, CHIFFRES, cleDuBloc, separer, codeDeSecours, COFFRE, dechiffrer, estScelle, lireCode, nouveauSecret, ouvrirCle, type Cle } from './sync/coffre';
+import { aChiffrer, chiffrer, CHIFFRES, cleDuBloc, separer, codeDeSecours, COFFRE, dechiffrer, estScelle, lireCode, nouveauSecret, ouvrirCle, ouvrirFichier, scellerFichier, type Cle } from './sync/coffre';
+import { AGE_ORPHELIN_MS, caseDeFin, deballer, emballer, nouvelId, sortOrphelin, type DocContrat, type TypeDocument } from './engine/documents';
 import { errCode, type Backend, type CloudUser } from './sync/backend';
 import { applyRemote, docId, forRemote, needsChoice, nextSince, planMerge, RESUME_MARGIN_MS, stable, type LocalRecord, type MergeMode, type RemoteDoc } from './sync/plan';
 
@@ -696,10 +697,14 @@ function attach(u: CloudUser): Promise<void> {
   })().catch((e) => console.warn(e));
   const since = Math.max(0, Number(lsGet(LS.since) ?? 0) - RESUME_MARGIN_MS);
   let chain = Promise.resolve();
+  // T-155 : le nettoyage des fichiers attend que ce téléphone ait reçu l'état du serveur (contrats à jour).
+  let serveurRecu: () => void = () => {};
+  const aJour = new Promise<void>((ok) => { serveurRecu = ok; });
   unlisten = be!.listen(u.uid, since, (docs, meta) => {
     fromCache = meta.fromCache;
     if (meta.maxT > Number(lsGet(LS.since) ?? 0)) lsSet(LS.since, String(meta.maxT));
     chain = chain.then(() => receive(docs)).catch((e) => console.warn(e));
+    if (!meta.fromCache) void chain.then(() => serveurRecu());
     refreshStatus();
   }, (e) => {
     setCloud({ status: 'error', error: messageFor(errCode(e)) });
@@ -713,6 +718,7 @@ function attach(u: CloudUser): Promise<void> {
     await poserRepere();
     await etablirCoffre(u);
     if (cle) { if (await ouvrirLocal()) await load(); renvoyerAttente(); await scellerSiBesoin(u); }
+    void aJour.then(() => nettoyerFichiers(u)).catch((e) => console.warn(e));
     // Demande d'ouverture en cours, montrée sur tous les téléphones du compte, avec « Annuler » (relecture T-125, M1).
     // L'adresse du compte est aussi notée là par le serveur, avant toute demande (relecture T-125, R1).
     if (await be?.sequestreClePublique().catch(() => null)) void etatOuverture();
@@ -1063,9 +1069,111 @@ export async function deleteAccount(password: string) {
   db.outboxClear();
   // Les liens parents sont effacés en ligne avec le compte : ils ne doivent pas revenir avec un prochain compte.
   for (const c of state.contracts) if (c.partage) { const { partage: _, ...rest } = c; await putContract(rest); }
+  // T-155 : les fichiers du coffre sont effacés avec le compte : les contrats de ce téléphone ne les citent plus.
+  for (const c of state.contracts) if (c.documents || c.documentsSupprimes) { const { documents: _d, documentsSupprimes: _s, ...rest } = c; await putContract(rest); }
   db.outboxClear();
   setCloud({ refus: undefined });
   protegees.clear();
   suppression = false;
   logUsage('compte_supprime');
+}
+
+// ---------- T-155 : coffre de documents du contrat (décision du DG du 01/12/2026) ----------
+// Le fichier est chiffré sur ce téléphone avec la clé du coffre (sync/coffre.ts) puis envoyé : en ligne, rien de lisible.
+// Avec le contrat, seulement le type, la date, la taille et l'empreinte de la clé (engine/documents.ts).
+
+export type RaisonDocument = 'compte' | 'cle' | 'reseau' | 'absent' | 'illisible';
+export class DocumentRefuse extends Error {
+  constructor(public raison: RaisonDocument) { super(raison); }
+}
+
+export async function ajouterDocument(cid: string, type: TypeDocument, f: { mime: DocContrat['mime']; data: Uint8Array<ArrayBuffer> }): Promise<void> {
+  if (!attached || !be) throw new DocumentRefuse('compte');
+  if (!cle) throw new DocumentRefuse('cle');
+  const k = cle;
+  const id = nouvelId(Date.now(), crypto.getRandomValues(new Uint8Array(16)));
+  const t = today();
+  const d: DocContrat = { id, type, ajoutLe: t, mime: f.mime, taille: f.data.length, k: k.id };
+  // Le fichier porte sa fiche (contrat, type, date), chiffrée avec lui : il se rattache seul si un autre téléphone a
+  // enregistré le contrat sans lui (contrôle de la n° 99, R3).
+  const scelle = await scellerFichier(k, id, emballer({ ...d, cid }, f.data));
+  try { await be.putFile(id, scelle); } catch (e) { console.warn(e); throw new DocumentRefuse('reseau'); }
+  const c = state.contracts.find((x) => x.id === cid);
+  if (!c) { await be.deleteFile(id).catch(() => undefined); return; }
+  // Un document de fin entré au coffre coche sa case (T-154), sans changer une date déjà notée.
+  const fin = caseDeFin(type);
+  const docsFin = fin && !c.docsFin?.[fin] ? { ...(c.docsFin ?? {}), [fin]: t } : c.docsFin;
+  await putContract({ ...c, documents: [...(c.documents ?? []), d], ...(docsFin ? { docsFin } : {}) });
+}
+
+export async function lireDocument(d: DocContrat): Promise<Blob> {
+  if (!attached || !be) throw new DocumentRefuse('compte');
+  const k = cles.find((x) => x.id === d.k) ?? (cle?.id === d.k ? cle : undefined);
+  if (!k) throw new DocumentRefuse('cle');
+  let s: Uint8Array<ArrayBuffer> | null;
+  try { s = await be.getFile(d.id); } catch (e) { console.warn(e); throw new DocumentRefuse('reseau'); }
+  if (!s) throw new DocumentRefuse('absent');
+  let data: Uint8Array<ArrayBuffer>;
+  try {
+    data = deballer(await ouvrirFichier(k, d.id, s)).data;
+  } catch {
+    throw new DocumentRefuse('illisible');
+  }
+  return new Blob([data], { type: d.mime });
+}
+
+/** Retire le document du contrat ; le fichier en ligne est effacé tout de suite, ou au prochain nettoyage (hors ligne). */
+export async function supprimerDocument(cid: string, id: string): Promise<void> {
+  const c = state.contracts.find((x) => x.id === cid);
+  if (!c) return;
+  // Gardé dans `documentsSupprimes` : un fichier pas encore effacé en ligne (hors ligne) ne revient pas au nettoyage.
+  await putContract({ ...c, documents: (c.documents ?? []).filter((d) => d.id !== id), documentsSupprimes: [...(c.documentsSupprimes ?? []).filter((x) => x !== id), id].slice(-200) });
+  if (attached && be) await be.deleteFile(id).catch((e) => console.warn(e));
+}
+
+/**
+ * Fichiers qu'aucun contrat ne cite (une fois par jour au plus). Rien n'est effacé sur la seule absence d'un document dans
+ * un contrat (contrôle de la n° 99, R3 : un autre téléphone a pu enregistrer le contrat sans lui) : chaque fichier est
+ * ouvert, et sa fiche chiffrée décide (engine/documents.ts, sortOrphelin) : il revient dans son contrat ; il est effacé s'il a
+ * été supprimé exprès, ou si son contrat n'existe plus depuis 30 jours ; sinon, il reste. Sans la clé, rien n'est touché.
+ * Les contrats sont relus sur le serveur ; au moindre contrat illisible, rien n'est fait.
+ */
+async function nettoyerFichiers(u: CloudUser): Promise<void> {
+  if (!attached || !be || !navigator.onLine) return;
+  const avant = Number(lsGet(LS.nettoyageFichiers) ?? 0);
+  if (Date.now() - avant < AGE_ORPHELIN_MS) return;
+  const enLigne = await be.listFiles();
+  if (!enLigne.length) { lsSet(LS.nettoyageFichiers, String(Date.now())); return; }
+  const docs = await be.fetchAll(u.uid);
+  const serveur: Array<{ id?: string; documents?: DocContrat[]; documentsSupprimes?: string[] }> = [];
+  // Contrats supprimés : leur marque en ligne garde l'heure de la suppression (le délai de 30 jours part de là).
+  const supprimesLe = new Map<string, number>();
+  for (const d of docs) if (d.s === 'contracts' && !d.v) supprimesLe.set(d.k, d.t);
+  for (const d of docs) {
+    if (d.s !== 'contracts' || !d.v) continue;
+    try { serveur.push(JSON.parse(d.v) as { id?: string; documents?: DocContrat[]; documentsSupprimes?: string[] }); } catch { return; }
+  }
+  const contrats = [...state.contracts, ...serveur];
+  const cites = new Set(contrats.flatMap((c) => (c.documents ?? []).map((d) => d.id)));
+  const supprimes = new Set(contrats.flatMap((c) => c.documentsSupprimes ?? []));
+  const existants = new Set(contrats.map((c) => c.id).filter((x): x is string => !!x));
+  for (const id of enLigne) {
+    if (cites.has(id)) continue;
+    if (supprimes.has(id)) { await be.deleteFile(id); continue; }
+    const s = await be.getFile(id);
+    if (!s) continue;
+    let fiche: (DocContrat & { cid: string }) | null = null;
+    for (const k of cles) {
+      try { fiche = deballer(await ouvrirFichier(k, id, s)).meta; break; } catch { /* autre clé */ }
+    }
+    if (!fiche) continue;
+    const sort = sortOrphelin(id, fiche, existants, Date.now(), supprimesLe.get(fiche.cid));
+    if (sort === 'effacer') { await be.deleteFile(id); continue; }
+    if (sort !== 'rattacher') continue;
+    const c = state.contracts.find((x) => x.id === fiche!.cid);
+    if (!c || (c.documents ?? []).some((d) => d.id === id)) continue;
+    const { cid: _, ...d } = fiche;
+    await putContract({ ...c, documents: [...(c.documents ?? []), { ...d, id }] });
+  }
+  lsSet(LS.nettoyageFichiers, String(Date.now()));
 }

@@ -44,6 +44,21 @@ if (EMULATEURS) connectAuthEmulator(auth, EMU_AUTH!, { disableWarnings: true });
 // Page des parents : rien n'est gardé sur leur appareil (cache en mémoire seulement).
 const pageParents = typeof location !== 'undefined' && location.hash.startsWith('#/p/');
 const fs = initializeFirestore(app, { localCache: pageParents ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+// T-155 : coffre de documents. Le module de stockage n'est chargé qu'au premier fichier (paquet de démarrage inchangé).
+// Les fichiers sont déjà chiffrés sur le téléphone (sync/coffre.ts) : en ligne, rien de lisible. Pas d'émulateur de stockage
+// pour le robot : les constructions d'essai sur émulateurs refusent les fichiers (le faux service les gère, lui).
+async function stockage() {
+  if (EMULATEURS) throw Object.assign(new Error('Pas de stockage sur les émulateurs'), { code: 'unavailable' });
+  const m = await import('firebase/storage');
+  return { m, st: m.getStorage(app) };
+}
+async function refFichier(id: string) {
+  const u = auth.currentUser;
+  if (!u) throw Object.assign(new Error('Pas de compte connecté'), { code: 'auth/no-current-user' });
+  const { m, st } = await stockage();
+  return { m, r: m.ref(st, `users/${u.uid}/documents/${id}`) };
+}
 if (EMULATEURS) {
   const [hote, port] = EMU_FIRESTORE!.split(':');
   connectFirestoreEmulator(fs, hote, Number(port));
@@ -137,6 +152,12 @@ export const backend: Backend = {
     const liens = await getDocsFromServer(query(collection(fs, 'partages'), where('owner', '==', u.uid)));
     // Pierres tombales plutôt qu'effacement : l'identifiant reste pris, personne ne peut recréer le lien.
     for (const d of liens.docs) if (d.data().revoque !== true) await setDoc(d.ref, { owner: u.uid, revoque: true, t: serverTimestamp() });
+    // T-155 : fichiers du coffre de documents.
+    if (!EMULATEURS) {
+      const { m, st } = await stockage();
+      const tout = await m.listAll(m.ref(st, `users/${u.uid}/documents`));
+      for (const r of tout.items) await m.deleteObject(r);
+    }
     const snap = await getDocsFromServer(col(u.uid));
     for (let i = 0; i < snap.docs.length; i += BATCH) {
       const b = writeBatch(fs);
@@ -277,6 +298,33 @@ export const backend: Backend = {
     const u = auth.currentUser;
     if (!u) throw Object.assign(new Error('Pas de compte connecté'), { code: 'auth/no-current-user' });
     await setDoc(doc(fs, 'partages', id), { owner: u.uid, revoque: true, t: serverTimestamp() });
+  },
+  async putFile(id, data) {
+    const { m, r } = await refFichier(id);
+    await m.uploadBytes(r, data, { contentType: 'application/octet-stream' });
+  },
+  async getFile(id) {
+    const { m, r } = await refFichier(id);
+    try {
+      return new Uint8Array(await m.getBytes(r));
+    } catch (e) {
+      if (errCode(e) === 'storage/object-not-found') return null;
+      throw e;
+    }
+  },
+  async deleteFile(id) {
+    const { m, r } = await refFichier(id);
+    try {
+      await m.deleteObject(r);
+    } catch (e) {
+      if (errCode(e) !== 'storage/object-not-found') throw e;
+    }
+  },
+  async listFiles() {
+    const u = auth.currentUser;
+    if (!u) return [];
+    const { m, st } = await stockage();
+    return (await m.listAll(m.ref(st, `users/${u.uid}/documents`))).items.map((r) => r.name);
   },
   watchShare(id, cb, onError) {
     return onSnapshot(doc(fs, 'partages', id), (snap) => {

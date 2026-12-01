@@ -9,6 +9,7 @@ import { euros, hoursLabel } from '../engine/money';
 import { AM_ABS_LABEL, CHILD_ABS_LABEL, type Contract } from '../engine/model';
 import { de } from '../engine/texte';
 import { Banner, CHILD_COLORS, COLOR_NAMES, couleursPrises, DateInput, Gommette, ListLink, Sheet, Switch, TextInput, Topbar } from '../ui/kit';
+import { DocumentsCard } from './DocumentsCard';
 import { DOCS_FIN, docsEnRetard, estArchive, fermetureEffective, limiteDenonciation, reporterFermeture, type DocFin } from '../engine/finContrat';
 import { Icon } from '../ui/icons';
 import { PartageCard } from './PartageCard';
@@ -116,6 +117,7 @@ export function FicheEnfant({ id }: { id: string }) {
           {avant && <ListLink href={`#/historique/${c.id}`} title="Bulletins d’avant Arvela" end={<span>Facultatif</span>} sub={`Avant le ${shortDate(c.trackedFrom)} · ${c.history.length} saisi${c.history.length > 1 ? 's' : ''}`} />}
           <ListLink title="Couleur" onClick={() => setCouleur(true)} end={<Gommette name={c.child} color={c.color} size="sm" />} />
         </div>
+        <DocumentsCard cid={c.id} />
         {c.end && <FinContrat c={c} />}
         <div class="fiche-actions">
           {!estArchive(c, t) && <a class="btn btn-outline" href={`#/avenant/${c.id}/nouveau`}><span class="sr-only">Changer le contrat (</span>Avenant<span class="sr-only">)</span></a>}
@@ -163,7 +165,7 @@ function FinContrat({ c }: { c: Contract }) {
         return (
           <>
             <Switch label={d.l} checked={!!le} onChange={(v) => void noter(d.k, v ? t : undefined)}
-              hint={le ? (d.k === 'solde' ? `Signé le ${shortDate(le)} : contestable jusqu’au ${shortDate(limiteDenonciation(le))}` : `Noté le ${shortDate(le)}`) : undefined} />
+              hint={le ? (d.k === 'solde' ? `Signé le ${shortDate(le)} : contestable jusqu’au ${shortDate(limiteDenonciation(le))}` : `Noté le ${shortDate(le)}`) + (c.documents?.some((x) => x.type === d.k) ? ' · au coffre' : '') : undefined} />
             {d.k === 'solde' && le && (
               <DateInput label="Date de signature" value={le} max={t} onChange={(v) => { if (v) void noter('solde', v); }} />
             )}
