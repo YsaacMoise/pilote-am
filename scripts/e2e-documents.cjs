@@ -87,6 +87,16 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
   await p.getByText('Contrat signé gardé').waitFor({ timeout: 15000 });
   const c1b = await contratQuand(uid, (c) => c.documents?.length === 2);
   assert(c1b.documents.find((d) => d.type === 'contrat')?.mime === 'image/jpeg', 'photo redessinée en JPEG avant le chiffrement');
+
+  console.log('\n== T-157 : un bulletin de salaire, rangé par mois et par catégorie ==');
+  await p.getByLabel('Type de document').selectOption('bulletin');
+  await p.getByLabel('Mois payé').fill('2026-10');
+  await p.locator('input[type=file]').setInputFiles({ name: 'bulletin.pdf', mimeType: 'application/pdf', buffer: Buffer.from(PDF) });
+  await p.getByText('Bulletin de salaire octobre 2026 gardé').waitFor({ timeout: 15000 });
+  const c1m = await contratQuand(uid, (c) => c.documents?.length === 3);
+  assert(c1m.documents.find((d) => d.type === 'bulletin')?.mois === '2026-10', 'bulletin : le mois payé est gardé avec le contrat');
+  const cats = await p.locator('.docs-cat').allTextContents();
+  assert(JSON.stringify(cats) === JSON.stringify(['Contrat', 'Paie', 'Fin de contrat']), `catégories dans l’ordre (${cats.join(', ')})`);
   await p.screenshot({ path: path.join(out, 'fiche-documents.png'), fullPage: true });
 
   console.log('\n== Le document se rouvre ==');
@@ -103,9 +113,17 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
   console.log('\n== Suppression ==');
   await p.getByRole('button', { name: /^Supprimer : certificat de travail/ }).click();
   await p.getByRole('button', { name: 'Supprimer', exact: true }).click();
-  await attendreQue(async () => (await get(`/file-list?uid=${uid}`)).ids.length === 1, 10000, 'fichier effacé en ligne');
-  const c1c = await contratQuand(uid, (c) => c.documents?.length === 1);
-  assert(c1c.documents.length === 1 && c1c.documents[0].type === 'contrat', 'document retiré du contrat, fichier effacé en ligne');
+  await attendreQue(async () => (await get(`/file-list?uid=${uid}`)).ids.length === 2, 10000, 'fichier effacé en ligne');
+  const c1c = await contratQuand(uid, (c) => c.documents?.length === 2);
+  assert(c1c.documents.length === 2 && !c1c.documents.some((d) => d.type === 'certificat'), 'document retiré du contrat, fichier effacé en ligne');
+
+  console.log('\n== T-157 : « Mes documents » réunit les documents ==');
+  await p.goto(base + '#/plus');
+  await p.getByRole('link', { name: /Mes documents/ }).click();
+  await p.getByRole('heading', { name: 'Lou' }).waitFor();
+  const cats2 = await p.locator('.docs-cat').allTextContents();
+  assert(JSON.stringify(cats2) === JSON.stringify(['Contrat', 'Paie']) && (await p.getByLabel('Type de document').count()) === 0, `Mes documents : par enfant puis catégorie, sans ajout (${cats2.join(', ')})`);
+  await p.screenshot({ path: path.join(out, 'mes-documents.png'), fullPage: true });
 
   console.log('\n== Contrat enregistré sans ses documents par un autre téléphone (contrôle de la n° 99, R3) ==');
   // Le nettoyage du jour (premier lancement) doit être passé : sinon il ne repasserait pas avant demain.
@@ -122,8 +140,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
   }), 15000, 'version de l’autre téléphone reçue');
   await p.evaluate(() => localStorage.removeItem('pam-fichiers-nettoyes'));
   await p.reload();
-  const c1d = await contratQuand(uid, (c) => c.documents?.length === 1);
-  assert(c1d.documents[0].type === 'contrat' && c1d.documents[0].id === c1c.documents[0].id && (await get(`/file-list?uid=${uid}`)).ids.length === 1, 'le fichier n’est pas effacé : il revient seul dans son contrat');
+  const c1d = await contratQuand(uid, (c) => c.documents?.length === 2);
+  const ids = (l) => l.map((d) => d.id).sort().join(',');
+  assert(ids(c1d.documents) === ids(c1c.documents) && c1d.documents.find((d) => d.type === 'bulletin')?.mois === '2026-10' && (await get(`/file-list?uid=${uid}`)).ids.length === 2, 'les fichiers ne sont pas effacés : ils reviennent seuls dans leur contrat, mois compris');
   assert(!c1d.documents.some((d) => d.type === 'certificat'), 'le document supprimé exprès ne revient pas');
 
   assert(erreurs.length === 0, `aucune erreur JavaScript (${erreurs.join(' | ')})`);

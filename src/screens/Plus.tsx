@@ -103,6 +103,7 @@ export function Plus() {
         </section>
 
         <div class="list">
+          <ListLink href="#/documents" title="Mes documents" sub="Contrats, bulletins, fin de contrat" />
           <ListLink href="#/controle" title="Contrôler un bulletin" sub="Le net, le brut, les heures déclarées" />
           <ListLink href="#/sauvegarde" title="Sauvegarde" end={<span>{joursSauvegarde === undefined ? 'jamais' : joursSauvegarde === 0 ? 'aujourd’hui' : `il y a ${joursSauvegarde} j`}</span>}
             sub={lastB ? `Dernière le ${new Date(lastB).toLocaleDateString('fr-FR')}` : 'Aucune sauvegarde pour l’instant'} />

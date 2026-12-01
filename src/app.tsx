@@ -18,6 +18,7 @@ import { Historique } from './screens/Historique';
 import { Controle } from './screens/Controle';
 import { Conges } from './screens/Conges';
 import { Fin } from './screens/Fin';
+import { MesDocuments } from './screens/MesDocuments';
 import { Fiscal } from './screens/Fiscal';
 import { Sauvegarde } from './screens/Sauvegarde';
 import { Pilote } from './screens/Pilote';
@@ -95,7 +96,7 @@ export function App() {
   useEffect(() => {
     const title = ({
       '': 'Aujourd’hui', carnet: 'Carnet', mois: 'Mois', plus: 'Plus', contrat: 'Contrat', avenant: 'Avenant', historique: 'Historique',
-      controle: 'Contrôle du bulletin', conges: 'Congés', fin: 'Fin de contrat', fiscal: 'Impôts', sauvegarde: 'Sauvegarde',
+      controle: 'Contrôle du bulletin', conges: 'Congés', fin: 'Fin de contrat', fiscal: 'Impôts', documents: 'Mes documents', sauvegarde: 'Sauvegarde',
       pilote: 'Données du pilote', compte: 'Compte', reglages: 'Réglages', regles: 'Comment l’app calcule', confidentialite: 'Confidentialité', mentions: 'Mentions légales', conditions: 'Conditions d’utilisation', installer: 'Installer', simulateur: 'Simuler un accueil',
       guide: 'Vidéos', bienvenue: 'Bienvenue', ajout: 'Nouvel enfant accueilli', enfant: 'Fiche de l’enfant', 'contrat-cree': 'Contrat créé',
     } as Record<string, string>)[p];
@@ -138,6 +139,7 @@ export function App() {
     case 'fin': screen = <Fin key={hash} id={parts[1]} />; break;
     case 'simulateur': screen = <Simulateur back="#/plus" connecte />; break;
     case 'fiscal': screen = <Fiscal />; break;
+    case 'documents': screen = <MesDocuments />; break;
     case 'sauvegarde': screen = <Sauvegarde />; break;
     case 'pilote': screen = <Pilote />; break;
     case 'reglages': screen = <Reglages />; break;

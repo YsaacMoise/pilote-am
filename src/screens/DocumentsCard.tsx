@@ -5,8 +5,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { useCloud } from '../cloud-state';
 import { isDemo } from '../db';
 import { state, toast, useStore } from '../store';
-import { shortDate } from '../engine/dates';
-import { libelleDocument, TYPES_DOCUMENT, type DocContrat, type TypeDocument } from '../engine/documents';
+import { shortDate, today } from '../engine/dates';
+import { MOIS_VALIDE, moisParDefaut, rangerDocuments, titreDocument, TYPES_DOCUMENT, type DocContrat, type TypeDocument } from '../engine/documents';
 import { FichierRefuse, preparerFichier } from '../ui/fichier';
 import { Banner, Sheet } from '../ui/kit';
 import { Icon } from '../ui/icons';
@@ -29,27 +29,38 @@ function message(e: unknown): string {
   return (r && MESSAGES[r]) || 'Le document n’a pas pu être traité.';
 }
 
-export function DocumentsCard({ cid }: { cid: string }) {
+/**
+ * Coffre d'un contrat, rangé par catégorie (T-157). Sur la fiche : avec l'ajout. Dans « Mes documents » : `titre` (prénom de
+ * l'enfant), sans l'ajout, et rien si le contrat n'a aucun document.
+ */
+export function DocumentsCard({ cid, titre }: { cid: string; titre?: string }) {
   useStore();
   const cl = useCloud();
   const c = state.contracts.find((x) => x.id === cid);
   const [type, setType] = useState<TypeDocument>('contrat');
+  const [mois, setMois] = useState(() => moisParDefaut(today()));
   const [busy, setBusy] = useState(false);
   const [vue, setVue] = useState<{ d: DocContrat; url: string; b: Blob } | null>(null);
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
   useEffect(() => () => { if (vue) URL.revokeObjectURL(vue.url); }, [vue]);
   if (!c) return null;
-  const docs = [...(c.documents ?? [])].sort((a, b) => (a.ajoutLe < b.ajoutLe ? 1 : -1));
+  const groupes = rangerDocuments(c.documents ?? []);
+  if (titre !== undefined && groupes.length === 0) return null;
+  const ajout = titre === undefined;
+  const hid = `docs-t-${cid}`;
   const connecte = !!cl.email && cl.status !== 'off' && cl.status !== 'choice';
   const pret = !isDemo() && connecte && !cl.cleManquante;
 
   const ajouter = async (f: File | undefined) => {
     if (!f) return;
+    // Contrôle de la n° 101 : sans sélecteur de mois, le champ est un texte libre ; un mois mal écrit est refusé.
+    if (type === 'bulletin' && !MOIS_VALIDE.test(mois)) { toast('Indique le mois payé (ex. 2026-11).', undefined, 'warn'); return; }
     setBusy(true);
     try {
       const prepare = await preparerFichier(f);
-      await (await cloud()).ajouterDocument(cid, type, prepare);
-      toast(`${libelleDocument(type)} gardé`, undefined, 'ok');
+      const m = type === 'bulletin' ? mois : undefined;
+      await (await cloud()).ajouterDocument(cid, type, prepare, m);
+      toast(`${titreDocument({ type, mois: m })} gardé`, undefined, 'ok');
     } catch (e) {
       toast(e instanceof FichierRefuse ? MESSAGES[e.raison] : message(e), undefined, 'warn');
     } finally {
@@ -71,7 +82,7 @@ export function DocumentsCard({ cid }: { cid: string }) {
 
   // Le fichier déchiffré est gardé en mémoire (la règle de sécurité du site interdit de relire une adresse blob: par fetch).
   const enregistrer = async (d: DocContrat, url: string, b: Blob) => {
-    const nom = `${libelleDocument(d.type)} ${c.child} ${d.ajoutLe}.${d.mime === 'application/pdf' ? 'pdf' : 'jpg'}`;
+    const nom = `${titreDocument(d)} ${c.child} ${d.mois ?? d.ajoutLe}.${d.mime === 'application/pdf' ? 'pdf' : 'jpg'}`;
     const f = new File([b], nom, { type: d.mime });
     // Sur téléphone : feuille de partage (« Enregistrer dans Fichiers ») ; sinon, téléchargement.
     if (navigator.canShare?.({ files: [f] })) {
@@ -84,9 +95,29 @@ export function DocumentsCard({ cid }: { cid: string }) {
     a.click();
   };
 
+  const ligne = (d: DocContrat) => (
+    <li class="docs-ligne">
+      <button class="docs-ouvrir" type="button" disabled={busy || !pret} onClick={() => void ouvrir(d)}>
+        <span class="docs-type">{titreDocument(d)}</span>
+        <span class="hint">{d.mime === 'application/pdf' ? 'PDF' : 'Photo'} · {shortDate(d.ajoutLe)}</span>
+      </button>
+      {aSupprimer === d.id ? (
+        <button class="btn btn-danger" type="button" disabled={busy} onClick={async () => {
+          setASupprimer(null);
+          await (await cloud()).supprimerDocument(cid, d.id);
+          toast(`${titreDocument(d)} supprimé`);
+        }}>Supprimer</button>
+      ) : (
+        <button class="icon-btn" type="button" aria-label={`Supprimer : ${titreDocument(d).toLowerCase()} du ${shortDate(d.ajoutLe)}`} disabled={busy} onClick={() => setASupprimer(d.id)}>
+          <Icon name="trash" />
+        </button>
+      )}
+    </li>
+  );
+
   return (
-    <section class="card stack-sm" aria-labelledby="docs-t">
-      <h2 id="docs-t" class="row"><Icon name="file" />Documents</h2>
+    <section class="card stack-sm" aria-labelledby={hid}>
+      <h2 id={hid} class="row"><Icon name="file" />{titre ?? 'Documents'}</h2>
       {isDemo() ? (
         <p class="hint">Avec un compte, tes documents sont gardés ici, chiffrés.</p>
       ) : !connecte ? (
@@ -94,30 +125,13 @@ export function DocumentsCard({ cid }: { cid: string }) {
       ) : cl.cleManquante ? (
         <Banner tone="info">{MESSAGES.cle}</Banner>
       ) : null}
-      {docs.length > 0 && (
-        <ul class="docs-liste">
-          {docs.map((d) => (
-            <li class="docs-ligne">
-              <button class="docs-ouvrir" type="button" disabled={busy || !pret} onClick={() => void ouvrir(d)}>
-                <span class="docs-type">{libelleDocument(d.type)}</span>
-                <span class="hint">{d.mime === 'application/pdf' ? 'PDF' : 'Photo'} · {shortDate(d.ajoutLe)}</span>
-              </button>
-              {aSupprimer === d.id ? (
-                <button class="btn btn-danger" type="button" disabled={busy} onClick={async () => {
-                  setASupprimer(null);
-                  await (await cloud()).supprimerDocument(cid, d.id);
-                  toast(`${libelleDocument(d.type)} supprimé`);
-                }}>Supprimer</button>
-              ) : (
-                <button class="icon-btn" type="button" aria-label={`Supprimer : ${libelleDocument(d.type).toLowerCase()} du ${shortDate(d.ajoutLe)}`} disabled={busy} onClick={() => setASupprimer(d.id)}>
-                  <Icon name="trash" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {pret && (
+      {groupes.map((g) => (
+        <div class="docs-groupe">
+          <h3 class="docs-cat">{g.l}</h3>
+          <ul class="docs-liste">{g.docs.map(ligne)}</ul>
+        </div>
+      ))}
+      {pret && ajout && (
         <div class="stack-sm">
           <label class="field">
             <span class="label">Type de document</span>
@@ -125,6 +139,13 @@ export function DocumentsCard({ cid }: { cid: string }) {
               {TYPES_DOCUMENT.map((t) => <option value={t.k}>{t.l}</option>)}
             </select>
           </label>
+          {type === 'bulletin' && (
+            <label class="field">
+              <span class="label">Mois payé</span>
+              <input class="input" type="month" value={mois} max={today().slice(0, 7)} required
+                onInput={(e) => setMois((e.target as HTMLInputElement).value.trim())} />
+            </label>
+          )}
           <label class={`btn btn-outline btn-block${busy ? ' disabled' : ''}`}>
             <Icon name="plus" />{busy ? 'Envoi…' : 'Ajouter une photo ou un PDF'}
             <input class="sr-only" type="file" accept="image/*,application/pdf" disabled={busy}
@@ -133,11 +154,11 @@ export function DocumentsCard({ cid }: { cid: string }) {
         </div>
       )}
       {vue && (
-        <Sheet title={libelleDocument(vue.d.type)} onClose={() => setVue(null)}>
+        <Sheet title={titreDocument(vue.d)} onClose={() => setVue(null)}>
           <div class="stack-sm">
             {vue.d.mime === 'application/pdf'
               ? <a class="btn btn-outline btn-block" href={vue.url} target="_blank" rel="noopener">Ouvrir le PDF</a>
-              : <img class="docs-image" src={vue.url} alt={libelleDocument(vue.d.type)} />}
+              : <img class="docs-image" src={vue.url} alt={titreDocument(vue.d)} />}
             <button class="btn btn-primary btn-block" type="button" onClick={() => void enregistrer(vue.d, vue.url, vue.b)}>Enregistrer sur le téléphone</button>
           </div>
         </Sheet>
