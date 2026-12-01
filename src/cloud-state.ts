@@ -70,6 +70,8 @@ export const LS = {
   anciens: 'pam-appareils-anciens',
   /** T-121 : appareils vus écrire dans le compte (identifiant → heure), pour repérer ceux restés sur une ancienne version */
   vus: 'pam-appareils-vus',
+  /** T-155 : dernier nettoyage des fichiers orphelins du coffre de documents (heure, ms) */
+  nettoyageFichiers: 'pam-fichiers-nettoyes',
   /** T-121 : dernière fois que l'invite « garde ta clé de secours » a été écartée (ms) */
   inviteCle: 'pam-invite-cle',
 } as const;

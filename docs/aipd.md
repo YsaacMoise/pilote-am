@@ -155,6 +155,15 @@ Mêmes durées et mêmes mesures que les autres champs du contrat (registre, B1 
 
 Effet sur les durées : le contenu du lien d’un contrat terminé est effacé 2 mois après la déclaration du dernier mois (délai de modification d’une déclaration Pajemploi), avec 7 jours de préavis au moins, au lieu de rester tant que l’AM ne coupe pas le lien. Risques 1 à 3 : la durée d’exposition du lien diminue ; rien de nouveau par ailleurs. Limite : l’effacement en ligne se fait au lancement de l’app de l’AM ; si elle ne l’ouvre plus, la page se ferme quand même à la date (`fermeLe`), mais le texte chiffré reste en ligne jusqu’à la suppression du compte (garantie par les règles Firestore inscrite au registre des tâches, T-154).
 
+### 2 septies. Coffre de documents du contrat (T-155, 1er décembre 2026)
+
+| Donnée | Données sensibles ? | Minimisation | Base légale proposée (pour l’AM) | Sur le lien des parents |
+|---|---|---|---|---|
+| Fichier d’un document du contrat (photo ou PDF : contrat, avenant, certificat de travail, attestation France Travail, reçu pour solde de tout compte, autre) | Le numéro de sécurité sociale de l’AM figure sur l’attestation France Travail ; salaires et adresses sur les autres. Aucune donnée de santé demandée | Ajouté seulement par l’AM, un document à la fois. Chiffré sur le téléphone (AES-GCM 256 bits, clé du coffre) : en ligne, rien de lisible, pas même le type de fichier. Photo redessinée sur le téléphone, sans ses données cachées | Intérêt légitime de l’AM (preuves de son contrat et de ses droits) | Non |
+| Description du document avec le contrat (`documents` : type, date d’ajout, PDF ou photo, taille, empreinte de la clé) | Non | Jamais le nom du fichier | Intérêt légitime | Non |
+
+Risque 1 (accès illégitime) : le stockage n’a que du texte chiffré ; les règles du stockage limitent chaque compte à ses fichiers (18 cas testés sur l’émulateur). Risque 2 (modification) : un fichier ne se remplace pas, l’étiquette AES-GCM refuse un fichier altéré ou déplacé. Risque 3 (disparition) : le fichier n’est pas dans les sauvegardes quotidiennes de la base ; la clé est protégée par la clé de secours, Face ID et la copie scellée chez Arvela (T-125) ; l’AM peut enregistrer chaque document sur son téléphone. Limite connue : un fichier chiffré avec une ancienne clé du coffre ne se lit que sur un appareil qui garde cette ancienne clé.
+
 ### Mesures existantes (vérifiées dans le code et la configuration)
 
 - Cloisonnement par compte dans firestore.rules, schéma contrôlé, matrice de cas exécutée sur l’émulateur à chaque envoi de code.
@@ -266,3 +275,4 @@ Modèle remis par le sous-traitant, que chaque AM peut reprendre à son compte.
 | 26 novembre 2026 | T-125 activée : clé KMS HSM créée, compte de service dédié au déchiffrement (moindre privilège, T-129), clé publique dans l'app. E-mails de la copie scellée envoyés par la boîte OVHcloud d’Arvela, prestataire déjà déclaré (adresse et texte court seulement). Risque 1 inchangé : seul le compte de service peut déchiffrer, et seulement par les fonctions, avec délai de 72 h, e-mail et trace. |
 | 30 novembre 2026 | T-146 : champ `declaresValeurs` du contrat (section 2 quinquies) : cases Pajemploi au geste « C’est déclaré », pour prévenir si le mois change ensuite ; avis transmis au lien des parents. Montants déjà calculés par l’app : aucun risque nouveau. |
 | 1er décembre 2026 | T-154 : après la fin d’un contrat (section 2 sexies) : dates des documents de fin, report et préavis du lien ; fermeture automatique du lien des parents ; date de fermeture sur la page des parents. Aucune donnée sensible, durée d’exposition du lien réduite. Rien de nouveau dans la mesure d’usage. |
+| 1er décembre 2026 | T-155 : coffre de documents du contrat (section 2 septies) : fichiers chiffrés de bout en bout, stockés à Paris ; règles du stockage testées. Rien dans la mesure d’usage. |

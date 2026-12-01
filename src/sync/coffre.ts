@@ -238,3 +238,26 @@ export function contratsEchus(contracts: Array<{ id: string; child: string; fami
   }
   return out;
 }
+
+// ---------- T-155 : coffre de documents du contrat (décision du DG du 01/12/2026) ----------
+// Un fichier (photo ou PDF) est chiffré sur le téléphone avec la clé du coffre avant l'envoi : AES-GCM, vecteur de 12 octets
+// tiré au hasard, données associées « document|<id> » (un fichier déplacé sous un autre identifiant ne se déchiffre plus).
+// Format envoyé : 1 octet de version (1), le vecteur, puis le texte chiffré. Rien de lisible en ligne, pas même le type.
+
+const VERSION_FICHIER = 1;
+
+export async function scellerFichier(c: Cle, id: string, data: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad('document', id) }, c.cle, data));
+  const out = new Uint8Array(1 + iv.length + ct.length);
+  out[0] = VERSION_FICHIER;
+  out.set(iv, 1);
+  out.set(ct, 1 + iv.length);
+  return out;
+}
+
+export async function ouvrirFichier(c: Cle, id: string, scelle: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  if (scelle[0] !== VERSION_FICHIER || scelle.length < 13 + 16) throw new Error('Fichier illisible');
+  const iv = scelle.slice(1, 13);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: aad('document', id) }, c.cle, scelle.slice(13)));
+}

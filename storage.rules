@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Règles du stockage de fichiers d'Arvela (projet arvela-app, seau arvela-app.firebasestorage.app, région europe-west9).
+// T-155 (décision du DG du 01/12/2026) : coffre de documents du contrat. Chaque compte ne lit, n'écrit et n'efface que ses
+// propres fichiers : users/{son uid}/documents/{id}. Les fichiers sont déjà chiffrés sur le téléphone (AES-GCM, clé du
+// coffre) : un octet de version, 12 octets de vecteur, le texte chiffré et 16 octets d'étiquette ; 10 Mo en clair au plus.
+// Un fichier ne se remplace pas : un nouveau document a un nouvel identifiant. Tout le reste est fermé.
+// Publiées à part, dans la console Firebase (pas par la publication du site). Testées : tests/rules/storage.test.mjs.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{uid}/documents/{id} {
+      function proprio() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      allow get, list, delete: if proprio();
+      allow create: if proprio() && resource == null
+        && id.matches('^[0-9a-z]{6,10}-[0-9a-z]{16}$')
+        && request.resource.contentType == 'application/octet-stream'
+        && request.resource.size >= 29
+        && request.resource.size <= 10 * 1024 * 1024 + 29;
+    }
+  }
+}

@@ -168,6 +168,29 @@ export const backend: Backend = {
     if (!current) throw err('auth/no-current-user');
     await call('/share-delete', { id, owner: current.uid });
   },
+  async putFile(id, data) {
+    if (!current) throw err('auth/no-current-user');
+    let bin = '';
+    for (const b of data) bin += String.fromCharCode(b);
+    await call('/file-put', { uid: current.uid, id, data: btoa(bin) });
+  },
+  async getFile(id) {
+    if (!current) throw err('auth/no-current-user');
+    const r = await call<{ data: string | null }>(`/file-get?uid=${current.uid}&id=${encodeURIComponent(id)}`);
+    if (!r.data) return null;
+    const t = atob(r.data);
+    const out = new Uint8Array(t.length);
+    for (let i = 0; i < t.length; i++) out[i] = t.charCodeAt(i);
+    return out;
+  },
+  async deleteFile(id) {
+    if (!current) throw err('auth/no-current-user');
+    await call('/file-delete', { uid: current.uid, id });
+  },
+  async listFiles() {
+    if (!current) return [];
+    return (await call<{ ids: string[] }>(`/file-list?uid=${current.uid}`)).ids;
+  },
   watchShare(id, cb, onError) {
     let stop = false;
     let last = '';

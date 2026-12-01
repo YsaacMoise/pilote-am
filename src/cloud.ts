@@ -14,7 +14,8 @@ import { newShare, open as openShare, seal } from './partage/crypto';
 import { clesLocales, cloudInfo, deviceId, garderCleLocale, oublierClesLocales, LS, lsGet, lsSet, messageRefus, setCloud, type EtatChiffrement } from './cloud-state';
 import { creerCleAcces, ouvrirAvecCleAcces, paquetsDe, PREFIXE as PAQUET, type Paquet } from './sync/cleacces';
 import { lireOuverture, sceller, SEQUESTRE, type Sequestre } from './sync/sequestre';
-import { aChiffrer, chiffrer, CHIFFRES, cleDuBloc, separer, codeDeSecours, COFFRE, dechiffrer, estScelle, lireCode, nouveauSecret, ouvrirCle, type Cle } from './sync/coffre';
+import { aChiffrer, chiffrer, CHIFFRES, cleDuBloc, separer, codeDeSecours, COFFRE, dechiffrer, estScelle, lireCode, nouveauSecret, ouvrirCle, ouvrirFichier, scellerFichier, type Cle } from './sync/coffre';
+import { AGE_ORPHELIN_MS, caseDeFin, nouvelId, orphelins, type DocContrat, type TypeDocument } from './engine/documents';
 import { errCode, type Backend, type CloudUser } from './sync/backend';
 import { applyRemote, docId, forRemote, needsChoice, nextSince, planMerge, RESUME_MARGIN_MS, stable, type LocalRecord, type MergeMode, type RemoteDoc } from './sync/plan';
 
@@ -713,6 +714,7 @@ function attach(u: CloudUser): Promise<void> {
     await poserRepere();
     await etablirCoffre(u);
     if (cle) { if (await ouvrirLocal()) await load(); renvoyerAttente(); await scellerSiBesoin(u); }
+    void nettoyerFichiers(u).catch((e) => console.warn(e));
     // Demande d'ouverture en cours, montrée sur tous les téléphones du compte, avec « Annuler » (relecture T-125, M1).
     // L'adresse du compte est aussi notée là par le serveur, avant toute demande (relecture T-125, R1).
     if (await be?.sequestreClePublique().catch(() => null)) void etatOuverture();
@@ -1068,4 +1070,73 @@ export async function deleteAccount(password: string) {
   protegees.clear();
   suppression = false;
   logUsage('compte_supprime');
+}
+
+// ---------- T-155 : coffre de documents du contrat (décision du DG du 01/12/2026) ----------
+// Le fichier est chiffré sur ce téléphone avec la clé du coffre (sync/coffre.ts) puis envoyé : en ligne, rien de lisible.
+// Avec le contrat, seulement le type, la date, la taille et l'empreinte de la clé (engine/documents.ts).
+
+export type RaisonDocument = 'compte' | 'cle' | 'reseau' | 'absent' | 'illisible';
+export class DocumentRefuse extends Error {
+  constructor(public raison: RaisonDocument) { super(raison); }
+}
+
+export async function ajouterDocument(cid: string, type: TypeDocument, f: { mime: DocContrat['mime']; data: Uint8Array<ArrayBuffer> }): Promise<void> {
+  if (!attached || !be) throw new DocumentRefuse('compte');
+  if (!cle) throw new DocumentRefuse('cle');
+  const k = cle;
+  const id = nouvelId(Date.now(), crypto.getRandomValues(new Uint8Array(16)));
+  const scelle = await scellerFichier(k, id, f.data);
+  try { await be.putFile(id, scelle); } catch (e) { console.warn(e); throw new DocumentRefuse('reseau'); }
+  const c = state.contracts.find((x) => x.id === cid);
+  if (!c) { await be.deleteFile(id).catch(() => undefined); return; }
+  const t = today();
+  const d: DocContrat = { id, type, ajoutLe: t, mime: f.mime, taille: f.data.length, k: k.id };
+  // Un document de fin entré au coffre coche sa case (T-154), sans changer une date déjà notée.
+  const fin = caseDeFin(type);
+  const docsFin = fin && !c.docsFin?.[fin] ? { ...(c.docsFin ?? {}), [fin]: t } : c.docsFin;
+  await putContract({ ...c, documents: [...(c.documents ?? []), d], ...(docsFin ? { docsFin } : {}) });
+}
+
+export async function lireDocument(d: DocContrat): Promise<Blob> {
+  if (!attached || !be) throw new DocumentRefuse('compte');
+  const k = cles.find((x) => x.id === d.k) ?? (cle?.id === d.k ? cle : undefined);
+  if (!k) throw new DocumentRefuse('cle');
+  let s: Uint8Array<ArrayBuffer> | null;
+  try { s = await be.getFile(d.id); } catch (e) { console.warn(e); throw new DocumentRefuse('reseau'); }
+  if (!s) throw new DocumentRefuse('absent');
+  try {
+    return new Blob([await ouvrirFichier(k, d.id, s)], { type: d.mime });
+  } catch {
+    throw new DocumentRefuse('illisible');
+  }
+}
+
+/** Retire le document du contrat ; le fichier en ligne est effacé tout de suite, ou au prochain nettoyage (hors ligne). */
+export async function supprimerDocument(cid: string, id: string): Promise<void> {
+  const c = state.contracts.find((x) => x.id === cid);
+  if (!c) return;
+  await putContract({ ...c, documents: (c.documents ?? []).filter((d) => d.id !== id) });
+  if (attached && be) await be.deleteFile(id).catch((e) => console.warn(e));
+}
+
+/**
+ * Fichiers qu'aucun contrat ne cite plus (document supprimé hors ligne, contrat supprimé) : effacés, une fois par jour au
+ * plus. Les contrats sont relus sur le serveur (pas seulement sur ce téléphone, qui peut ne pas être à jour) ; au moindre
+ * contrat illisible, rien n'est effacé.
+ */
+async function nettoyerFichiers(u: CloudUser): Promise<void> {
+  if (!attached || !be || !navigator.onLine) return;
+  const avant = Number(lsGet(LS.nettoyageFichiers) ?? 0);
+  if (Date.now() - avant < AGE_ORPHELIN_MS) return;
+  const enLigne = await be.listFiles();
+  if (!enLigne.length) { lsSet(LS.nettoyageFichiers, String(Date.now())); return; }
+  const docs = await be.fetchAll(u.uid);
+  const contrats: Array<{ documents?: DocContrat[] }> = [...state.contracts];
+  for (const d of docs) {
+    if (d.s !== 'contracts' || !d.v) continue;
+    try { contrats.push(JSON.parse(d.v) as { documents?: DocContrat[] }); } catch { return; }
+  }
+  for (const id of orphelins(enLigne, contrats, Date.now())) await be.deleteFile(id);
+  lsSet(LS.nettoyageFichiers, String(Date.now()));
 }

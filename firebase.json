@@ -3,6 +3,9 @@
     "rules": "firestore.rules",
     "location": "europe-west9"
   },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "hosting": {
     "site": "arvela-app",
     "public": "dist",
