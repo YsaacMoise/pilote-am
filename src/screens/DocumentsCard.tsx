@@ -6,7 +6,7 @@ import { useCloud } from '../cloud-state';
 import { isDemo } from '../db';
 import { state, toast, useStore } from '../store';
 import { shortDate, today } from '../engine/dates';
-import { moisParDefaut, rangerDocuments, titreDocument, TYPES_DOCUMENT, type DocContrat, type TypeDocument } from '../engine/documents';
+import { MOIS_VALIDE, moisParDefaut, rangerDocuments, titreDocument, TYPES_DOCUMENT, type DocContrat, type TypeDocument } from '../engine/documents';
 import { FichierRefuse, preparerFichier } from '../ui/fichier';
 import { Banner, Sheet } from '../ui/kit';
 import { Icon } from '../ui/icons';
@@ -53,6 +53,8 @@ export function DocumentsCard({ cid, titre }: { cid: string; titre?: string }) {
 
   const ajouter = async (f: File | undefined) => {
     if (!f) return;
+    // Contrôle de la n° 101 : sans sélecteur de mois, le champ est un texte libre ; un mois mal écrit est refusé.
+    if (type === 'bulletin' && !MOIS_VALIDE.test(mois)) { toast('Indique le mois payé (ex. 2026-11).', undefined, 'warn'); return; }
     setBusy(true);
     try {
       const prepare = await preparerFichier(f);
@@ -141,7 +143,7 @@ export function DocumentsCard({ cid, titre }: { cid: string; titre?: string }) {
             <label class="field">
               <span class="label">Mois payé</span>
               <input class="input" type="month" value={mois} max={today().slice(0, 7)} required
-                onChange={(e) => { const v = (e.target as HTMLInputElement).value; if (v) setMois(v); }} />
+                onInput={(e) => setMois((e.target as HTMLInputElement).value.trim())} />
             </label>
           )}
           <label class={`btn btn-outline btn-block${busy ? ' disabled' : ''}`}>
