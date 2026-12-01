@@ -15,7 +15,7 @@ import { clesLocales, cloudInfo, deviceId, garderCleLocale, oublierClesLocales, 
 import { creerCleAcces, ouvrirAvecCleAcces, paquetsDe, PREFIXE as PAQUET, type Paquet } from './sync/cleacces';
 import { lireOuverture, sceller, SEQUESTRE, type Sequestre } from './sync/sequestre';
 import { aChiffrer, chiffrer, CHIFFRES, cleDuBloc, separer, codeDeSecours, COFFRE, dechiffrer, estScelle, lireCode, nouveauSecret, ouvrirCle, ouvrirFichier, scellerFichier, type Cle } from './sync/coffre';
-import { AGE_ORPHELIN_MS, caseDeFin, deballer, emballer, nouvelId, sortOrphelin, type DocContrat, type TypeDocument } from './engine/documents';
+import { AGE_ORPHELIN_MS, caseDeFin, deballer, emballer, MOIS_VALIDE, nouvelId, sortOrphelin, type DocContrat, type TypeDocument } from './engine/documents';
 import { errCode, type Backend, type CloudUser } from './sync/backend';
 import { applyRemote, docId, forRemote, needsChoice, nextSince, planMerge, RESUME_MARGIN_MS, stable, type LocalRecord, type MergeMode, type RemoteDoc } from './sync/plan';
 
@@ -1087,13 +1087,13 @@ export class DocumentRefuse extends Error {
   constructor(public raison: RaisonDocument) { super(raison); }
 }
 
-export async function ajouterDocument(cid: string, type: TypeDocument, f: { mime: DocContrat['mime']; data: Uint8Array<ArrayBuffer> }): Promise<void> {
+export async function ajouterDocument(cid: string, type: TypeDocument, f: { mime: DocContrat['mime']; data: Uint8Array<ArrayBuffer> }, mois?: string): Promise<void> {
   if (!attached || !be) throw new DocumentRefuse('compte');
   if (!cle) throw new DocumentRefuse('cle');
   const k = cle;
   const id = nouvelId(Date.now(), crypto.getRandomValues(new Uint8Array(16)));
   const t = today();
-  const d: DocContrat = { id, type, ajoutLe: t, mime: f.mime, taille: f.data.length, k: k.id };
+  const d: DocContrat = { id, type, ajoutLe: t, mime: f.mime, taille: f.data.length, k: k.id, ...(type === 'bulletin' && mois && MOIS_VALIDE.test(mois) ? { mois } : {}) };
   // Le fichier porte sa fiche (contrat, type, date), chiffrée avec lui : il se rattache seul si un autre téléphone a
   // enregistré le contrat sans lui (contrôle de la n° 99, R3).
   const scelle = await scellerFichier(k, id, emballer({ ...d, cid }, f.data));

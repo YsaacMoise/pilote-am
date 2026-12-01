@@ -798,6 +798,8 @@ dialog.sheet[open] { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .docs-ligne:first-child { border-top: 0; }
 .docs-ouvrir { flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: start; background: none; border: 0; padding: 8px 0; cursor: pointer; }
 .docs-type { font-weight: 600; }
+.docs-groupe + .docs-groupe { margin-top: 4px; }
+.docs-cat { font-size: 13px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; margin: 4px 0 0; }
 .docs-image { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
 /* T-154 : ce qui reste à faire après une fin de contrat, puis les contrats terminés, repliés. */
 .plus-avis { display: block; margin-top: 8px; text-decoration: none; color: inherit; }

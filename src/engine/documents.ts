@@ -3,13 +3,23 @@
 import type { ISODate } from './dates';
 import type { DocFin } from './finContrat';
 
+// T-157 (décision du DG du 01/12/2026) : rangement par catégories ; bulletins de salaire Pajemploi rangés par mois.
+export const CATEGORIES_DOCUMENT = [
+  { k: 'contrat', l: 'Contrat' },
+  { k: 'paie', l: 'Paie' },
+  { k: 'fin', l: 'Fin de contrat' },
+  { k: 'autre', l: 'Autres' },
+] as const;
+export type CategorieDocument = (typeof CATEGORIES_DOCUMENT)[number]['k'];
+
 export const TYPES_DOCUMENT = [
-  { k: 'contrat', l: 'Contrat signé' },
-  { k: 'avenant', l: 'Avenant' },
-  { k: 'certificat', l: 'Certificat de travail' },
-  { k: 'attestation', l: 'Attestation France Travail' },
-  { k: 'solde', l: 'Reçu pour solde de tout compte' },
-  { k: 'autre', l: 'Autre document' },
+  { k: 'contrat', l: 'Contrat signé', cat: 'contrat' },
+  { k: 'avenant', l: 'Avenant', cat: 'contrat' },
+  { k: 'bulletin', l: 'Bulletin de salaire', cat: 'paie' },
+  { k: 'certificat', l: 'Certificat de travail', cat: 'fin' },
+  { k: 'attestation', l: 'Attestation France Travail', cat: 'fin' },
+  { k: 'solde', l: 'Reçu pour solde de tout compte', cat: 'fin' },
+  { k: 'autre', l: 'Autre document', cat: 'autre' },
 ] as const;
 export type TypeDocument = (typeof TYPES_DOCUMENT)[number]['k'];
 
@@ -23,12 +33,55 @@ export interface DocContrat {
   taille: number;
   /** Empreinte de la clé du coffre qui l'a chiffré */
   k: string;
+  /** Bulletin de salaire : mois payé (AAAA-MM) */
+  mois?: string;
 }
 
 export const TAILLE_MAX = 10 * 1024 * 1024;
 
+function typeDe(t: string) {
+  return TYPES_DOCUMENT.find((x) => x.k === t) ?? TYPES_DOCUMENT[TYPES_DOCUMENT.length - 1];
+}
+
 export function libelleDocument(t: TypeDocument): string {
-  return TYPES_DOCUMENT.find((x) => x.k === t)!.l;
+  return typeDe(t).l;
+}
+
+export function categorieDe(t: TypeDocument): CategorieDocument {
+  return typeDe(t).cat;
+}
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+export const MOIS_VALIDE = /^(19|20)\d\d-(0[1-9]|1[0-2])$/;
+
+export function libelleMois(m: string): string {
+  return MOIS_VALIDE.test(m) ? `${MOIS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}` : m;
+}
+
+/** Nom affiché : « Bulletin de salaire novembre 2026 » pour un bulletin, le type sinon. */
+export function titreDocument(d: Pick<DocContrat, 'type' | 'mois'>): string {
+  return d.type === 'bulletin' && d.mois && MOIS_VALIDE.test(d.mois) ? `${libelleDocument(d.type)} ${libelleMois(d.mois)}` : libelleDocument(d.type);
+}
+
+/** Le bulletin qu'on range d'habitude : celui du mois précédent (déclaré au début du mois suivant). */
+export function moisParDefaut(jour: ISODate): string {
+  const a = Number(jour.slice(0, 4));
+  const m = Number(jour.slice(5, 7));
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
+}
+
+/**
+ * Documents rangés par catégorie, dans l'ordre Contrat, Paie, Fin de contrat, Autres ; catégories vides omises.
+ * Bulletins du mois le plus récent au plus ancien ; les autres, du plus récent ajout au plus ancien.
+ */
+export function rangerDocuments(docs: readonly DocContrat[]): Array<{ cat: CategorieDocument; l: string; docs: DocContrat[] }> {
+  const cle = (d: DocContrat) => (d.type === 'bulletin' && d.mois ? d.mois : d.ajoutLe.slice(0, 7)) + d.ajoutLe + d.id;
+  return CATEGORIES_DOCUMENT.map((c) => ({
+    cat: c.k,
+    l: c.l,
+    docs: docs.filter((d) => categorieDe(d.type) === c.k).sort((a, b) => (cle(a) < cle(b) ? 1 : cle(a) > cle(b) ? -1 : 0)),
+  })).filter((g) => g.docs.length > 0);
 }
 
 /** Les documents de fin cochent leur case (T-154) quand ils entrent au coffre. */
