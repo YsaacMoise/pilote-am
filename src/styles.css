@@ -203,6 +203,7 @@ a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1p
   font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0;
 }
 label.btn:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+label.btn:has(input[type=file]:focus) { outline: 3px solid var(--ink); outline-offset: 2px; } /* T-155 : un champ fichier caché ne reçoit pas toujours :focus-visible */
 html, body { overflow-x: hidden; }
 .muted { color: var(--ink-2); }
 .small { font-size: 15px; }

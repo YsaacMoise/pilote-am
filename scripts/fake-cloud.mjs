@@ -105,7 +105,7 @@ createServer(async (req, res) => {
     // T-155 : coffre de documents (fichiers déjà chiffrés par l'app), comme storage.rules : 10 Mo en clair au plus.
     case '/file-put': {
       if (!/^[0-9a-z]{6,10}-[0-9a-z]{16}$/.test(body.id ?? '')) return send(res, 403, { code: 'storage/unauthorized' });
-      if (Buffer.from(body.data ?? '', 'base64').length > 10 * 1024 * 1024 + 64) return send(res, 403, { code: 'storage/unauthorized' });
+      if (Buffer.from(body.data ?? '', 'base64').length > 10 * 1024 * 1024 + 4100 + 29) return send(res, 403, { code: 'storage/unauthorized' });
       fichiers.set(`${body.uid}/${body.id}`, body.data);
       return send(res, 200, {});
     }

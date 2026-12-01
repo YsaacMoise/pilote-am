@@ -344,6 +344,8 @@ export interface Contract {
   preavisLe?: ISODate;
   /** T-155 : documents du coffre (fichiers chiffrés à part, en ligne) ; voir engine/documents.ts */
   documents?: DocContrat[];
+  /** T-155 : documents supprimés exprès (identifiants) : leur fichier, s'il reste en ligne, est effacé, jamais rattaché */
+  documentsSupprimes?: string[];
   /**
    * T-146 (décision du DG du 30/11/2026) : cases Pajemploi affichées au moment de « C'est déclaré », mois → (case → valeur).
    * Sert seulement à prévenir si le mois change ensuite. Jamais lu par le calcul de la paie.

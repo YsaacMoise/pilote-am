@@ -1,7 +1,7 @@
 // T-155 (décision du DG du 01/12/2026) : coffre de documents du contrat.
 import { describe, expect, it } from 'vitest';
 import { nouveauSecret, ouvrirCle, ouvrirFichier, scellerFichier } from '../src/sync/coffre';
-import { caseDeFin, heureDeId, ID_DOCUMENT, nouvelId, orphelins, AGE_ORPHELIN_MS, type DocContrat } from '../src/engine/documents';
+import { AGE_CONTRAT_DISPARU_MS, caseDeFin, deballer, emballer, heureDeId, ID_DOCUMENT, nouvelId, sortOrphelin, type DocContrat } from '../src/engine/documents';
 
 const doc = (id: string): DocContrat => ({ id, type: 'contrat', ajoutLe: '2026-12-01', mime: 'application/pdf', taille: 3, k: 'x' });
 
@@ -41,12 +41,22 @@ describe('T-155 : identifiants et fichiers orphelins', () => {
     expect(heureDeId(id)).toBe(now);
     expect(heureDeId('photo.jpg')).toBeNull();
   });
-  it('orphelin : cité par aucun contrat et vieux de plus d’un jour', () => {
-    const vieux = nouvelId(now - AGE_ORPHELIN_MS - 1, new Uint8Array(16));
-    const recent = nouvelId(now - 1000, new Uint8Array(16).fill(1));
-    const cite = nouvelId(now - 10 * AGE_ORPHELIN_MS, new Uint8Array(16).fill(2));
-    const contrats = [{ documents: [doc(cite)] }, {}];
-    expect(orphelins([vieux, recent, cite, 'inconnu'], contrats, now)).toEqual([vieux]);
+  it('le fichier porte sa fiche (contrôle de la n° 99, R3)', () => {
+    const fiche = { ...doc('x'), cid: 'c1' };
+    const data = new Uint8Array([37, 80, 68, 70]);
+    const { meta, data: d } = deballer(emballer(fiche, data));
+    expect(meta).toEqual(fiche);
+    expect([...d]).toEqual([37, 80, 68, 70]);
+    expect(() => deballer(new Uint8Array([255, 255, 255, 255, 1]))).toThrow();
+  });
+  it('fichier qu’aucun contrat ne cite : rattaché à son contrat ; effacé seulement si le contrat a disparu depuis 30 jours', () => {
+    const recent = nouvelId(now - 2 * 24 * 3600 * 1000, new Uint8Array(16));
+    const vieux = nouvelId(now - AGE_CONTRAT_DISPARU_MS - 1, new Uint8Array(16));
+    const fiche = { ...doc(recent), cid: 'c1' };
+    expect(sortOrphelin(recent, fiche, new Set(['c1']), now)).toBe('rattacher');
+    expect(sortOrphelin(vieux, { ...fiche, id: vieux }, new Set(['c1']), now)).toBe('rattacher');
+    expect(sortOrphelin(recent, fiche, new Set(['c2']), now)).toBe('garder');
+    expect(sortOrphelin(vieux, { ...fiche, id: vieux }, new Set(['c2']), now)).toBe('effacer');
   });
   it('les documents de fin cochent leur case', () => {
     expect(caseDeFin('certificat')).toBe('certificat');

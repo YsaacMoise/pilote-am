@@ -58,6 +58,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
   const p = await ctx.newPage();
   const erreurs = [];
   p.on('pageerror', (e) => erreurs.push(e.message));
+  if (process.env.DEBUG_DOCS) p.on('console', (m) => console.log('   [page]', m.type(), m.text().slice(0, 300)));
   await p.goto(base);
   await p.evaluate(({ uid, email }) => {
     for (const [k, v] of Object.entries({ 'pam-fake-user': JSON.stringify({ uid, email, verified: true }), 'pam-cloud-pending': uid, 'pam-mesure': 'non', 'pam-mesure-info': '1' })) localStorage.setItem(k, v);
@@ -74,8 +75,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
   let fichiers = (await get(`/file-list?uid=${uid}`)).ids;
   assert(fichiers.length === 1 && /^[0-9a-z]{6,10}-[0-9a-z]{16}$/.test(fichiers[0]), 'un fichier en ligne, au format d’identifiant des règles du stockage');
   const enLigne = Buffer.from((await get(`/file-get?uid=${uid}&id=${fichiers[0]}`)).data, 'base64');
-  assert(enLigne[0] === 1 && enLigne.length === Buffer.byteLength(PDF) + 29, 'fichier en ligne : version 1, vecteur, texte chiffré, étiquette');
-  assert(!enLigne.toString('latin1').includes('Sonia') && !enLigne.toString('latin1').includes('%PDF'), 'en ligne : rien de lisible (ni le nom, ni l’en-tête PDF)');
+  assert(enLigne[0] === 1 && enLigne.length > Buffer.byteLength(PDF) + 29 + 4, 'fichier en ligne : version 1, vecteur, fiche et fichier chiffrés, étiquette');
+  assert(!/Sonia|%PDF|certificat|c1/.test(enLigne.toString('latin1')), 'en ligne : rien de lisible (ni le nom, ni l’en-tête PDF, ni le type, ni le contrat)');
   const c1 = await contratQuand(uid, (c) => c.documents?.length === 1);
   assert(c1.documents?.length === 1 && c1.documents[0].type === 'certificat' && !JSON.stringify(c1.documents).includes('certificat.pdf'), 'avec le contrat : le type et la date, jamais le nom du fichier');
   assert(c1.docsFin?.certificat === today, 'document de fin : sa case est cochée');
@@ -105,6 +106,25 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
   await attendreQue(async () => (await get(`/file-list?uid=${uid}`)).ids.length === 1, 10000, 'fichier effacé en ligne');
   const c1c = await contratQuand(uid, (c) => c.documents?.length === 1);
   assert(c1c.documents.length === 1 && c1c.documents[0].type === 'contrat', 'document retiré du contrat, fichier effacé en ligne');
+
+  console.log('\n== Contrat enregistré sans ses documents par un autre téléphone (contrôle de la n° 99, R3) ==');
+  // Le nettoyage du jour (premier lancement) doit être passé : sinon il ne repasserait pas avant demain.
+  await attendreQue(() => p.evaluate(() => !!localStorage.getItem('pam-fichiers-nettoyes')), 20000, 'premier nettoyage du jour');
+  const sansDocs = { ...c1c };
+  delete sansDocs.documents;
+  delete sansDocs.documentsSupprimes;
+  await post('/write', { uid, d: 'autre-telephone', docs: [{ s: 'contracts', k: 'c1', v: stable(sansDocs) }] });
+  await contratQuand(uid, (c) => !c.documents);
+  // Ce téléphone reçoit la version de l'autre : le document disparaît de son contrat.
+  await attendreQue(() => p.evaluate(async () => {
+    const db = await new Promise((r) => { const q = indexedDB.open('pam-donnees', 1); q.onsuccess = () => r(q.result); });
+    return new Promise((r) => { const q = db.transaction('contracts').objectStore('contracts').get('c1'); q.onsuccess = () => { r(!q.result?.documents?.length); db.close(); }; });
+  }), 15000, 'version de l’autre téléphone reçue');
+  await p.evaluate(() => localStorage.removeItem('pam-fichiers-nettoyes'));
+  await p.reload();
+  const c1d = await contratQuand(uid, (c) => c.documents?.length === 1);
+  assert(c1d.documents[0].type === 'contrat' && c1d.documents[0].id === c1c.documents[0].id && (await get(`/file-list?uid=${uid}`)).ids.length === 1, 'le fichier n’est pas effacé : il revient seul dans son contrat');
+  assert(!c1d.documents.some((d) => d.type === 'certificat'), 'le document supprimé exprès ne revient pas');
 
   assert(erreurs.length === 0, `aucune erreur JavaScript (${erreurs.join(' | ')})`);
   await b.close();

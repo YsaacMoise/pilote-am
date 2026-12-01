@@ -44,8 +44,8 @@ await cas('identifiant hors format refusé', false, () => uploadBytes(ref(alice,
 await cas('identifiant au hasard refusé', false, () => uploadBytes(ref(alice, 'users/alice/documents/photo.jpg'), chiffre(), BIN));
 await cas('type autre que binaire refusé (une image en clair)', false, () => uploadBytes(ref(alice, `users/alice/documents/${ID2}`), chiffre(), { contentType: 'image/jpeg' }));
 await cas('fichier trop court pour être chiffré refusé', false, () => uploadBytes(ref(alice, `users/alice/documents/${ID2}`), chiffre(10), BIN));
-await cas('fichier de plus de 10 Mo refusé', false, () => uploadBytes(ref(alice, `users/alice/documents/${ID2}`), chiffre(10 * 1024 * 1024 + 30), BIN));
-await cas('fichier de 10 Mo accepté', true, () => uploadBytes(ref(alice, `users/alice/documents/${ID2}`), chiffre(10 * 1024 * 1024 + 29), BIN));
+await cas('fichier de plus de 10 Mo (fiche comprise) refusé', false, () => uploadBytes(ref(alice, `users/alice/documents/${ID2}`), chiffre(10 * 1024 * 1024 + 4100 + 30), BIN));
+await cas('fichier de 10 Mo, fiche comprise, accepté', true, () => uploadBytes(ref(alice, `users/alice/documents/${ID2}`), chiffre(10 * 1024 * 1024 + 4100 + 29), BIN));
 await cas('hors du coffre : fermé', false, () => uploadBytes(ref(alice, `users/alice/${ID}`), chiffre(), BIN));
 await cas('alice efface son fichier', true, () => deleteObject(ref(alice, `users/alice/documents/${ID}`)));
 

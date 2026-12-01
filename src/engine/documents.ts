@@ -1,7 +1,6 @@
 // T-155 (décision du DG du 01/12/2026) : coffre de documents du contrat. Ici, seulement ce qui ne dépend ni du réseau ni du
 // chiffrement (types, identifiants, documents orphelins) ; le reste est dans cloud.ts et sync/coffre.ts.
 import type { ISODate } from './dates';
-import type { Contract } from './model';
 import type { DocFin } from './finContrat';
 
 export const TYPES_DOCUMENT = [
@@ -50,17 +49,38 @@ export function heureDeId(id: string): number | null {
 
 export const ID_DOCUMENT = /^[0-9a-z]{6,10}-[0-9a-z]{16}$/;
 
-/**
- * Fichiers en ligne qu'aucun contrat ne cite plus (document supprimé, contrat supprimé puis délai d'annulation passé) :
- * effacés s'ils ont plus d'un jour, pour ne jamais effacer un fichier qu'un autre appareil vient d'envoyer et dont le
- * contrat n'est pas encore arrivé ici.
- */
+/** Délai du nettoyage (une fois par jour au plus) */
 export const AGE_ORPHELIN_MS = 24 * 3600 * 1000;
-export function orphelins(enLigne: string[], contrats: Pick<Contract, 'documents'>[], now: number): string[] {
-  const cites = new Set(contrats.flatMap((c) => (c.documents ?? []).map((d) => d.id)));
-  return enLigne.filter((id) => {
-    if (cites.has(id)) return false;
-    const h = heureDeId(id);
-    return h !== null && now - h > AGE_ORPHELIN_MS;
-  });
+/** Fichier dont le contrat n'existe plus (contrat supprimé) : effacé après 30 jours seulement */
+export const AGE_CONTRAT_DISPARU_MS = 30 * 24 * 3600 * 1000;
+
+/**
+ * Contenu chiffré d'un fichier du coffre : sa fiche (contrat, type, date, format) puis le fichier lui-même. 4 octets pour la
+ * longueur de la fiche (JSON), la fiche, puis le fichier. Contrôle de la n° 99, R3 : un fichier se rattache seul.
+ */
+export type FicheDocument = DocContrat & { cid: string };
+export function emballer(fiche: FicheDocument, data: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
+  const f = new TextEncoder().encode(JSON.stringify(fiche));
+  const out = new Uint8Array(4 + f.length + data.length);
+  new DataView(out.buffer).setUint32(0, f.length);
+  out.set(f, 4);
+  out.set(data, 4 + f.length);
+  return out;
+}
+export function deballer(b: Uint8Array<ArrayBuffer>): { meta: FicheDocument; data: Uint8Array<ArrayBuffer> } {
+  const n = new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(0);
+  if (n > b.length - 4 || n > 4096) throw new Error('Fiche illisible');
+  const meta = JSON.parse(new TextDecoder().decode(b.slice(4, 4 + n))) as FicheDocument;
+  if (!meta || typeof meta.cid !== 'string' || typeof meta.type !== 'string') throw new Error('Fiche illisible');
+  return { meta, data: b.slice(4 + n) };
+}
+
+/**
+ * Sort d'un fichier qu'aucun contrat ne cite (et pas supprimé exprès) : `rattacher` à son contrat s'il existe ; `effacer`
+ * si son contrat n'existe plus et que le fichier a plus de 30 jours ; `garder` sinon (attendre).
+ */
+export function sortOrphelin(id: string, fiche: FicheDocument, contratsExistants: Set<string>, now: number): 'rattacher' | 'effacer' | 'garder' {
+  if (contratsExistants.has(fiche.cid)) return 'rattacher';
+  const h = heureDeId(id);
+  return h !== null && now - h > AGE_CONTRAT_DISPARU_MS ? 'effacer' : 'garder';
 }
