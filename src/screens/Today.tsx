@@ -1,6 +1,8 @@
 import { ABSENCES_PROTEGEES_AIDE, ABSENCES_PROTEGEES_DONNEES } from '../legal';
 import { useEffect, useState } from 'preact/hooks';
-import { activeContracts, ctxFor, deleteLeave, logUsage, putLeave, state, toast, uid, updateDay, useStore } from '../store';
+import { activeContracts, ctxFor, deleteLeave, logUsage, putLeave, rappelOuvert, state, toast, uid, updateDay, useStore } from '../store';
+import { rappelOuvertValide } from '../rappels-pointage';
+import { BoutonRappel } from './RappelDepart';
 import { addDays, dayLabel, minutes, mondayOf, nowHHMM, today, weekday, JOUR_NOMS, MOIS_NOMS, daysBetween } from '../engine/dates';
 import { dayInfo, libelleFerie, type Ctx, type DayInfo } from '../engine/payroll';
 import { alertesDurees, AMPLITUDE_MAX_MIN, messageAmplitude } from '../engine/durees';
@@ -163,6 +165,7 @@ export function Today() {
             </span>
             <div class="btn-row">
               <button class="btn btn-outline" onClick={() => setDay(forgotten[0].d)}>Corriger</button>
+              {compte && <BoutonRappel />}
             </div>
           </Banner>
         )}
@@ -433,8 +436,8 @@ export function msAvantMinuteSuivante(nowMs: number): number {
  * « choix » : le seuil est passé entre deux réévaluations de l'écran ; rien n'est enregistré, les trois choix s'ouvrent.
  * « direct » : l'heure de l'appui est notée, comme avant T-048.
  */
-export function decisionAppui(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, heureGeste: string): 'choix' | 'direct' {
-  return choixPointage(planned, na, heureGeste) ? 'choix' : 'direct';
+export function decisionAppui(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, heureGeste: string, rappel?: { prevue: string } | null): 'choix' | 'direct' {
+  return choixPointage(planned, na, heureGeste, rappel) ? 'choix' : 'direct';
 }
 
 /**
@@ -458,12 +461,15 @@ export function minutesPayeesEnPlus(ctx: Ctx, day: string, idx: number, heureDep
  * Choix à proposer pour la plage à pointer (celle de nextAction), ou null : rien ne change (avant le seuil,
  * plage sans heure prévue, accueil imprévu, rien à pointer).
  */
-export function choixPointage(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, maintenant: string): ChoixPointage | null {
+export function choixPointage(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, maintenant: string, rappel?: { prevue: string } | null): ChoixPointage | null {
   if (!na) return null;
   const plage = planned[na.idx];
   if (!plage) return null;
   const prevue = na.kind === 'a' ? plage.start : plage.end;
   const ecartMin = minutes(maintenant) - minutes(prevue);
+  // T-049 : ouvert depuis le rappel de ce départ : les trois choix dès que l'heure prévue est passée (pas de minutes payées
+  // en trop pour un départ noté en retard à cause du rappel).
+  if (na.kind === 'd' && rappel && rappel.prevue === plage.end && ecartMin > 0) return { kind: na.kind, idx: na.idx, prevue, maintenant, ecartMin };
   const seuil = na.kind === 'a' ? SEUIL_ARRIVEE_MIN : SEUIL_DEPART_MIN;
   const tropTot = na.kind === 'a' && -ecartMin > SEUIL_AVANCE_MIN;
   if (ecartMin <= seuil && !tropTot) return null;
@@ -604,6 +610,7 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
   if (di.kind === 'prevu' && day < t) tags.push({ tone: 'ok', text: 'Comme prévu' });
 
   const canPoint = day === t && (di.kind === 'prevu' || di.kind === 'present' || (di.kind === 'hors' && !di.planned.length));
+  const rappel = rappelOuvertValide(rappelOuvert, day, Date.now());
   if (canPoint) {
     const na = nextAction(di, rec, sautees);
     // Question sur le matin : relue à l'appui (données et heure du moment)
@@ -630,7 +637,7 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
         toast(`${isArr ? 'Arrivée' : 'Départ'} ${de(c.child)} à ${fmtH(heure)}${extra}`, annuler);
       };
       // T-048 : seuil passé pour une plage qui a une heure prévue : trois choix au lieu de l'heure de l'appui.
-      choix = question ? null : choixPointage(di.planned, na, maintenant);
+      choix = question ? null : choixPointage(di.planned, na, maintenant, rappel);
       if (choix?.kind === 'd') choix = { ...choix, payeesMin: minutesPayeesEnPlus(ctx, day, choix.idx, choix.maintenant) };
       const enregistrer = pointer;
       action = {
@@ -640,7 +647,7 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
         run: () => {
           // R1 : seuil passé depuis le dernier rendu : rien n'est noté, les trois choix s'ouvrent.
           const heure = nowHHMM();
-          if (relireQuestion() || decisionAppui(di.planned, na, heure) === 'choix') { setFiche('choix'); return; }
+          if (relireQuestion() || decisionAppui(di.planned, na, heure, rappelOuvertValide(rappelOuvert, day, Date.now())) === 'choix') { setFiche('choix'); return; }
           void enregistrer(heure, null);
         },
       };

@@ -1,0 +1,44 @@
+// T-049 : règles de l'envoi des rappels (node --test).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { RETARD_MAX_MS, decision, heureTexte, jetonMort, lireRappel, message, texte } from '../envoi.js';
+
+const base = { uid: 'abc', type: 'depart', jour: '2026-12-07', prevue: '17:30', n: 1, envoi: 1000 };
+
+test('rappel bien formé lu, mal formé refusé', () => {
+  assert.deepEqual(lireRappel('abc_2026-12-07_1730_depart', base), { id: 'abc_2026-12-07_1730_depart', uid: 'abc', jour: '2026-12-07', prevue: '17:30', n: 1, envoi: 1000 });
+  assert.equal(lireRappel('autre_x', base), null, 'identifiant d’un autre compte');
+  assert.equal(lireRappel('abc_x', { ...base, type: 'arrivee' }), null);
+  assert.equal(lireRappel('abc_x', { ...base, prevue: '25:00' }), null);
+  assert.equal(lireRappel('abc_x', { ...base, n: 0 }), null);
+  assert.equal(lireRappel('abc_x', { ...base, n: 2.5 }), null);
+  assert.equal(lireRappel('abc_x', { ...base, prenom: 'Lou' })?.prenom, undefined, 'aucun champ en plus ne passe');
+});
+
+test('envoyer, attendre ou jeter', () => {
+  const r = lireRappel('abc_x', base);
+  assert.equal(decision(r, 999), 'attendre');
+  assert.equal(decision(r, 1000), 'envoyer');
+  assert.equal(decision(r, 1000 + RETARD_MAX_MS), 'envoyer');
+  assert.equal(decision(r, 1001 + RETARD_MAX_MS), 'jeter');
+});
+
+test('texte sans prénom, regroupé', () => {
+  assert.equal(heureTexte('17:00'), '17 h');
+  assert.equal(heureTexte('08:05'), '8 h 05');
+  assert.deepEqual(texte({ prevue: '17:30', n: 1 }), { titre: 'Départ prévu à 17 h 30', corps: 'Pas encore noté. Touche pour choisir l’heure.' });
+  assert.equal(texte({ prevue: '17:30', n: 2 }).titre, '2 départs prévus à 17 h 30');
+});
+
+test('message de données seulement, durée de vie 15 minutes', () => {
+  const m = message('jeton', lireRappel('abc_x', base));
+  assert.equal(m.notification, undefined);
+  assert.deepEqual(m.data, { jour: '2026-12-07', h: '1730', titre: 'Départ prévu à 17 h 30', corps: 'Pas encore noté. Touche pour choisir l’heure.' });
+  assert.equal(m.webpush.headers.TTL, '900');
+  assert.ok(Object.values(m.data).every((v) => typeof v === 'string'), 'FCM n’accepte que du texte dans data');
+});
+
+test('jetons morts', () => {
+  assert.equal(jetonMort('messaging/registration-token-not-registered'), true);
+  assert.equal(jetonMort('messaging/internal-error'), false);
+});

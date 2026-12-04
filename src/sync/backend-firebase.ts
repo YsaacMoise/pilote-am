@@ -7,7 +7,7 @@ import {
   signOut, verifyPasswordResetCode,
 } from 'firebase/auth';
 import {
-  collection, connectFirestoreEmulator, doc, getDocsFromServer, setDoc, initializeFirestore, onSnapshot, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager,
+  collection, connectFirestoreEmulator, deleteDoc, doc, getDocsFromServer, setDoc, initializeFirestore, onSnapshot, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager,
   query, runTransaction, serverTimestamp, Timestamp, waitForPendingWrites, where, writeBatch, type DocumentData,
 } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
@@ -65,6 +65,12 @@ if (EMULATEURS) {
 }
 
 const BATCH = 400;
+
+function connecte() {
+  const u = auth.currentUser;
+  if (!u) throw Object.assign(new Error('Pas de compte connecté'), { code: 'auth/no-current-user' });
+  return u;
+}
 
 // Envois en cours : la requête écoutée ne voit pas les écritures non confirmées, on les compte nous-mêmes.
 let inflight = 0;
@@ -158,6 +164,10 @@ export const backend: Backend = {
       const tout = await m.listAll(m.ref(st, `users/${u.uid}/documents`));
       for (const r of tout.items) await m.deleteObject(r);
     }
+    // T-049 : jetons de notification et rappels du compte.
+    const appareils = await getDocsFromServer(query(collection(fs, 'appareils'), where('uid', '==', u.uid)));
+    const rappels = await getDocsFromServer(query(collection(fs, 'rappels'), where('uid', '==', u.uid)));
+    for (const d of [...appareils.docs, ...rappels.docs]) await deleteDoc(d.ref);
     const snap = await getDocsFromServer(col(u.uid));
     for (let i = 0; i < snap.docs.length; i += BATCH) {
       const b = writeBatch(fs);
@@ -325,6 +335,50 @@ export const backend: Backend = {
     if (!u) return [];
     const { m, st } = await stockage();
     return (await m.listAll(m.ref(st, `users/${u.uid}/documents`))).items.map((r) => r.name);
+  },
+  // T-049 : rappel de départ. Le jeton de notification de ce téléphone et les rappels calculés sur le téléphone.
+  async jetonNotification(cleWebPush, sw) {
+    const m = await import('firebase/messaging');
+    return m.getToken(m.getMessaging(app), { vapidKey: cleWebPush, serviceWorkerRegistration: sw });
+  },
+  async oublierJeton() {
+    const m = await import('firebase/messaging');
+    await m.deleteToken(m.getMessaging(app)).catch(() => false);
+  },
+  async enregistrerAppareil(idAppareil, jeton) {
+    const u = connecte();
+    await setDoc(doc(fs, 'appareils', `${u.uid}_${idAppareil}`), { uid: u.uid, jeton, vu: serverTimestamp() });
+  },
+  async supprimerAppareil(idAppareil) {
+    const u = auth.currentUser;
+    if (!u) return;
+    await deleteDoc(doc(fs, 'appareils', `${u.uid}_${idAppareil}`));
+  },
+  async ecrireRappels(ecrire, effacer) {
+    const u = connecte();
+    const ops = [
+      ...ecrire.map((r) => (b: ReturnType<typeof writeBatch>) => b.set(doc(fs, 'rappels', `${u.uid}_${r.id}`), {
+        uid: u.uid, type: r.type, jour: r.jour, prevue: r.prevue, envoi: Timestamp.fromMillis(r.envoi), n: r.n,
+      })),
+      ...effacer.map((id) => (b: ReturnType<typeof writeBatch>) => b.delete(doc(fs, 'rappels', `${u.uid}_${id}`))),
+    ];
+    for (let i = 0; i < ops.length; i += BATCH) {
+      const b = writeBatch(fs);
+      ops.slice(i, i + BATCH).forEach((f) => f(b));
+      await b.commit();
+    }
+  },
+  async listerRappels() {
+    const u = auth.currentUser;
+    if (!u) return [];
+    const p = `${u.uid}_`;
+    const snap = await getDocsFromServer(query(collection(fs, 'rappels'), where('uid', '==', u.uid)));
+    return snap.docs.map((d) => d.id.slice(p.length));
+  },
+  async rappelEssai() {
+    if (EMULATEURS || ESSAI) throw Object.assign(new Error('Rappels absents des émulateurs et de l\'essai'), { code: 'functions/unavailable' });
+    const { getFunctions, httpsCallable } = await import('firebase/functions');
+    return Number((await httpsCallable(getFunctions(app, 'europe-west9'), 'rappelEssai')()).data) || 0;
   },
   watchShare(id, cb, onError) {
     return onSnapshot(doc(fs, 'partages', id), (snap) => {

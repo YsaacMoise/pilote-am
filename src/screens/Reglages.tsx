@@ -8,6 +8,7 @@ import { getTheme, setTheme, type Theme } from '../theme';
 import { paieToujoursVisible, setPaieToujoursVisible } from '../paie-visible';
 import { cpPeriodStartYear, today } from '../engine/dates';
 import { moinsDe21Ans } from '../engine/conges';
+import { RappelDepart } from './RappelDepart';
 
 declare const __APP_VERSION__: string;
 
@@ -34,6 +35,7 @@ export function Reglages() {
             {s.settings.enfantsACharge > 0 && <Switch label={`J’avais moins de 21 ans le 30 avril ${anneeCP}`} hint="Avant 21 ans, chacun de tes enfants te donne 2 jours, même au-delà de 30 jours. Coche seulement si c’est ton cas." checked={moinsDe21Ans(s.settings.amMoins21Jusqu, anneeCP)} onChange={(v) => saveSettings({ amMoins21Jusqu: v ? anneeCP : (s.settings.amMoins21Jusqu !== undefined && s.settings.amMoins21Jusqu < anneeCP ? s.settings.amMoins21Jusqu : undefined) })} />}
           </fieldset>
         </section>
+        <RappelDepart />
         {avecKm && (
           <section class="card">
             <fieldset>

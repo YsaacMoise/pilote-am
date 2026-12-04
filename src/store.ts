@@ -1,4 +1,5 @@
 // État de l'app en mémoire, écrit dans IndexedDB à chaque changement. Chaque action peut être annulée.
+import type { RappelOuvert } from './rappels-pointage';
 import { useEffect, useState } from 'preact/hooks';
 import * as db from './db';
 import type { AmLeave, Bulletin, Contract, DayRec, Journal, Settings } from './engine/model';
@@ -49,6 +50,16 @@ export function useStore(): State {
     return () => { subs.delete(f); };
   }, []);
   return state;
+}
+
+/**
+ * T-049 : rappel de départ touché dans la notification (jour, heure prévue, heure de l'ouverture). Pendant une heure, ce
+ * départ ouvre les trois choix d'heure dans Aujourd'hui (rappels-pointage.ts, rappelOuvertValide).
+ */
+export let rappelOuvert: RappelOuvert | null = null;
+export function ouvrirRappel(r: RappelOuvert | null) {
+  rappelOuvert = r;
+  emit();
 }
 
 /** Prévient à chaque changement des données (hors écran) ; renvoie la fonction pour arrêter */

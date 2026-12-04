@@ -79,9 +79,26 @@ export interface Backend {
   deleteFile(id: string): Promise<void>;
   /** T-155 : identifiants des fichiers du compte en ligne */
   listFiles(): Promise<string[]>;
+  /**
+   * T-049 : rappel de départ. Jeton de notification de ce téléphone (appareils/{uid}_{idAppareil}), effacé quand l'AM coupe
+   * le rappel. Rappels à envoyer (rappels/{uid}_{id}) : jour, heure prévue, heure d'envoi, nombre d'enfants, rien d'autre.
+   */
+  /** Jeton de notification (Firebase Cloud Messaging) de ce téléphone, lié au service worker de l'app ; puis son oubli */
+  jetonNotification(cleWebPush: string, sw: ServiceWorkerRegistration): Promise<string>;
+  oublierJeton(): Promise<void>;
+  enregistrerAppareil(idAppareil: string, jeton: string): Promise<void>;
+  supprimerAppareil(idAppareil: string): Promise<void>;
+  ecrireRappels(ecrire: RappelEnLigne[], effacer: string[]): Promise<void>;
+  /** Identifiants (sans le préfixe du compte) des rappels du compte encore en ligne */
+  listerRappels(): Promise<string[]>;
+  /** Envoie tout de suite un rappel d'essai aux téléphones du compte ; rend le nombre de téléphones joints */
+  rappelEssai(): Promise<number>;
   /** Lien parent, côté parents (sans compte) : suit le document en direct ; null s'il n'existe pas ou plus */
   watchShare(id: string, cb: (d: SharedDoc | null) => void, onError: (e: unknown) => void): () => void;
 }
+
+/** T-049 : rappel tel qu'il est écrit en ligne (aucun prénom, aucun contrat) */
+export interface RappelEnLigne { id: string; type: 'depart'; jour: string; prevue: string; envoi: number; n: number }
 
 /** Document du lien parent : texte chiffré, vecteur et sel (voir partage/crypto.ts) */
 export interface SharedDoc { v: string; iv: string; salt: string; /** Heure serveur (ms) */ t: number }
