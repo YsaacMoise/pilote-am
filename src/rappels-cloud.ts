@@ -72,7 +72,7 @@ async function envoyerJeton(c: NonNullable<ReturnType<typeof compteBranche>>): P
  */
 async function rafraichirJeton(): Promise<void> {
   const c = compteBranche();
-  if (!c || lsGet(JETON) !== c.uid || lsGet(JETON_JOUR) === today()) return;
+  if (!c || !state.settings.rappelPointage || lsGet(JETON) !== c.uid || lsGet(JETON_JOUR) === today()) return;
   if (!('Notification' in window) || Notification.permission !== 'granted' || !CLE_WEB_PUSH) return;
   await envoyerJeton(c).catch(() => {});
 }

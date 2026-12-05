@@ -1053,8 +1053,6 @@ export async function signOut(force = false): Promise<boolean> {
 /** Supprime le compte et tout ce qu'il contient en ligne. Les données restent sur le téléphone. */
 export async function deleteAccount(password: string) {
   const b = await startCloud();
-  // T-049 : ce téléphone ne reçoit plus les rappels du compte supprimé.
-  await import('./rappels-cloud').then((r) => r.oublierCeTelephone()).catch(() => {});
   detach();
   suppression = true;
   try {
@@ -1069,6 +1067,8 @@ export async function deleteAccount(password: string) {
     }
     throw friendly(e);
   }
+  // T-049 : ce téléphone ne reçoit plus les rappels du compte supprimé (jetons déjà effacés en ligne avec le compte).
+  await import('./rappels-cloud').then((r) => r.oublierCeTelephone()).catch(() => {});
   const uidSupprime = user?.uid;
   for (const k of [LS.linked, LS.last, LS.since, LS.pending, LS.chiffrement, LS.anciens, LS.vus]) lsSet(k, null);
   if (uidSupprime) oublierClesLocales(uidSupprime);
