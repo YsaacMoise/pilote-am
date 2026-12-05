@@ -1,4 +1,4 @@
-// T-049 (demande du DG du 05/12/2026) : rappel de départ. Chaque minute, à Paris (europe-west9, comme la base) :
+// T-049 (demandes du DG du 05/12/2026) : rappels d'arrivée et de départ. Chaque minute, à Paris (europe-west9, comme la base) :
 // lit les rappels dus, les envoie aux téléphones du compte par Firebase Cloud Messaging, puis les efface.
 // Le serveur ne lit aucun planning ni aucune donnée de l'AM : seulement les rappels et les jetons de ses téléphones.
 // Compte de service dédié (docs/rappels.md) : lire et écrire la base, envoyer les messages, écrire les journaux.

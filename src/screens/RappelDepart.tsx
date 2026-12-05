@@ -1,4 +1,4 @@
-// T-049 : réglage du rappel de départ (Réglages). Le module du compte en ligne n'est chargé qu'à l'ouverture de l'écran.
+// T-049 : réglage des rappels d'arrivée et de départ (Réglages). Le module du compte en ligne n'est chargé qu'à l'ouverture de l'écran.
 import { useEffect, useState } from 'preact/hooks';
 import { Switch } from '../ui/kit';
 import { logUsage, toast, useStore } from '../store';
@@ -32,13 +32,13 @@ export function RappelDepart() {
   return (
     <section class="card">
       <fieldset>
-        <legend>Rappel de départ</legend>
+        <legend>Rappels de pointage</legend>
         {etat === 'installer' && <p class="hint">Ouvre Arvela depuis l’écran d’accueil de l’iPhone pour recevoir les rappels. <a href="#/installer">Installer Arvela</a></p>}
         {etat === 'compte' && <p class="hint">Il faut un compte en ligne. <a href="#/compte">Compte</a></p>}
         {etat === 'refuse' && <p class="hint">Les notifications d’Arvela sont refusées sur ce téléphone. Autorise-les dans ses réglages (Notifications, Arvela), puis reviens ici.</p>}
         {(etat === 'coupe' || etat === 'actif') && (
           <Switch
-            label="Me rappeler un départ non noté"
+            label="Me rappeler une arrivée ou un départ non noté"
             hint="5 minutes après l’heure prévue. Le son et la vibration se règlent dans les notifications du téléphone."
             checked={etat === 'actif'}
             onChange={(v) => { if (!occupe) void agir((r) => (v ? r.activerRappels() : r.couperRappels())); }}
@@ -47,7 +47,7 @@ export function RappelDepart() {
         {etat === 'actif' && (
           <button class="btn btn-ghost btn-block" type="button" disabled={occupe} onClick={() => void agir(async (r) => {
             const n = await r.envoyerEssai();
-            return n ? 'Essai envoyé. Il arrive en quelques secondes.' : 'Aucun téléphone à joindre. Coupe puis réactive le rappel.';
+            return n ? 'Essai envoyé. Il arrive en quelques secondes.' : 'Aucun téléphone à joindre. Coupe puis réactive les rappels.';
           })}>{occupe ? 'Envoi…' : 'Envoyer un essai'}</button>
         )}
         {msg && <p class="hint" role="status">{msg}</p>}
@@ -77,7 +77,7 @@ export function BoutonRappel() {
       void rappels().then(async (r) => {
         try {
           await r.activerRappels();
-          toast('Rappel activé : 5 minutes après chaque départ prévu non noté.');
+          toast('Rappels activés : 5 minutes après chaque arrivée ou départ prévu non noté.');
         } catch (e) {
           toast((e as Error).message || 'Ça n’a pas marché. Réessaie avec du réseau.');
         } finally {

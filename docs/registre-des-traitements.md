@@ -28,7 +28,7 @@ Arvela a deux rôles (répartition retenue, à faire valider : voir docs/points-
 
 | Prestataire | Rôle | Lieu des données | Cadre contractuel | Traitements concernés |
 |---|---|---|---|---|
-| Google (Firebase et Google Cloud). Entité contractante à relever dans la console (Google Ireland Limited selon les mentions légales) | Base Firestore et ses sauvegardes ; Cloud Storage pour Firebase (coffre de documents, T-155) ; Firebase Authentication ; Firebase Hosting ; envoi des e-mails de compte | Firestore, sauvegardes et stockage des fichiers : Paris (europe-west9). Authentication : États-Unis (page « Privacy and Security in Firebase »). Hosting : service mondial | Conditions de traitement des données Google (Firebase et Google Cloud) acceptées. Transferts : certification de Google LLC au cadre UE–États-Unis (Data Privacy Framework) et clauses contractuelles types des conditions Google | A1, A4, A6, B1, B2, B3 |
+| Google (Firebase et Google Cloud). Entité contractante à relever dans la console (Google Ireland Limited selon les mentions légales) | Base Firestore et ses sauvegardes ; Cloud Storage pour Firebase (coffre de documents, T-155) ; Firebase Authentication ; Firebase Hosting ; envoi des e-mails de compte ; Firebase Cloud Messaging (rappels de pointage, T-049) | Firestore, sauvegardes et stockage des fichiers : Paris (europe-west9). Authentication : États-Unis (page « Privacy and Security in Firebase »). Hosting : service mondial | Conditions de traitement des données Google (Firebase et Google Cloud) acceptées. Transferts : certification de Google LLC au cadre UE–États-Unis (Data Privacy Framework) et clauses contractuelles types des conditions Google | A1, A4, A6, A7, B1, B2, B3 |
 | Google (reCAPTCHA Enterprise, via Firebase App Check) | Évaluation anti-robots | Infrastructure Google, hors UE possible | Google agit comme sous-traitant pour reCAPTCHA depuis le 2 avril 2026 (conditions Google Cloud) | A3 |
 | PostHog (PostHog Inc., hébergement UE) | Mesure d’usage | Francfort (région UE) | Accord de traitement signé ; il intègre les clauses contractuelles types (décision 2021/914, module 2) et mentionne l’adhésion de PostHog Inc. au Data Privacy Framework ; réutilisation pour l’entraînement d’IA refusée | A2 |
 | OVHcloud | Nom de domaine arvela.fr, DNS ; boîte contact@arvela.fr (Zimbra) ; envoi des e-mails de la copie scellée par cette boîte (SMTP, depuis les fonctions serveur, depuis le 26/11/2026) | France / UE | Accord de traitement intégré au contrat OVHcloud | A4 (e-mails de la copie scellée), A5 (courriels reçus sur contact@), aucun accès au contenu de l’app |
@@ -129,6 +129,19 @@ Constatées dans le code et la configuration le 4 novembre 2026.
 | Transferts hors UE | Non pour la base. Pour les e-mails : selon la messagerie de destination de la redirection (à préciser quand l’adresse sera créée) |
 | Durées | Remarques : tant que le compte existe. Exports et e-mails : durée proposée, à appliquer par l’éditeur : jusqu’à la fin du test, puis 1 an au plus pour suivre les corrections |
 | Sécurité | Remplacement des noms dans l’export ; aperçu exact de l’export avant envoi (écran Données du pilote) |
+
+## A7. Rappels d’arrivée et de départ (T-049, 5 décembre 2026)
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Prévenir l’AM, sur les téléphones où elle l’a activé, 5 minutes après une arrivée ou un départ prévu qui n’est pas noté, pour que ses heures soient justes |
+| Base légale | Exécution du contrat (article 6.1.b) : fonction demandée par l’AM, éteinte par défaut, coupée par elle dans Réglages |
+| Personnes concernées | Utilisatrices. Aucun enfant ni parent n’est nommé |
+| Données | Collection `appareils` : identifiant du compte, jeton de notification du téléphone, date de dernière ouverture. Collection `rappels` : identifiant du compte, jour, heure prévue, type (arrivée ou départ), heure d’envoi, nombre d’enfants concernés. Le calcul est fait sur le téléphone ; aucun prénom, nom, contrat ni planning n’est envoyé. Message reçu : titre et texte fixes (« Départ prévu à 17 h 30 ») |
+| Destinataires | Google (Firebase Cloud Messaging, fonction serveur `rappelsEnvoi` à Paris, compte de service dédié `arvela-rappels`). Le message passe ensuite par le service de notification du téléphone (Apple pour l’iPhone, Google pour Android) ; il est chiffré pour le téléphone (norme Web Push), ce service ne peut pas le lire |
+| Transferts hors UE | Possibles pour Firebase Cloud Messaging et le service de notification du téléphone. Mêmes garanties qu’en A1 |
+| Durées | Rappel : effacé dès l’envoi, ou 15 minutes après l’heure prévue sans envoi ; jamais plus de 4 jours à l’avance (règle de la base). Jeton : effacé quand l’AM coupe les rappels, se déconnecte ou supprime son compte, refusé par le service de notification, ou après 60 jours sans ouverture de l’app |
+| Sécurité | Règles de la base : chaque compte ne lit et n’écrit que ses jetons et ses rappels, champs fixés, identifiant du rappel tiré de son contenu (tests/rules, cas 54 à 73). Mesure d’usage : événements `rappel_*` sans contenu |
 
 ## A6. Journaux techniques du site
 
@@ -269,3 +282,4 @@ Ce que le nombre de jours peut laisser deviner (durées de src/engine/evenements
 | 30 novembre 2026 | T-149 : inventaire des données des contrats complété (`declares`, `declaresValeurs`) ; l’avis « le mois a changé » compare les valeurs des cases, pas leur mise en forme. T-147 : accueil occasionnel, jours prévus du mois en cours estimés dans les cases ; aucune donnée nouvelle |
 | 1er décembre 2026 | T-157 : bulletins de salaire au coffre, avec le mois payé ; rangement par catégorie et écran « Mes documents » (section B2 bis). Rien dans la mesure d’usage |
 | 1er décembre 2026 | T-155 : coffre de documents du contrat (section B2 bis) : fichiers chiffrés sur le téléphone, stockés à Paris (Cloud Storage pour Firebase, nouveau service du sous-traitant Google), règles du stockage publiées et testées. Rien dans la mesure d’usage |
+| 5 décembre 2026 | T-049 : rappels d’arrivée et de départ (section A7). Jetons de notification et rappels sans prénom en base (collections `appareils` et `rappels`), fonction d’envoi à Paris, Firebase Cloud Messaging ajouté au sous-traitant Google. Effacés à la coupure, à la déconnexion et à la suppression du compte |

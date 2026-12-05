@@ -436,7 +436,7 @@ export function msAvantMinuteSuivante(nowMs: number): number {
  * « choix » : le seuil est passé entre deux réévaluations de l'écran ; rien n'est enregistré, les trois choix s'ouvrent.
  * « direct » : l'heure de l'appui est notée, comme avant T-048.
  */
-export function decisionAppui(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, heureGeste: string, rappel?: { prevue: string } | null): 'choix' | 'direct' {
+export function decisionAppui(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, heureGeste: string, rappel?: { type: 'arrivee' | 'depart'; prevue: string } | null): 'choix' | 'direct' {
   return choixPointage(planned, na, heureGeste, rappel) ? 'choix' : 'direct';
 }
 
@@ -461,15 +461,15 @@ export function minutesPayeesEnPlus(ctx: Ctx, day: string, idx: number, heureDep
  * Choix à proposer pour la plage à pointer (celle de nextAction), ou null : rien ne change (avant le seuil,
  * plage sans heure prévue, accueil imprévu, rien à pointer).
  */
-export function choixPointage(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, maintenant: string, rappel?: { prevue: string } | null): ChoixPointage | null {
+export function choixPointage(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, maintenant: string, rappel?: { type: 'arrivee' | 'depart'; prevue: string } | null): ChoixPointage | null {
   if (!na) return null;
   const plage = planned[na.idx];
   if (!plage) return null;
   const prevue = na.kind === 'a' ? plage.start : plage.end;
   const ecartMin = minutes(maintenant) - minutes(prevue);
-  // T-049 : ouvert depuis le rappel de ce départ : les trois choix dès que l'heure prévue est passée (pas de minutes payées
-  // en trop pour un départ noté en retard à cause du rappel).
-  if (na.kind === 'd' && rappel && rappel.prevue === plage.end && ecartMin > 0) return { kind: na.kind, idx: na.idx, prevue, maintenant, ecartMin };
+  // T-049 : ouvert depuis le rappel de cette arrivée ou de ce départ : les trois choix dès que l'heure prévue est passée
+  // (pas de minutes payées en trop pour un pointage fait en retard à cause du rappel).
+  if (rappel && rappel.type === (na.kind === 'a' ? 'arrivee' : 'depart') && rappel.prevue === prevue && ecartMin > 0) return { kind: na.kind, idx: na.idx, prevue, maintenant, ecartMin };
   const seuil = na.kind === 'a' ? SEUIL_ARRIVEE_MIN : SEUIL_DEPART_MIN;
   const tropTot = na.kind === 'a' && -ecartMin > SEUIL_AVANCE_MIN;
   if (ecartMin <= seuil && !tropTot) return null;
@@ -647,7 +647,7 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
         run: () => {
           // R1 : seuil passé depuis le dernier rendu : rien n'est noté, les trois choix s'ouvrent.
           const heure = nowHHMM();
-          if (relireQuestion() || decisionAppui(di.planned, na, heure, rappelOuvertValide(rappelOuvert, day, Date.now())) === 'choix') { setFiche('choix'); return; }
+          if (relireQuestion() || decisionAppui(di.planned, na, heure, rappel) === 'choix') { setFiche('choix'); return; }
           void enregistrer(heure, null);
         },
       };

@@ -2,7 +2,7 @@ import { render } from 'preact';
 import './styles.css';
 import { App } from './app';
 import { activeContracts, ctxFor, load, logUsage, ouvrirRappel, state, toast } from './store';
-import { departsDejaNotes, heureTexte, lireAdresseRappel } from './rappels-pointage';
+import { dejaNotes, heureTexte, lireAdresseRappel } from './rappels-pointage';
 import { clearLegacyDemo, getAll, isDemo } from './db';
 import { seedDemo } from './demo';
 import { hasCloudAccount } from './cloud-state';
@@ -23,7 +23,7 @@ if (ESSAI) {
 
 applyTheme();
 
-/** T-049 : le départ visé par le rappel ouvre les trois choix ; « Déjà noté » si le départ l'est déjà (Today). */
+/** T-049 : l'arrivée ou le départ visé par le rappel ouvre les trois choix ; « Déjà noté » s'il l'est déjà. */
 function ouvrirDepuisRappel(search: string) {
   const nav = navigator as Navigator & { clearAppBadge?: () => Promise<void> };
   nav.clearAppBadge?.().catch(() => {});
@@ -33,9 +33,9 @@ function ouvrirDepuisRappel(search: string) {
   if (location.hash && location.hash !== '#/') location.hash = '#/';
   ouvrirRappel(r);
   logUsage('rappel_ouvert', 'aujourdhui');
-  const deja = departsDejaNotes(activeContracts(r.jour).map((c) => ctxFor(c, r.jour)), r);
+  const deja = dejaNotes(activeContracts(r.jour).map((c) => ctxFor(c, r.jour)), r);
   if (deja) {
-    toast(`Déjà noté : départ à ${deja.map(heureTexte).join(', ')}.`);
+    toast(`Déjà noté : ${r.type === 'arrivee' ? 'arrivée' : 'départ'} à ${deja.map(heureTexte).join(', ')}.`);
     logUsage('rappel_deja_note', 'aujourdhui');
   }
 }
@@ -77,7 +77,7 @@ async function start() {
     return;
   }
   render(<App />, document.getElementById('app')!);
-  // T-049 : Arvela ouverte en touchant un rappel de départ (adresse ?rappel=…), ou revenue au premier plan par ce rappel.
+  // T-049 : Arvela ouverte en touchant un rappel d'arrivée ou de départ (adresse ?rappel=…), ou revenue au premier plan par ce rappel.
   ouvrirDepuisRappel(location.search);
   navigator.serviceWorker?.addEventListener('message', (e) => {
     const d = e.data as { type?: string; url?: string } | null;

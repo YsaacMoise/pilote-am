@@ -52,7 +52,7 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// T-049 : rappel de départ. Le serveur envoie un message de données (Firebase Cloud Messaging) sans prénom : jour, heure
+// T-049 : rappels d'arrivée et de départ. Le serveur envoie un message de données (Firebase Cloud Messaging) sans prénom : jour, heure
 // prévue, titre et texte. Une notification est toujours affichée (iOS l'exige pour chaque message reçu). Une notification par
 // plage : la même étiquette remplace l'ancienne au lieu de l'empiler.
 self.addEventListener('push', (event) => {
@@ -61,13 +61,14 @@ self.addEventListener('push', (event) => {
   const d = (m && m.data) || m || {};
   const jour = /^\d{4}-\d{2}-\d{2}$/.test(d.jour || '') ? d.jour : '';
   const h = /^\d{4}$/.test(d.h || '') ? d.h : '';
+  const type = d.type === 'arrivee' ? 'arrivee' : 'depart';
   const titre = typeof d.titre === 'string' && d.titre ? d.titre.slice(0, 80) : 'Arvela';
   const corps = typeof d.corps === 'string' ? d.corps.slice(0, 160) : '';
-  const url = new URL(jour && h ? `./?rappel=depart&j=${jour}&h=${h}` : './', self.registration.scope).href;
+  const url = new URL(jour && h ? `./?rappel=${type}&j=${jour}&h=${h}` : './', self.registration.scope).href;
   event.waitUntil(Promise.all([
     self.registration.showNotification(titre, {
       body: corps,
-      tag: jour && h ? `rappel-${jour}-${h}` : 'rappel-essai',
+      tag: jour && h ? `rappel-${type}-${jour}-${h}` : 'rappel-essai',
       icon: new URL('./icons/icon-192.png', self.registration.scope).href,
       badge: new URL('./icons/icon-192.png', self.registration.scope).href,
       requireInteraction: true,
@@ -78,7 +79,7 @@ self.addEventListener('push', (event) => {
   ]));
 });
 
-// Toucher la notification : Arvela s'ouvre (ou revient au premier plan) sur l'écran Aujourd'hui, au départ visé.
+// Toucher la notification : Arvela s'ouvre (ou revient au premier plan) sur l'écran Aujourd'hui, au pointage visé.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || self.registration.scope;

@@ -1,4 +1,4 @@
-// T-049 : rappel de départ, côté téléphone (chargé avec le compte en ligne).
+// T-049 : rappels d'arrivée et de départ, côté téléphone (chargé avec le compte en ligne).
 // - Activer : autorisation du téléphone (après un geste de l'AM), jeton de notification de ce téléphone, réglage du compte.
 // - Tenir la liste : à chaque changement des données (pointage, journée, absence, contrat), la liste des rappels des
 //   3 prochains jours est recalculée (rappels-pointage.ts) et seul l'écart part en ligne.
@@ -36,7 +36,7 @@ export function etatRappel(): EtatRappel {
   if (!('Notification' in window) || !('PushManager' in window)) return 'indisponible';
   if (!compteBranche()) return 'compte';
   if (Notification.permission === 'denied') return 'refuse';
-  return state.settings.rappelDepart && lsGet(JETON) && Notification.permission === 'granted' ? 'actif' : 'coupe';
+  return state.settings.rappelPointage && lsGet(JETON) && Notification.permission === 'granted' ? 'actif' : 'coupe';
 }
 
 /** « Activer » : appelé directement par l'appui (iOS n'accepte la demande d'autorisation qu'après un geste). */
@@ -52,14 +52,14 @@ export async function activerRappels(): Promise<void> {
   const jeton = await c.be.jetonNotification(CLE_WEB_PUSH, sw);
   await c.be.enregistrerAppareil(deviceId(), jeton);
   lsSet(JETON, c.uid);
-  saveSettings({ rappelDepart: true });
+  saveSettings({ rappelPointage: true });
   logUsage('rappel_active', 'reglages');
   await tenirListe(true);
 }
 
 /** « Couper » : ce téléphone ne reçoit plus rien, et plus aucun rappel n'est gardé en ligne pour le compte. */
 export async function couperRappels(): Promise<void> {
-  saveSettings({ rappelDepart: false });
+  saveSettings({ rappelPointage: false });
   await oublierCeTelephone();
   const c = compteBranche();
   if (c) {
@@ -107,7 +107,7 @@ export async function tenirListe(relire = false): Promise<void> {
   if (enCours) { aRefaire = true; return enCours; }
   enCours = (async () => {
     const c = compteBranche();
-    if (!c || !state.settings.rappelDepart || isDemo()) return;
+    if (!c || !state.settings.rappelPointage || isDemo()) return;
     const maintenant = Date.now();
     const jour = today();
     const voulus = rappelsAPlanifier(activeContracts(jour).map((x) => ctxFor(x)), jour, maintenant);
@@ -138,13 +138,13 @@ export function suivreRappels(): void {
   if (branche) return;
   branche = true;
   subscribe(() => {
-    if (!state.settings.rappelDepart) return;
+    if (!state.settings.rappelPointage) return;
     clearTimeout(minuterie);
     minuterie = setTimeout(() => void tenirListe(), 2000);
   });
   // À chaque retour dans l'app (le téléphone la garde en arrière-plan), la liste est refaite : le jour a pu changer.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && state.settings.rappelDepart) void tenirListe();
+    if (document.visibilityState === 'visible' && state.settings.rappelPointage) void tenirListe();
   });
   void tenirListe(true);
 }

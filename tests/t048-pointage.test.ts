@@ -253,7 +253,8 @@ describe('T-048 R1 : le choix est recalculé à l’heure de l’appui', () => {
   });
   it('le bouton simple passe par decisionAppui avant d’enregistrer', () => {
     const src = readFileSync('src/screens/Today.tsx', 'utf8');
-    expect(src).toContain("if (relireQuestion() || decisionAppui(di.planned, na, heure) === 'choix') { setFiche('choix'); return; }");
+    // T-049 : le rappel ouvert (arrivée ou départ visé) est passé à la même décision.
+    expect(src).toContain("if (relireQuestion() || decisionAppui(di.planned, na, heure, rappel) === 'choix') { setFiche('choix'); return; }");
   });
   it('minuterie calée sur le début de la minute suivante', () => {
     const base = Date.UTC(2026, 10, 23, 8, 0, 0);

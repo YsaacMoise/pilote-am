@@ -23,6 +23,8 @@ const IV = 'iviviviviviviviv';
 const SEL = 'selselselselselselsel_';
 const lien = (owner = 'alice') => ({ owner, v: 'texte-chiffre', iv: IV, salt: SEL, t: serverTimestamp() });
 const tombe = (owner = 'alice') => ({ owner, revoque: true, t: serverTimestamp() });
+const appareil = (uid = 'alice') => ({ uid, jeton: 'jeton-fcm', vu: serverTimestamp() });
+const rappel = (x = {}) => ({ uid: 'alice', type: 'depart', jour: '2026-12-07', prevue: '17:30', envoi: Timestamp.fromMillis(Date.now() + 3600000), n: 1, ...x });
 const bon = (k = 'c1') => ({ s: 'contracts', k, v: '{"child":"Léo"}', t: serverTimestamp(), d: 'appareil-1' });
 
 // Une donnée existante d'Alice, posée hors règles
@@ -100,6 +102,27 @@ const cas = [
   ['51. Bob ne peut pas recréer un lien coupé', () => assertFails(setDoc(doc(bob, `partages/${P1}`), lien('bob')))],
   ['52. Bob ne peut pas poser de pierre tombale sur le lien d’Alice', () => assertFails(setDoc(doc(bob, `partages/${P0}`), tombe('bob')))],
   ['53. Pierre tombale avec contenu en plus : refusée', () => assertFails(setDoc(doc(alice, `partages/${P0}`), { ...tombe(), v: 'x' }))],
+  // T-049 : jetons de notification et rappels d'arrivée et de départ.
+  ['54. Alice enregistre le jeton de son téléphone', () => assertSucceeds(setDoc(doc(alice, 'appareils/alice_abcd1234efgh'), appareil()))],
+  ['55. Alice relit son jeton', () => assertSucceeds(getDoc(doc(alice, 'appareils/alice_abcd1234efgh')))],
+  ['56. Alice liste ses téléphones', () => assertSucceeds(getDocs(query(collection(alice, 'appareils'), where('uid', '==', 'alice'))))],
+  ['57. Bob lit le jeton d’Alice : refusé', () => assertFails(getDoc(doc(bob, 'appareils/alice_abcd1234efgh')))],
+  ['58. Bob liste les téléphones d’Alice : refusé', () => assertFails(getDocs(query(collection(bob, 'appareils'), where('uid', '==', 'alice'))))],
+  ['59. Bob écrit un jeton au nom d’Alice : refusé', () => assertFails(setDoc(doc(bob, 'appareils/alice_zzzz1234'), appareil('alice')))],
+  ['60. Jeton avec un champ en plus : refusé', () => assertFails(setDoc(doc(alice, 'appareils/alice_abcd1234efgh'), { ...appareil(), prenom: 'Léo' }))],
+  ['61. Anonyme écrit un jeton : refusé', () => assertFails(setDoc(doc(anon, 'appareils/alice_abcd1234efgh'), appareil()))],
+  ['62. Alice écrit un rappel de départ', () => assertSucceeds(setDoc(doc(alice, 'rappels/alice_2026-12-07_1730_depart'), rappel()))],
+  ['63. Alice écrit un rappel d’arrivée', () => assertSucceeds(setDoc(doc(alice, 'rappels/alice_2026-12-07_0815_arrivee'), rappel({ type: 'arrivee', prevue: '08:15' })))],
+  ['64. Alice liste ses rappels', () => assertSucceeds(getDocs(query(collection(alice, 'rappels'), where('uid', '==', 'alice'))))],
+  ['65. Bob liste les rappels d’Alice : refusé', () => assertFails(getDocs(query(collection(bob, 'rappels'), where('uid', '==', 'alice'))))],
+  ['66. Bob efface un rappel d’Alice : refusé', () => assertFails(deleteDoc(doc(bob, 'rappels/alice_2026-12-07_1730_depart')))],
+  ['67. Rappel avec un prénom : refusé', () => assertFails(setDoc(doc(alice, 'rappels/alice_2026-12-07_1730_depart'), { ...rappel(), prenom: 'Léo' }))],
+  ['68. Identifiant qui ne suit pas le contenu : refusé', () => assertFails(setDoc(doc(alice, 'rappels/alice_2026-12-07_1800_depart'), rappel()))],
+  ['69. Envoi à plus de 4 jours : refusé', () => assertFails(setDoc(doc(alice, 'rappels/alice_2026-12-07_1730_depart'), rappel({ envoi: Timestamp.fromMillis(Date.now() + 5 * 86400000) })))],
+  ['70. Nombre d’enfants à 0 : refusé', () => assertFails(setDoc(doc(alice, 'rappels/alice_2026-12-07_1730_depart'), rappel({ n: 0 })))],
+  ['71. Type inconnu : refusé', () => assertFails(setDoc(doc(alice, 'rappels/alice_2026-12-07_1730_autre'), rappel({ type: 'autre' })))],
+  ['72. Alice efface son rappel', () => assertSucceeds(deleteDoc(doc(alice, 'rappels/alice_2026-12-07_1730_depart')))],
+  ['73. Alice efface son jeton', () => assertSucceeds(deleteDoc(doc(alice, 'appareils/alice_abcd1234efgh')))],
 ];
 
 let ok = 0;

@@ -80,7 +80,7 @@ export interface Backend {
   /** T-155 : identifiants des fichiers du compte en ligne */
   listFiles(): Promise<string[]>;
   /**
-   * T-049 : rappel de départ. Jeton de notification de ce téléphone (appareils/{uid}_{idAppareil}), effacé quand l'AM coupe
+   * T-049 : rappels d'arrivée et de départ. Jeton de notification de ce téléphone (appareils/{uid}_{idAppareil}), effacé quand l'AM coupe
    * le rappel. Rappels à envoyer (rappels/{uid}_{id}) : jour, heure prévue, heure d'envoi, nombre d'enfants, rien d'autre.
    */
   /** Jeton de notification (Firebase Cloud Messaging) de ce téléphone, lié au service worker de l'app ; puis son oubli */
@@ -98,7 +98,7 @@ export interface Backend {
 }
 
 /** T-049 : rappel tel qu'il est écrit en ligne (aucun prénom, aucun contrat) */
-export interface RappelEnLigne { id: string; type: 'depart'; jour: string; prevue: string; envoi: number; n: number }
+export interface RappelEnLigne { id: string; type: 'arrivee' | 'depart'; jour: string; prevue: string; envoi: number; n: number }
 
 /** Document du lien parent : texte chiffré, vecteur et sel (voir partage/crypto.ts) */
 export interface SharedDoc { v: string; iv: string; salt: string; /** Heure serveur (ms) */ t: number }
