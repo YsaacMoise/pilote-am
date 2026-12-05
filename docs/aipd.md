@@ -164,6 +164,15 @@ Effet sur les durées : le contenu du lien d’un contrat terminé est effacé 2
 
 Risque 1 (accès illégitime) : le stockage n’a que du texte chiffré ; les règles du stockage limitent chaque compte à ses fichiers (18 cas testés sur l’émulateur). Risque 2 (modification) : un fichier ne se remplace pas, l’étiquette AES-GCM refuse un fichier altéré ou déplacé. Risque 3 (disparition) : le fichier n’est pas dans les sauvegardes quotidiennes de la base ; la clé est protégée par la clé de secours, Face ID et la copie scellée chez Arvela (T-125) ; l’AM peut enregistrer chaque document sur son téléphone. Limite connue : un fichier chiffré avec une ancienne clé du coffre ne se lit que sur un appareil qui garde cette ancienne clé.
 
+### 2 octies. Rappels d’arrivée et de départ (T-049, 5 décembre 2026)
+
+| Donnée | Données sensibles ? | Minimisation | Base légale proposée | Sur le lien des parents |
+|---|---|---|---|---|
+| Jeton de notification d’un téléphone (`appareils`) | Non | Un par téléphone qui a activé les rappels ; renvoyé une fois par jour à l’ouverture ; effacé à la coupure (tous les téléphones du compte), à la déconnexion, à la suppression du compte et après 60 jours sans ouverture | Exécution du contrat (Arvela, registre A7) | Non |
+| Rappel prévu (`rappels` : jour, heure prévue, arrivée ou départ, heure d’envoi, nombre d’enfants) | Non | Calculé sur le téléphone ; ni prénom, ni nom, ni contrat, ni planning ; 8 jours à l’avance au plus, heure d’envoi liée à l’heure prévue ; effacé dès l’envoi | Exécution du contrat | Non |
+
+Risque 1 (accès illégitime) : un tiers qui lirait un rappel n’apprendrait qu’une heure de travail d’une AM, sans enfant nommé ; les règles de la base limitent chaque compte à ses documents (25 cas testés sur l’émulateur) ; un compte ne peut pas remplir la base de rappels dus tout de suite (heure d’envoi liée à l’heure prévue, 4 envois par minute et par compte au plus). Le message est chiffré jusqu’au téléphone (Web Push). Risque 2 (modification) : un rappel faux ne change aucune heure ; l’AM choisit elle-même l’heure à noter. Risque 3 (disparition) : sans effet sur les données ; le pointage reste possible sans rappel. Limite connue : un rappel peut arriver alors que l’enfant est encore là (parent en retard) ; le texte dit seulement que rien n’est noté.
+
 ### Mesures existantes (vérifiées dans le code et la configuration)
 
 - Cloisonnement par compte dans firestore.rules, schéma contrôlé, matrice de cas exécutée sur l’émulateur à chaque envoi de code.

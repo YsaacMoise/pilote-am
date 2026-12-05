@@ -1,7 +1,8 @@
 import { render } from 'preact';
 import './styles.css';
 import { App } from './app';
-import { load, state, toast } from './store';
+import { activeContracts, ctxFor, load, logUsage, ouvrirRappel, state, toast } from './store';
+import { dejaNotes, heureTexte, lireAdresseRappel } from './rappels-pointage';
 import { clearLegacyDemo, getAll, isDemo } from './db';
 import { seedDemo } from './demo';
 import { hasCloudAccount } from './cloud-state';
@@ -21,6 +22,23 @@ if (ESSAI) {
 }
 
 applyTheme();
+
+/** T-049 : l'arrivée ou le départ visé par le rappel ouvre les trois choix ; « Déjà noté » s'il l'est déjà. */
+function ouvrirDepuisRappel(search: string) {
+  const nav = navigator as Navigator & { clearAppBadge?: () => Promise<void> };
+  nav.clearAppBadge?.().catch(() => {});
+  const r = lireAdresseRappel(search, Date.now());
+  if (!r) return;
+  if (location.search) history.replaceState(null, '', location.pathname + (location.hash || '#/'));
+  if (location.hash && location.hash !== '#/') location.hash = '#/';
+  ouvrirRappel(r);
+  logUsage('rappel_ouvert', 'aujourdhui');
+  const deja = dejaNotes(activeContracts(r.jour).map((c) => ctxFor(c, r.jour)), r);
+  if (deja) {
+    toast(`Déjà noté : ${r.type === 'arrivee' ? 'arrivée' : 'départ'} à ${deja.map(heureTexte).join(', ')}.`);
+    logUsage('rappel_deja_note', 'aujourdhui');
+  }
+}
 
 /** Lien parent « #/p/{id}.{secret} » : la fin du lien, ou null */
 function parentLink(): string | null {
@@ -59,6 +77,12 @@ async function start() {
     return;
   }
   render(<App />, document.getElementById('app')!);
+  // T-049 : Arvela ouverte en touchant un rappel d'arrivée ou de départ (adresse ?rappel=…), ou revenue au premier plan par ce rappel.
+  ouvrirDepuisRappel(location.search);
+  navigator.serviceWorker?.addEventListener('message', (e) => {
+    const d = e.data as { type?: string; url?: string } | null;
+    if (d?.type === 'rappel' && typeof d.url === 'string') { try { ouvrirDepuisRappel(new URL(d.url).search); } catch { /* adresse illisible */ } }
+  });
   // Compte en ligne déjà branché sur ce téléphone : on reprend la copie (Firebase chargé seulement dans ce cas).
   if (!isDemo() && hasCloudAccount()) import('./cloud').then((c) => c.startCloud()).catch(() => {});
   // Mesure d'usage des utilisatrices : active sauf refus dans Réglages ; après un refus, on efface toute trace.

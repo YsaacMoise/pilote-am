@@ -35,7 +35,8 @@
     ]
   },
   "functions": [
-    { "source": "functions", "codebase": "sequestre", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "stats"] },
-    { "source": "functions/stats", "codebase": "stats", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "test"] }
+    { "source": "functions", "codebase": "sequestre", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "stats", "rappels"] },
+    { "source": "functions/stats", "codebase": "stats", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "test"] },
+    { "source": "functions/rappels", "codebase": "rappels", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "test"] }
   ]
 }

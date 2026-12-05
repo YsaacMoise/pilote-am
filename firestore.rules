@@ -63,5 +63,49 @@ service cloud.firestore {
       allow update: if isOwnerOf() && resource.data.get('revoque', false) != true && (validShare() || tombstone());
       allow delete: if false;
     }
+
+    // T-049 : rappels d'arrivée et de départ.
+    // appareils/{uid}_{appareil} : jeton de notification d'un téléphone de l'AM (rien d'autre que le compte et la date).
+    match /appareils/{id} {
+      function siens() {
+        return request.auth != null && id.matches('^' + request.auth.uid + '_[a-z0-9]{8,40}$');
+      }
+      allow get, delete: if siens();
+      allow list: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if siens()
+        && request.resource.data.keys().hasOnly(['uid', 'jeton', 'vu'])
+        && request.resource.data.keys().hasAll(['uid', 'jeton', 'vu'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.jeton is string && request.resource.data.jeton.size() > 0 && request.resource.data.jeton.size() <= 4096
+        && request.resource.data.vu == request.time;
+    }
+    // rappels/{uid}_{jour}_{HHMM}_{type} : jour, heure prévue, heure d'envoi (8 jours au plus), nombre d'enfants. Aucun prénom.
+    // L'heure d'envoi suit le jour et l'heure prévue (heure du téléphone : de UTC-12 à UTC+14), pour qu'un compte ne puisse
+    // pas écrire des milliers de rappels dus tout de suite.
+    match /rappels/{id} {
+      function siens() {
+        return request.auth != null && id.matches('^' + request.auth.uid + '_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}_(arrivee|depart)$');
+      }
+      function prevueUtc(d) {
+        return timestamp.date(int(d.jour[0:4]), int(d.jour[5:7]), int(d.jour[8:10]))
+          + duration.value(int(d.prevue[0:2]) * 60 + int(d.prevue[3:5]) + 5, 'm');
+      }
+      allow get, delete: if siens();
+      allow list: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if siens()
+        && request.resource.data.keys().hasOnly(['uid', 'type', 'jour', 'prevue', 'envoi', 'n'])
+        && request.resource.data.keys().hasAll(['uid', 'type', 'jour', 'prevue', 'envoi', 'n'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type in ['arrivee', 'depart']
+        && id == request.auth.uid + '_' + request.resource.data.jour + '_' + request.resource.data.prevue.replace(':', '') + '_' + request.resource.data.type
+        && request.resource.data.jour.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.prevue.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && request.resource.data.envoi is timestamp
+        && request.resource.data.envoi > request.time - duration.value(1, 'h')
+        && request.resource.data.envoi < request.time + duration.value(8, 'd')
+        && request.resource.data.envoi >= prevueUtc(request.resource.data) - duration.value(14, 'h')
+        && request.resource.data.envoi <= prevueUtc(request.resource.data) + duration.value(12, 'h')
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 20;
+    }
   }
 }

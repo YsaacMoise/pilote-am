@@ -511,6 +511,11 @@ export interface Settings {
   onboarded?: boolean;
   /** Écran Aujourd'hui en liste compacte (tous les enfants visibles d'un coup) */
   compact?: boolean;
+  /**
+   * T-049 : rappels d’arrivée et de départ activés pour le compte (gardé avec les réglages, donc sur tous ses téléphones : chacun tient la liste
+   * des rappels à jour ; seuls les téléphones qui ont donné leur autorisation les reçoivent).
+   */
+  rappelPointage?: boolean;
   /** Conditions d'utilisation acceptées : version (CONDITIONS_VERSION de legal.ts) et date (AAAA-MM-JJ). Copié dans le compte. */
   conditionsAcceptees?: { version: string; date: string };
   /**
