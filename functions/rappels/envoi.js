@@ -55,12 +55,35 @@ export function message(jeton, r) {
 export function messageEssai(jeton) {
   return {
     token: jeton,
-    data: { titre: 'Rappel d’essai', corps: 'Les rappels de départ arrivent bien sur ce téléphone.' },
+    data: { titre: 'Rappel d’essai', corps: 'Les rappels arrivent bien sur ce téléphone.' },
     webpush: { headers: { TTL: String(TTL_S), Urgency: 'high' } },
   };
 }
 
 /** Jeton refusé définitivement par Firebase Cloud Messaging : à effacer. */
 export function jetonMort(code) {
-  return code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token' || code === 'messaging/invalid-argument';
+  // Pas « invalid-argument » : un message mal formé effacerait sinon les jetons de toutes les AM (relecture du 05/12/2026).
+  return code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token';
+}
+
+/** Rappels envoyés au plus par compte et par minute : une AM n'en a jamais plus de 2 à la même minute. Le reste est jeté. */
+export const MAX_PAR_COMPTE = 4;
+
+/**
+ * Tri d'une page de rappels dus : ce qui part, ce qui est jeté (mal formé, trop tard, ou au-delà du plafond d'un compte qui
+ * remplirait la base). Le plafond protège les rappels des autres AM.
+ */
+export function trier(docs, maintenant) {
+  const parCompte = new Map();
+  const envoyer = [];
+  const jeter = [];
+  for (const { id, data } of docs) {
+    const r = lireRappel(id, data);
+    if (!r || decision(r, maintenant) !== 'envoyer') { jeter.push(id); continue; }
+    const n = (parCompte.get(r.uid) ?? 0) + 1;
+    parCompte.set(r.uid, n);
+    if (n > MAX_PAR_COMPTE) jeter.push(id);
+    else envoyer.push(r);
+  }
+  return { envoyer, jeter };
 }

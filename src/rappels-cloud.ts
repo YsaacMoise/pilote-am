@@ -3,16 +3,18 @@
 // - Tenir la liste : à chaque changement des données (pointage, journée, absence, contrat), la liste des rappels des
 //   3 prochains jours est recalculée (rappels-pointage.ts) et seul l'écart part en ligne.
 // - Couper : jeton de ce téléphone et rappels du compte effacés.
-import { activeContracts, ctxFor, logUsage, saveSettings, state, subscribe } from './store';
+import { ctxFor, logUsage, saveSettings, state, subscribe } from './store';
 import { compteBranche } from './cloud';
 import { deviceId, lsGet, lsSet } from './cloud-state';
 import { CLE_WEB_PUSH } from './firebase-config';
 import { isDemo } from './db';
-import { today } from './engine/dates';
-import { ecartRappels, empreinte, rappelsAPlanifier } from './rappels-pointage';
+import { addDays, today } from './engine/dates';
+import { JOURS_RAPPEL, ecartRappels, empreinte, rappelsAPlanifier } from './rappels-pointage';
 
 const ENVOYES = 'pam-rappels-envoyes';
 const JETON = 'pam-rappel-jeton';
+/** Jour du dernier renvoi du jeton (une fois par jour à l'ouverture : date de dernière ouverture, jeton renouvelé par le téléphone) */
+const JETON_JOUR = 'pam-rappel-jeton-jour';
 
 export type EtatRappel =
   | 'indisponible' // navigateur sans notifications, démonstration, essai, ou clé pas encore créée
@@ -36,7 +38,8 @@ export function etatRappel(): EtatRappel {
   if (!('Notification' in window) || !('PushManager' in window)) return 'indisponible';
   if (!compteBranche()) return 'compte';
   if (Notification.permission === 'denied') return 'refuse';
-  return state.settings.rappelPointage && lsGet(JETON) && Notification.permission === 'granted' ? 'actif' : 'coupe';
+  const c = compteBranche()!;
+  return state.settings.rappelPointage && lsGet(JETON) === c.uid && Notification.permission === 'granted' ? 'actif' : 'coupe';
 }
 
 /** « Activer » : appelé directement par l'appui (iOS n'accepte la demande d'autorisation qu'après un geste). */
@@ -48,21 +51,39 @@ export async function activerRappels(): Promise<void> {
     logUsage('rappel_refuse', 'reglages');
     throw new Error('Le téléphone n’autorise pas les notifications d’Arvela. Autorise-les dans ses réglages, puis réessaie.');
   }
-  const sw = await navigator.serviceWorker.ready;
-  const jeton = await c.be.jetonNotification(CLE_WEB_PUSH, sw);
-  await c.be.enregistrerAppareil(deviceId(), jeton);
-  lsSet(JETON, c.uid);
+  await envoyerJeton(c);
   saveSettings({ rappelPointage: true });
   logUsage('rappel_active', 'reglages');
   await tenirListe(true);
 }
 
-/** « Couper » : ce téléphone ne reçoit plus rien, et plus aucun rappel n'est gardé en ligne pour le compte. */
+/** Jeton de ce téléphone demandé à Firebase et enregistré en ligne (date de dernière ouverture mise à jour). */
+async function envoyerJeton(c: NonNullable<ReturnType<typeof compteBranche>>): Promise<void> {
+  const sw = await navigator.serviceWorker.ready;
+  const jeton = await c.be.jetonNotification(CLE_WEB_PUSH, sw);
+  await c.be.enregistrerAppareil(deviceId(), jeton);
+  lsSet(JETON, c.uid);
+  lsSet(JETON_JOUR, today());
+}
+
+/**
+ * Une fois par jour à l'ouverture : le jeton est redemandé et renvoyé. La date d'ouverture reste à jour (le serveur efface
+ * les jetons après 60 jours sans ouverture) et un jeton changé par le téléphone (notifications coupées puis rétablies) suit.
+ */
+async function rafraichirJeton(): Promise<void> {
+  const c = compteBranche();
+  if (!c || lsGet(JETON) !== c.uid || lsGet(JETON_JOUR) === today()) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !CLE_WEB_PUSH) return;
+  await envoyerJeton(c).catch(() => {});
+}
+
+/** « Couper » : plus aucun téléphone du compte ne reçoit rien, et plus aucun rappel n'est gardé en ligne. */
 export async function couperRappels(): Promise<void> {
   saveSettings({ rappelPointage: false });
   await oublierCeTelephone();
   const c = compteBranche();
   if (c) {
+    await c.be.supprimerTousAppareils().catch(() => {});
     const ids = await c.be.listerRappels().catch(() => Object.keys(envoyes(c.uid)));
     if (ids.length) await c.be.ecrireRappels([], ids);
   }
@@ -70,15 +91,23 @@ export async function couperRappels(): Promise<void> {
   logUsage('rappel_coupe', 'reglages');
 }
 
-/** Ce téléphone quitte le compte (déconnexion) ou coupe le rappel : son jeton est effacé. */
+/**
+ * Ce téléphone quitte le compte (déconnexion, suppression) ou coupe les rappels : son jeton est effacé en ligne, et
+ * l'abonnement aux notifications est retiré sur le téléphone même sans réseau (le jeton devient mort, le serveur l'efface).
+ */
 export async function oublierCeTelephone(): Promise<void> {
   const c = compteBranche();
   if (!lsGet(JETON)) return;
+  lsSet(JETON, null);
+  lsSet(JETON_JOUR, null);
   if (c) {
     await c.be.supprimerAppareil(deviceId()).catch(() => {});
     await c.be.oublierJeton().catch(() => {});
   }
-  lsSet(JETON, null);
+  try {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    await sub?.unsubscribe();
+  } catch { /* pas de service worker ou pas d'abonnement */ }
 }
 
 export async function envoyerEssai(): Promise<number> {
@@ -110,7 +139,10 @@ export async function tenirListe(relire = false): Promise<void> {
     if (!c || !state.settings.rappelPointage || isDemo()) return;
     const maintenant = Date.now();
     const jour = today();
-    const voulus = rappelsAPlanifier(activeContracts(jour).map((x) => ctxFor(x)), jour, maintenant);
+    // Contrats actifs à un moment de la semaine calculée (un contrat qui commence demain compte aussi).
+    const fin = addDays(jour, JOURS_RAPPEL - 1);
+    const contrats = state.contracts.filter((x) => x.start <= fin && (!x.end || x.end >= jour));
+    const voulus = rappelsAPlanifier(contrats.map((x) => ctxFor(x)), jour, maintenant);
     let deja = envoyes(c.uid);
     if (relire || !relu) {
       const enLigne = await c.be.listerRappels();
@@ -144,7 +176,12 @@ export function suivreRappels(): void {
   });
   // À chaque retour dans l'app (le téléphone la garde en arrière-plan), la liste est refaite : le jour a pu changer.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && state.settings.rappelPointage) void tenirListe();
+    if (document.visibilityState !== 'visible') return;
+    (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {});
+    if (!state.settings.rappelPointage) return;
+    void rafraichirJeton();
+    void tenirListe();
   });
+  void rafraichirJeton();
   void tenirListe(true);
 }

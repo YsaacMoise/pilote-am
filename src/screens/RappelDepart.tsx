@@ -41,7 +41,12 @@ export function RappelDepart() {
             label="Me rappeler une arrivée ou un départ non noté"
             hint="5 minutes après l’heure prévue. Le son et la vibration se règlent dans les notifications du téléphone."
             checked={etat === 'actif'}
-            onChange={(v) => { if (!occupe) void agir((r) => (v ? r.activerRappels() : r.couperRappels())); }}
+            onChange={(v) => {
+              if (occupe) return;
+              // iOS : la demande d'autorisation part dans le geste, avant tout chargement.
+              const permis = v ? Notification.requestPermission() : null;
+              void agir(async (r) => { await permis; return v ? r.activerRappels() : r.couperRappels(); });
+            }}
           />
         )}
         {etat === 'actif' && (
@@ -74,8 +79,11 @@ export function BoutonRappel() {
   return (
     <button class="btn btn-outline" type="button" disabled={occupe} onClick={() => {
       setOccupe(true);
+      // iOS : la demande d'autorisation part dans le geste, avant tout chargement.
+      const permis = Notification.requestPermission();
       void rappels().then(async (r) => {
         try {
+          await permis;
           await r.activerRappels();
           toast('Rappels activés : 5 minutes après chaque arrivée ou départ prévu non noté.');
         } catch (e) {

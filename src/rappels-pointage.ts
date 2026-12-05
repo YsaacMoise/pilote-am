@@ -9,8 +9,11 @@ import { addDays, minutes } from './engine/dates';
 
 /** Minutes après l'heure prévue : laisse passer l'arrivée ou le départ normal (le parent raconte la journée, l'enfant part). */
 export const DELAI_RAPPEL_MIN = 5;
-/** Jours calculés à l'avance (aujourd'hui compris) : le téléphone refait la liste à chaque ouverture. */
-export const JOURS_RAPPEL = 3;
+/**
+ * Jours calculés à l'avance (aujourd'hui compris) : le téléphone refait la liste à chaque ouverture. Une semaine, pour que
+ * l'app ouverte le vendredi soir prévoie le lundi matin, même après un long week-end ou un pont (relecture du 05/12/2026).
+ */
+export const JOURS_RAPPEL = 7;
 /** Au-delà, le serveur jette le rappel sans l'afficher (un rappel très en retard ne sert plus). */
 export const RETARD_MAX_MIN = 15;
 
@@ -52,7 +55,7 @@ export function instantLocal(jour: string, hhmm: string): number {
 }
 
 /**
- * Rappels à planifier : pour chaque contrat et chaque jour de `aujourdhui` à `aujourdhui + JOURS_RAPPEL - 1`, chaque plage prévue
+ * Rappels à planifier : pour chaque contrat et chaque jour de `aujourdhui` à `aujourdhui + JOURS_RAPPEL - 1` (7 jours), chaque plage prévue
  * donne un rappel 5 minutes après son début si l'arrivée n'est pas notée, et 5 minutes après sa fin si le départ n'est pas noté.
  * Jamais : hors contrat, enfant absent, AM absente ou en congé, férié chômé, jour sans plage, heure d'envoi passée.
  * Plusieurs enfants à la même heure : un seul rappel.

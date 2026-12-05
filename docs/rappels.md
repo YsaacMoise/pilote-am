@@ -4,7 +4,7 @@ Demandés par le DG le 05/12/2026. Conception : calculateur-arvela, rapports/T-0
 
 ## Fonctionnement
 
-- Le téléphone de l'AM calcule les rappels des 3 prochains jours avec le moteur de paie (src/rappels-pointage.ts) : 5 minutes après chaque arrivée ou départ prévu non noté. Jamais un jour d'absence, de congé, férié chômé ou hors contrat. Plusieurs enfants à la même heure : un seul rappel.
+- Le téléphone de l'AM calcule les rappels des 7 prochains jours avec le moteur de paie (src/rappels-pointage.ts) : 5 minutes après chaque arrivée ou départ prévu non noté. Jamais un jour d'absence, de congé, férié chômé ou hors contrat. Plusieurs enfants à la même heure : un seul rappel.
 - Il écrit en base, à chaque changement, l'écart avec ce qui est déjà en ligne (src/rappels-cloud.ts) : collection `rappels` (jour, heure prévue, type, heure d'envoi, nombre d'enfants ; aucun prénom).
 - Chaque minute, la fonction `rappelsEnvoi` (functions/rappels, Paris) envoie les rappels dus aux jetons de la collection `appareils` par Firebase Cloud Messaging, puis les efface. Un rappel en retard de plus de 15 minutes est jeté.
 - Le service worker affiche la notification ; la toucher ouvre Aujourd'hui sur les trois choix d'heure (« À 17 h 30 », « Maintenant », « Autre heure »). « Déjà noté » si le pointage a été fait entre-temps.
@@ -26,8 +26,10 @@ gcloud projects add-iam-policy-binding arvela-app --member serviceAccount:arvela
 gcloud projects add-iam-policy-binding arvela-app --member serviceAccount:arvela-rappels@arvela-app.iam.gserviceaccount.com --role roles/logging.logWriter
 ```
 
-4. Après la fusion sur main : `firebase deploy --only functions:rappels,firestore:rules --project arvela-app` depuis une copie à jour de main. Le site part par la publication habituelle (GitHub Actions).
-5. Vérifier : Réglages › Rappels de pointage › activer › « Envoyer un essai » ; journaux de `rappelsEnvoi` dans la console (une ligne « rappels » à chaque envoi).
+Clé d'API web : si ses restrictions d'API sont activées (console Google Cloud, Identifiants), y autoriser Firebase Installations API et FCM Registration API.
+
+4. Avant la fusion (sinon la suppression de compte de la version en ligne ne trouve pas les nouvelles collections) : règles publiées. Puis, depuis main : `firebase deploy --only functions:rappels,firestore:rules --project arvela-app` depuis une copie à jour de main. Le site part par la publication habituelle (GitHub Actions).
+5. Vérifier : Réglages › Rappels de pointage › activer › « Envoyer un essai » ; journaux de `rappelsEnvoi` dans la console (une ligne « rappels » à chaque envoi) ; tâche Cloud Scheduler `firebase-schedule-rappelsEnvoi-europe-west9` sans erreur 403.
 
 ## Coût
 

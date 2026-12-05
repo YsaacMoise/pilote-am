@@ -65,7 +65,7 @@ export const SEQUESTRE_PEM = ESSAI ? '' : PEM_PROD;
 
 /**
  * T-049 : clé publique Web Push (VAPID) du projet arvela-app, créée dans la console Firebase (Cloud Messaging, configuration
- * Web). Publique par conception. Vide : rappel de départ caché (pas encore de clé, ou environnement d'essai sans fonctions).
+ * Web, créée le 05/12/2026). Publique par conception. Vide (essai sans fonctions) : rappels cachés.
  */
-const VAPID_PROD = '';
+const VAPID_PROD = 'BJu4jbQ6H1A7nVnaCn9ZL_e-9USZn5JRSKFzyQ5NWrVflNm0dAF3q0Exh92AuINEx_irvxRG7RYXyyuyE0nx7Dk';
 export const CLE_WEB_PUSH = ESSAI ? '' : VAPID_PROD;

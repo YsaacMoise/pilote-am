@@ -205,6 +205,11 @@ export const backend: Backend = {
     delete a[`${current.uid}_${idAppareil}`];
     ecrireFaux('pam-fake-appareils', a);
   },
+  async supprimerTousAppareils() {
+    if (!current) return;
+    const p = `${current.uid}_`;
+    ecrireFaux('pam-fake-appareils', Object.fromEntries(Object.entries(lireFaux('pam-fake-appareils')).filter(([k]) => !k.startsWith(p))));
+  },
   async ecrireRappels(ecrire, effacer) {
     if (!current) throw err('auth/no-current-user');
     const r = lireFaux('pam-fake-rappels');

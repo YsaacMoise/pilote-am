@@ -141,4 +141,4 @@ jobs:
         working-directory: functions/rappels
       - name: Le module se charge (dépendances et syntaxe)
         working-directory: functions/rappels
-        run: node -e "import('./envoi.js').then(() => console.log('ok'))"
+        run: node -e "import('./index.js').then(() => console.log('ok'))"

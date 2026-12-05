@@ -8,48 +8,64 @@ import { logger } from 'firebase-functions';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
-import { JETON_MAX_MS, decision, jetonMort, lireRappel, message, messageEssai } from './envoi.js';
+import { JETON_MAX_MS, jetonMort, message, messageEssai, trier } from './envoi.js';
 
 initializeApp();
 const db = getFirestore();
 const COMPTE = 'arvela-rappels@arvela-app.iam.gserviceaccount.com';
-const opts = { region: 'europe-west9', serviceAccount: COMPTE, memory: '256MiB', maxInstances: 1 };
+const opts = { region: 'europe-west9', serviceAccount: COMPTE, memory: '256MiB', maxInstances: 1, timeoutSeconds: 120 };
 
 async function jetons(uid) {
   const snap = await db.collection('appareils').where('uid', '==', uid).get();
-  return snap.docs.filter((d) => typeof d.data().jeton === 'string').map((d) => ({ ref: d.ref, jeton: d.data().jeton }));
+  const vus = new Set();
+  return snap.docs
+    .map((d) => ({ ref: d.ref, jeton: d.data().jeton }))
+    .filter((t) => typeof t.jeton === 'string' && !vus.has(t.jeton) && vus.add(t.jeton));
 }
 
-/** Envoie à chaque téléphone ; efface les jetons refusés. Rend le nombre de téléphones joints. */
+/** Envoie à chaque téléphone, en parallèle ; efface les jetons refusés. Rend le nombre de téléphones joints. */
 async function envoyer(uid, fabrique) {
   const tel = await jetons(uid);
-  let n = 0;
-  for (const t of tel) {
+  const res = await Promise.all(tel.map(async (t) => {
     try {
       await getMessaging().send(fabrique(t.jeton));
-      n++;
+      return 1;
     } catch (e) {
       if (jetonMort(e?.code)) await t.ref.delete().catch(() => {});
       else logger.warn('rappel non envoyé', { code: e?.code });
+      return 0;
     }
+  }));
+  return res.reduce((a, b) => a + b, 0);
+}
+
+async function effacer(ids) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const b = db.batch();
+    ids.slice(i, i + 400).forEach((id) => b.delete(db.collection('rappels').doc(id)));
+    await b.commit();
   }
-  return n;
 }
 
 export const rappelsEnvoi = onSchedule({ ...opts, schedule: 'every 1 minutes', timeZone: 'Europe/Paris', retryCount: 0 }, async () => {
-  const maintenant = Date.now();
-  const dus = await db.collection('rappels').where('envoi', '<=', Timestamp.fromMillis(maintenant)).limit(500).get();
+  const debut = Date.now();
   let envoyes = 0, jetes = 0;
-  for (const doc of dus.docs) {
-    const r = lireRappel(doc.id, doc.data());
-    if (r && decision(r, maintenant) === 'envoyer') { await envoyer(r.uid, (j) => message(j, r)); envoyes++; }
-    else jetes++;
-    await doc.ref.delete();
+  // Pages de 500 jusqu'à épuisement (ou 90 s) : un compte qui remplirait la base ne bloque pas les autres.
+  while (Date.now() - debut < 90000) {
+    const maintenant = Date.now();
+    const page = await db.collection('rappels').where('envoi', '<=', Timestamp.fromMillis(maintenant)).orderBy('envoi').limit(500).get();
+    if (page.empty) break;
+    const { envoyer: aEnvoyer, jeter } = trier(page.docs.map((d) => ({ id: d.id, data: d.data() })), maintenant);
+    await Promise.all(aEnvoyer.map((r) => envoyer(r.uid, (j) => message(j, r))));
+    await effacer([...aEnvoyer.map((r) => r.id), ...jeter]);
+    envoyes += aEnvoyer.length;
+    jetes += jeter.length;
+    if (page.size < 500) break;
   }
   // Une fois par jour (3 h 00, heure de Paris) : jetons des téléphones qui n'ont plus ouvert l'app depuis 60 jours.
   const p = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' }));
   if (p.getHours() === 3 && p.getMinutes() === 0) {
-    const vieux = await db.collection('appareils').where('vu', '<', Timestamp.fromMillis(maintenant - JETON_MAX_MS)).limit(500).get();
+    const vieux = await db.collection('appareils').where('vu', '<', Timestamp.fromMillis(debut - JETON_MAX_MS)).limit(500).get();
     for (const d of vieux.docs) await d.ref.delete();
   }
   if (envoyes || jetes) logger.info('rappels', { envoyes, jetes });

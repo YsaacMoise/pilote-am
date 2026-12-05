@@ -88,6 +88,8 @@ export interface Backend {
   oublierJeton(): Promise<void>;
   enregistrerAppareil(idAppareil: string, jeton: string): Promise<void>;
   supprimerAppareil(idAppareil: string): Promise<void>;
+  /** Tous les téléphones du compte (« Couper » : plus aucun téléphone ne reçoit les rappels) */
+  supprimerTousAppareils(): Promise<void>;
   ecrireRappels(ecrire: RappelEnLigne[], effacer: string[]): Promise<void>;
   /** Identifiants (sans le préfixe du compte) des rappels du compte encore en ligne */
   listerRappels(): Promise<string[]>;

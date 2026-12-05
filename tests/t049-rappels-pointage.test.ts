@@ -28,12 +28,14 @@ const DIM_SOIR = instantLocal('2026-12-06', '20:00');
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
 
 describe('T-049 : quels rappels', () => {
-  it('chaque jour accueilli : arrivée 5 min après le début, départ 5 min après la fin, sur 3 jours', () => {
+  it('chaque jour accueilli : arrivée 5 min après le début, départ 5 min après la fin, sur 7 jours (week-end exclu)', () => {
     const r = rappelsAPlanifier([makeCtx(contract(), [], [], LUNDI)], LUNDI, DIM_SOIR);
     expect(ids(r)).toEqual([
       '2026-12-07_0815_arrivee', '2026-12-07_1730_depart',
       '2026-12-08_0815_arrivee', '2026-12-08_1730_depart',
       '2026-12-09_0815_arrivee', '2026-12-09_1730_depart',
+      '2026-12-10_0815_arrivee', '2026-12-10_1730_depart',
+      '2026-12-11_0815_arrivee', '2026-12-11_1730_depart',
     ]);
     expect(r[1]).toEqual({ id: '2026-12-07_1730_depart', type: 'depart', jour: LUNDI, prevue: '17:30', envoi: instantLocal(LUNDI, '17:30') + DELAI_RAPPEL_MIN * 60000, n: 1 });
     expect(DELAI_RAPPEL_MIN).toBe(5);
@@ -55,13 +57,25 @@ describe('T-049 : quels rappels', () => {
     expect(ids(rappelsAPlanifier([absent], LUNDI, DIM_SOIR))[0]).toBe('2026-12-08_0815_arrivee');
     const conge: AmLeave = { id: 'l1', type: 'cp', from: LUNDI, to: '2026-12-08' };
     expect(ids(rappelsAPlanifier([makeCtx(contract(), [], [conge], LUNDI)], LUNDI, DIM_SOIR))[0]).toBe('2026-12-09_0815_arrivee');
-    // Vendredi 25/12 (Noël) chômé, samedi et dimanche sans accueil
+    // Vendredi 25/12 (Noël) chômé, samedi et dimanche sans accueil : premier rappel le lundi 28
     const noel = rappelsAPlanifier([makeCtx(contract(), [], [], '2026-12-25')], '2026-12-25', instantLocal('2026-12-24', '20:00'));
-    expect(noel).toEqual([]);
+    expect(ids(noel)[0]).toBe('2026-12-28_0815_arrivee');
   });
-  it('hors contrat (pas encore commencé) : aucun rappel', () => {
+  it('hors contrat : rien avant le début ; un contrat qui commence jeudi a ses rappels dès jeudi', () => {
     const ctx = makeCtx(contract({ start: '2026-12-10', trackedFrom: '2026-12-10' }), [], [], LUNDI);
-    expect(rappelsAPlanifier([ctx], LUNDI, DIM_SOIR)).toEqual([]);
+    expect(ids(rappelsAPlanifier([ctx], LUNDI, DIM_SOIR))[0]).toBe('2026-12-10_0815_arrivee');
+    const fini = makeCtx(contract({ end: '2026-12-08' }), [], [], LUNDI);
+    expect(ids(rappelsAPlanifier([fini], LUNDI, DIM_SOIR)).at(-1)).toBe('2026-12-08_1730_depart');
+  });
+  it('relecture du 05/12 : app ouverte le vendredi à 18 h, le lundi matin est prévu', () => {
+    const vendredi = '2026-12-11';
+    const r = rappelsAPlanifier([makeCtx(contract(), [], [], vendredi)], vendredi, instantLocal(vendredi, '18:00'));
+    expect(ids(r).slice(0, 2)).toEqual(['2026-12-14_0815_arrivee', '2026-12-14_1730_depart']);
+  });
+  it('lundi de Pâques férié : le mardi est prévu depuis le vendredi', () => {
+    // Lundi 29/03/2027 : lundi de Pâques (férié chômé)
+    const r = rappelsAPlanifier([makeCtx(contract(), [], [], '2027-03-26')], '2027-03-26', instantLocal('2027-03-26', '18:00'));
+    expect(ids(r)[0]).toBe('2027-03-30_0815_arrivee');
   });
   it('deux enfants à la même heure : un seul rappel, n = 2 ; heures différentes : deux rappels', () => {
     const a = makeCtx(contract(), [], [], LUNDI);

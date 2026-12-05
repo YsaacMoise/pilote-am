@@ -1,7 +1,7 @@
 // T-049 : règles de l'envoi des rappels (node --test).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RETARD_MAX_MS, decision, heureTexte, jetonMort, lireRappel, message, texte } from '../envoi.js';
+import { MAX_PAR_COMPTE, RETARD_MAX_MS, decision, heureTexte, jetonMort, lireRappel, message, texte, trier } from '../envoi.js';
 
 const base = { uid: 'abc', type: 'depart', jour: '2026-12-07', prevue: '17:30', n: 1, envoi: 1000 };
 
@@ -44,4 +44,16 @@ test('message de données seulement, durée de vie 15 minutes', () => {
 test('jetons morts', () => {
   assert.equal(jetonMort('messaging/registration-token-not-registered'), true);
   assert.equal(jetonMort('messaging/internal-error'), false);
+  assert.equal(jetonMort('messaging/invalid-argument'), false, 'un message mal formé ne doit effacer aucun jeton');
+});
+
+test('plafond par compte : un compte qui remplit la base ne prend pas la place des autres', () => {
+  const docs = [];
+  for (let i = 0; i < 50; i++) docs.push({ id: `pirate_${i}`, data: { ...base, uid: 'pirate', n: 1 } });
+  docs.push({ id: 'abc_2026-12-07_1730_depart', data: base });
+  docs.push({ id: 'abc_x', data: { ...base, type: 'autre' } });
+  const { envoyer, jeter } = trier(docs, 1000);
+  assert.equal(envoyer.filter((r) => r.uid === 'pirate').length, MAX_PAR_COMPTE);
+  assert.ok(envoyer.some((r) => r.uid === 'abc'));
+  assert.equal(jeter.length, 50 - MAX_PAR_COMPTE + 1);
 });

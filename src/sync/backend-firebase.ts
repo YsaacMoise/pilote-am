@@ -164,10 +164,15 @@ export const backend: Backend = {
       const tout = await m.listAll(m.ref(st, `users/${u.uid}/documents`));
       for (const r of tout.items) await m.deleteObject(r);
     }
-    // T-049 : jetons de notification et rappels du compte.
-    const appareils = await getDocsFromServer(query(collection(fs, 'appareils'), where('uid', '==', u.uid)));
-    const rappels = await getDocsFromServer(query(collection(fs, 'rappels'), where('uid', '==', u.uid)));
-    for (const d of [...appareils.docs, ...rappels.docs]) await deleteDoc(d.ref);
+    // T-049 : jetons de notification et rappels du compte. Un refus (règles pas encore publiées) n'arrête pas la suppression.
+    for (const c of ['appareils', 'rappels']) {
+      try {
+        const docs = await getDocsFromServer(query(collection(fs, c), where('uid', '==', u.uid)));
+        for (const d of docs.docs) await deleteDoc(d.ref);
+      } catch (e) {
+        if ((e as { code?: string })?.code !== 'permission-denied') throw e;
+      }
+    }
     const snap = await getDocsFromServer(col(u.uid));
     for (let i = 0; i < snap.docs.length; i += BATCH) {
       const b = writeBatch(fs);
@@ -353,6 +358,12 @@ export const backend: Backend = {
     const u = auth.currentUser;
     if (!u) return;
     await deleteDoc(doc(fs, 'appareils', `${u.uid}_${idAppareil}`));
+  },
+  async supprimerTousAppareils() {
+    const u = auth.currentUser;
+    if (!u) return;
+    const docs = await getDocsFromServer(query(collection(fs, 'appareils'), where('uid', '==', u.uid)));
+    for (const d of docs.docs) await deleteDoc(d.ref);
   },
   async ecrireRappels(ecrire, effacer) {
     const u = connecte();
