@@ -46,7 +46,7 @@ export interface FiscalChild {
   nonGere?: string;
   /**
    * T-161 : jours dont l'abattement n'est pas calculé (SMIC du jour pas dans l'app, garde qui passe minuit, mois refusé).
-   * Rempli : `abattementBrut` ne compte pas ces jours, l'écran dit « non calculé ».
+   * Rempli : `abattementBrut` ne compte pas ces jours ; l'écran affiche l'abattement des autres jours et ce message.
    */
   abattementNonGere?: string;
   /** Mois repris d'un bulletin : heures exonérées et kilomètres inconnus, comptés comme imposables ou absents */

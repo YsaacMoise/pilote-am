@@ -83,6 +83,8 @@ function contrat(k: any): Contract {
     alsaceMoselle: k.region === 'alsace_moselle', ...(k.region === 'mayotte' ? { mayotte: true } : {}),
     planningVariable: false, accueilOccasionnel: false, cdd: k.cdd === true,
     ...(k.cdd === true ? { cddTerme: k.cdd_terme ?? undefined, cddMotif: k.cdd_motif ?? undefined, cddTermeImprecis: k.cdd_terme_imprecis === true ? true : undefined } : {}),
+    // T-161 : repas fournis par les parents (champ « repas_parents » de la situation ; absent : non).
+    ...(k.repas_parents === true ? { repasParents: true } : {}),
     repasPrix: k.repas_prix ?? 0, repasParJour: k.repas_par_jour ?? 0, kmTaux: k.km_taux ?? 0, kmCv: k.km_cv ?? undefined,
     // T-159 : régime majoré de l'abattement (facteur 4), champ « abattement_majore » de la situation ; absent : non.
     cpMode: k.cp_mode ?? 'juin', majoreFiscal: k.abattement_majore === true, trackedFrom: k.suivi_depuis ?? k.debut,

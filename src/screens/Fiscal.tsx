@@ -20,9 +20,8 @@ export function Fiscal() {
   const rows = cs.map((c, i) => ({ c, f: fs[i] }));
   const tot = rows.reduce((a, r) => ({ recu: a.recu + r.f.recu, abat: a.abat + r.f.abattement, imp: a.imp + r.f.imposable, hsExo: a.hsExo + r.f.hsExonere, hsImp: a.hsImp + r.f.hsImposable }), { recu: 0, abat: 0, imp: 0, hsExo: 0, hsImp: 0 });
   const partiel = rows.some((r) => r.f.partiel);
-  // T-161 : deux listes. Abattement incomplet (SMIC du jour pas dans l'app, garde qui passe minuit, mois refusé) : abattement
-  // et revenu imposable « non calculé ». Sommes reçues incomplètes seulement (repas, fin de CDD) : montants affichés, dit à côté.
-  const abatIncomplet = rows.some((r) => r.f.abattementNonGere);
+  // T-161 : deux listes, affichées sans doublon. Comme pour T-031, l'abattement des jours calculés s'affiche ; les messages
+  // disent ce qui n'est pas compté (jours sans abattement, sommes reçues), pour que l'AM complète.
   const nonGere = [...new Set(rows.flatMap((r) => [r.f.abattementNonGere, r.f.nonGere]).filter(Boolean))];
   const moisHisto = rows.reduce((a, r) => a + r.f.moisHistorique, 0);
   // Arrondis à l'euro d'abord, soustraction ensuite : la ligne affichée tombe juste.
@@ -35,7 +34,7 @@ export function Fiscal() {
   // T-121 : la case « handicap ou maladie » reste sur le téléphone où elle a été cochée. Sur un autre appareil (ou après une
   // ancienne version qui l'a perdue), elle est inconnue : l'app la demande au lieu de supposer « non ».
   const caseInconnue = cs.filter((c) => typeof c.majoreFiscal !== 'boolean');
-  const aDemander = brutInconnu || partiel || caseInconnue.length > 0 || abatIncomplet;
+  const aDemander = brutInconnu || partiel || caseInconnue.length > 0;
   return (
     <>
       <Topbar title="Impôts" back="#/plus" screen="fiscal" />
@@ -71,7 +70,7 @@ export function Fiscal() {
           <span class="total">{aDemander ? 'non calculé' : <Montant v={eurosArrondis(imposableAffiche)} />}</span>
           <dl class="kv">
             <dt>Sommes reçues (salaires, entretien, repas, kilomètres)</dt><dd><Montant v={eurosArrondis(tot.recu)} /></dd>
-            <dt>Abattement spécifique</dt><dd>{caseInconnue.length || abatIncomplet ? 'non calculé' : <>−<Montant v={eurosArrondis(tot.abat)} /></>}</dd>
+            <dt>Abattement spécifique</dt><dd>{caseInconnue.length ? 'non calculé' : <>−<Montant v={eurosArrondis(tot.abat)} /></>}</dd>
           </dl>
           {tot.hsExo > 0 && <p class="hint">Heures complémentaires et majorées exonérées d’impôt : <Montant v={eurosArrondis(tot.hsExo)} />, à part, sur la ligne des heures supplémentaires exonérées (case 1GH). Elles ne sont pas imposées mais comptent dans le revenu fiscal de référence.{tot.hsImp > 0 ? <> Le plafond de {eurosArrondis(plafondHS(year))} est dépassé : <Montant v={eurosArrondis(tot.hsImp)} /> restent imposables.</> : ''}</p>}
           <p class="hint">Montants arrondis à l’euro, comme sur la déclaration.</p>
@@ -91,12 +90,12 @@ export function Fiscal() {
               {f.km > 0 && (<><dt>Indemnités kilométriques</dt><dd><Montant v={eurosArrondis(f.km)} /></dd></>)}
               {f.repasParents > 0 && (<><dt>Repas fournis par les parents (avantage en nature)</dt><dd><Montant v={eurosArrondis(f.repasParents)} /></dd></>)}
               <dt>Jours d’accueil</dt><dd>{f.jours}{f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8\u00a0h)` : ''}</dd>
-              {typeof c.majoreFiscal !== 'boolean' || f.abattementNonGere ? (<><dt>Abattement</dt><dd>non calculé</dd></>) : (<>
+              {typeof c.majoreFiscal !== 'boolean' ? (<><dt>Abattement</dt><dd>non calculé</dd></>) : (<>
               <dt>Abattement ({f.facteur} × SMIC {f.smics.length > 1 ? f.smics.map(euros).join(' puis ') : euros(f.smic)} par jour)</dt><dd><Montant v={`−${eurosArrondis(f.abattement)}`} /></dd>
               <dt>Reste après abattement</dt><dd><Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} /></dd>
               </>)}
             </dl>
-            {!abatIncomplet && (f.abattement < f.abattementBrut || (negatif && reste(f) < 0)) && <p class="hint">L’abattement est plafonné au total des sommes reçues pour tous les enfants, pas enfant par enfant : le reste d’un enfant peut être négatif, seul le total compte.</p>}
+            {(f.abattement < f.abattementBrut || (negatif && reste(f) < 0)) && <p class="hint">L’abattement est plafonné au total des sommes reçues pour tous les enfants, pas enfant par enfant : le reste d’un enfant peut être négatif, seul le total compte.</p>}
           </section>
         ))}
         <details class="more">
