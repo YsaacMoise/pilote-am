@@ -2231,6 +2231,10 @@ def situations_t159():
     k9 = contrat_grille("C52", "H45", "T420")
     ajoute("T159-2026-9H-ME", k9, [abat("a", 2026)],
            "T-159 abattement 2026, 9 h par jour, métropole (attendu 923 169 ; 252 jours ; 0 court)")
+    # 1 bis) Meme contrat, regime majore (facteur 4, CASF L423-13, champ « abattement_majore ») :
+    #    4 x (101 x 12,02 + 129 x 12,31 + 22 x 12,51) = 4 x 3 077,23 = 12 308,92 EUR. Attendu : 1 230 892 ; 252 ; 0.
+    ajoute("T159-2026-9H-ME-MAJORE", dict(k9, abattement_majore=True), [abat("a", 2026)],
+           "T-159 abattement 2026 au régime majoré (facteur 4), métropole (attendu 1 230 892)")
     # 2) Meme contrat a Mayotte : 100 x 3 x 9,33 + 129 x 3 x 9,56 + 22 x 3 x 9,71 = 2 799,00 + 3 699,72 + 640,86
     #    = 7 139,58 EUR. Attendu : 713 958 ; jours_garde 251 ; jours_courts 0.
     ajoute("T159-2026-9H-MY", dict(k9, region="mayotte"), [abat("a", 2026)],

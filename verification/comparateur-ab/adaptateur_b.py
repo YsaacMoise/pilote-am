@@ -2193,11 +2193,11 @@ def garde_jour_minutes(ctx, d):
     return prevu
 
 
-def abattement_b(ctx, k):
+def abattement_b(ctx, k, majore=False):
     """T-159 (format verification/t159-interface.md) : abattement de l'art. 80 sexies du CGI sur l'annee k["annee"],
-    du 1er janvier jusqu'a la fin du mois k["jusqu_au"] (sinon decembre). Un contrat = un enfant. Facteur 3 : le
-    format des contrats du comparateur n'a pas de champ pour la majoration de CASF L423-13 (facteur 4, CGI 80 sexies
-    al. 2) ; B la calcule (parametre majore), le champ reste a creer (rapport T-159). Refus de B : les trois sorties."""
+    du 1er janvier jusqu'a la fin du mois k["jusqu_au"] (sinon decembre). Un contrat = un enfant. Facteur 3, ou 4
+    si le contrat porte « abattement_majore » (majoration de CASF L423-13, CGI 80 sexies al. 2 ; champ fixe par la
+    direction le 07/12/2026, lu aussi par l'adaptateur A). Refus de B : les trois sorties."""
     noms = ("abattement_brut", "jours_garde", "jours_courts")
     y = int(k["annee"])
     fin = dernier(k["jusqu_au"]) if k.get("jusqu_au") else date(y, 12, 31)
@@ -2205,7 +2205,7 @@ def abattement_b(ctx, k):
         raise ValueError("jusqu_au hors de l'annee du calcul")
     try:
         jours = [(d, garde_jour_minutes(ctx, d)) for d in jours_entre(date(y, 1, 1), fin)]
-        r = appel("abattement_assistant_maternel", jours, region=ctx.region)["resultat"]
+        r = appel("abattement_assistant_maternel", jours, region=ctx.region, majore=majore)["resultat"]
     except Refus as e:
         return {n: e for n in noms}
     return {"abattement_brut": r["abattement_brut_centimes"], "jours_garde": r["jours_garde"],
@@ -2316,7 +2316,7 @@ def composition(s):
             except Refus as e:
                 res = {"minimum_entretien": e}
         elif t == "abattement_annuel":
-            res = abattement_b(ctx, k)  # T-159 : CGI art. 80 sexies (moteur_b/fiscal.py)
+            res = abattement_b(ctx, k, majore=(s.get("contrat") or {}).get("abattement_majore") is True)  # T-159 : CGI art. 80 sexies (moteur_b/fiscal.py)
         elif t == "km_controle":
             res = {"km_controle": controle_km_b(k)}
         elif t == "evt_duree":
