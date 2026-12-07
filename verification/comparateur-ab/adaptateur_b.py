@@ -2172,29 +2172,40 @@ def conges_depart_b(ctx, k):
 def garde_jour_minutes(ctx, d):
     """T-159 : minutes de garde effective de l'enfant le jour d (fait du calendrier et des evenements saisis).
     Regle retenue (BOFiP BOI-RSA-CHAMP-10-20-10, § 480 : deduction « par jour de garde effective », refusee « lorsque
-    l'assistant maternel [...] n'assure pas cette garde, quel qu'en soit le motif » ; format T-159) :
-    - presence saisie (pres) : duree des plages de presence (ferie travaille et jour hors planning compris) ;
-    - sinon jour prevu au planning (0 hors contrat et en semaine sans accueil) : duree prevue, sauf absence de
-      l'enfant (abs), absence ou conge de l'AM (absences_am), ferie chome (ferie sans ferie_travaille), jour de
-      preavis dispense : 0 (aucune garde ce jour-la, meme si le salaire est maintenu).
-    Le texte ne liste pas ces cas : ils suivent tous la phrase « quel qu'en soit le motif »."""
-    if not ctx.dans_contrat(d) or ctx.dispense(d):
+    l'assistant maternel [...] n'assure pas cette garde, quel qu'en soit le motif » ; format et decisions de la
+    direction du 07/12/2026 : verification/comparateur-ab/T-159-format.md). Ordre des tests :
+    1. hors des dates du contrat : 0 ;
+    2. presence saisie (pres) et, le meme jour, absence de l'enfant (abs) ou absence ou conge de l'AM (absences_am) :
+       saisie contradictoire, 0 (decision de la direction du 07/12/2026 : une deduction fiscale ne se fonde pas sur
+       une saisie qui se contredit) ;
+    3. presence saisie seule : duree des plages de presence, y compris un ferie, un jour hors planning et un jour de
+       preavis dispense (garde effective, BOFiP § 480 ; decision de la direction du 07/12/2026 pour le preavis) ;
+    4. sans presence saisie, jour de preavis dispense : 0 (aucune garde ce jour-la, meme si le salaire est maintenu,
+       BOFiP § 480 « quel qu'en soit le motif ») ;
+    5. sinon jour prevu au planning (0 en semaine sans accueil) : duree prevue, sauf absence de l'enfant, absence ou
+       conge de l'AM, ferie chome (ferie sans ferie_travaille) : 0 (BOFiP § 480 « quel qu'en soit le motif »)."""
+    if not ctx.dans_contrat(d):
         return 0
     j = ctx.jours.get(d) or {}
+    conge_am = any(l["du"] <= d <= l["au"] for l in ctx.conges)
     if j.get("pres"):
-        return sum(minutes(b) - minutes(a) for a, b in j["pres"])
+        if j.get("abs") or conge_am:
+            return 0  # 2. saisie contradictoire (decision de la direction du 07/12/2026)
+        return sum(minutes(b) - minutes(a) for a, b in j["pres"])  # 3. garde effective pointee (BOFiP § 480)
+    if ctx.dispense(d):
+        return 0  # 4. preavis dispense sans presence (BOFiP § 480)
     prevu = ctx.prevu(d)
     if prevu == 0:
         return 0
-    if j.get("abs") or any(l["du"] <= d <= l["au"] for l in ctx.conges):
-        return 0
+    if j.get("abs") or conge_am:
+        return 0  # 5. absence de l'enfant ou de l'AM (BOFiP § 480)
     if (est_ferie(d) or ctx.ferie_local(d)) and not j.get("ferie_travaille"):
-        return 0
+        return 0  # 5. ferie chome (BOFiP § 480)
     return prevu
 
 
 def abattement_b(ctx, k, majore=False):
-    """T-159 (format verification/t159-interface.md) : abattement de l'art. 80 sexies du CGI sur l'annee k["annee"],
+    """T-159 (format verification/comparateur-ab/T-159-format.md) : abattement de l'art. 80 sexies du CGI sur l'annee k["annee"],
     du 1er janvier jusqu'a la fin du mois k["jusqu_au"] (sinon decembre). Un contrat = un enfant. Facteur 3, ou 4
     si le contrat porte « abattement_majore » (majoration de CASF L423-13, CGI 80 sexies al. 2 ; champ fixe par la
     direction le 07/12/2026, lu aussi par l'adaptateur A). Refus de B : les trois sorties."""
