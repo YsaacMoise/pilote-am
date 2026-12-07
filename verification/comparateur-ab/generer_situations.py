@@ -2198,7 +2198,7 @@ def situations_t158():
 
 
 # ---------------- T-159 : abattement fiscal des assistants maternels (CGI art. 80 sexies)
-# Format : /home/claude/t159-interface.md (calcul « abattement_annuel », sorties abattement_brut, jours_garde, jours_courts).
+# Format : verification/comparateur-ab/T-159-format.md (calcul « abattement_annuel », sorties abattement_brut, jours_garde, jours_courts).
 # Textes : CGI art. 80 sexies al. 1 et 2 (3 fois, ou 4 fois, le SMIC horaire par jour et par enfant) ; BOFiP
 # BOI-RSA-CHAMP-10-20-10-20170224, § 480 (jour de garde effective ; moins de 8 h : facteur x SMIC x heures / 8) et § 490
 # remarque 1 (SMIC brut en vigueur pendant la garde). Mayotte : SMIC de Mayotte (T-103, ligne R6).
@@ -2254,8 +2254,112 @@ def situations_t159():
     # 5) Annee 2027 : SMIC de 2027 non releve (au-dela du 31/12/2026) : refus attendu de B (SMIC-NON-RELEVE).
     ajoute("T159-2027-9H-ME", k9, [abat("a", 2027)],
            "T-159 abattement 2027 : SMIC non relevé, refus attendu de B")
-    # Regime majore (facteur 4, CGI 80 sexies al. 2, enfant ouvrant droit a la majoration de CASF L423-13) : aucun champ
-    # du contrat du comparateur ne le porte ; il n'est pas invente ici (teste dans moteur-b/tests/test_t159.py).
+    # Regime majore (facteur 4) : champ « abattement_majore » du contrat, situation T159-2026-9H-ME-MAJORE (1 bis).
+
+    # 6) Choix des jours comptes (relecture independante et decisions de la direction du 07/12/2026,
+    #    verification/comparateur-ab/T-159-format.md ; BOFiP § 480 : jour de garde effective, « quel qu'en soit le
+    #    motif »). Periodes d'un mois : contrat qui commence le 1er du mois, calcul « jusqu_au » ce mois-la.
+    #    Septembre 2026 : 22 jours ouvres (mardi 01/09 au mercredi 30/09), aucun ferie ; SMIC 12,31 EUR, soit
+    #    3 x 1 231 = 3 693 centimes par jour plein. Mois plein a 9 h : 22 x 3 693 = 81 246.
+    kS = contrat_grille("C52", "H45", "T420", debut="2026-09-01")
+
+    def sep(id_, k, ev, theme):
+        S.append(sit(id_, "impôt", k, [abat("a", 2026, "2026-09")], ev, theme=theme, marques={"*": MARQUE_T159}))
+
+    # 6a) Absence voulue par les parents les 08 et 09/09 : 20 jours ; 20 x 3 693 = 73 860 ; 0 court.
+    sep("T159-2026-09-ABS-PARENTS", kS, {"jours": [{"date": d, "abs": "parents"} for d in ["2026-09-08", "2026-09-09"]]},
+        "T-159 absence voulue par les parents, 2 jours (attendu 73 860 ; 20 jours ; 0 court)")
+    # 6b) Enfant malade avec certificat du 15 au 17/09 : 19 jours ; 19 x 3 693 = 70 167 ; 0 court.
+    sep("T159-2026-09-ABS-MALADE-CERTIF", kS,
+        {"jours": [{"date": d, "abs": "malade_certif", "certifDu": "2026-09-15", "certifAu": "2026-09-17"}
+                   for d in ["2026-09-15", "2026-09-16", "2026-09-17"]]},
+        "T-159 enfant malade avec certificat, 3 jours (attendu 70 167 ; 19 jours ; 0 court)")
+    # 6c) Conges payes de l'AM du lundi 07 au vendredi 11/09 : 17 jours ; 17 x 3 693 = 62 781 ; 0 court.
+    sep("T159-2026-09-CP-AM", kS, {"absences_am": [conge("cp", "2026-09-07", "2026-09-11")]},
+        "T-159 congés payés de l'AM, 5 jours (attendu 62 781 ; 17 jours ; 0 court)")
+    # 6d) AM malade les 14 et 15/09 : 20 jours ; 73 860 ; 0 court.
+    sep("T159-2026-09-AM-MALADE", kS, {"absences_am": [conge("am_malade", "2026-09-14", "2026-09-15")]},
+        "T-159 AM malade, 2 jours (attendu 73 860 ; 20 jours ; 0 court)")
+    # 6e) AM en formation le 10/09, jour d'accueil prevu ou l'enfant n'est pas garde : 21 jours ; 21 x 3 693 = 77 553.
+    sep("T159-2026-09-FORMATION-AM", kS, {"absences_am": [conge("formation", "2026-09-10", "2026-09-10")]},
+        "T-159 AM en formation, 1 jour (attendu 77 553 ; 21 jours ; 0 court)")
+    # 6f) Journees de 7 h 59 (08:00-15:59) : prorata 479/480 chaque jour. 81 246 x 479 / 480 = 81 076,7375 -> 81 077 ;
+    #     22 jours ; 22 courts.
+    sep("T159-2026-09-7H59", contrat_grille("C52", "H45", "T420", debut="2026-09-01",
+                                            planning=semaine(L5, "08:00", "15:59")), None,
+        "T-159 journées de 7 h 59 (attendu 81 077 ; 22 jours ; 22 courts)")
+    # 6g) Journees de 8 h pile (08:00-16:00) : abattement plein. 81 246 ; 22 jours ; 0 court.
+    sep("T159-2026-09-8H00", contrat_grille("C52", "H40", "T420", debut="2026-09-01"), None,
+        "T-159 journées de 8 h pile (attendu 81 246 ; 22 jours ; 0 court)")
+    # 6h) Depart anticipe : presence 08:00-12:00 (4 h) les 10 et 11/09 (deux jours, pour un total en centimes entiers,
+    #     sans arrondi d'une demi-unite). 20 x 3 693 + 2 x 3 693 x 4/8 = 73 860 + 3 693 = 77 553 ; 22 jours ; 2 courts.
+    sep("T159-2026-09-DEPART-4H", kS,
+        {"jours": [{"date": d, "pres": [["08:00", "12:00"]]} for d in ["2026-09-10", "2026-09-11"]]},
+        "T-159 départ anticipé à 12 h, 2 jours de 4 h (attendu 77 553 ; 22 jours ; 2 courts)")
+    # 6i) Samedi 19/09 hors planning, presence pointee 08:00-17:00 : garde effective, le jour compte.
+    #     23 x 3 693 = 84 939 ; 23 jours ; 0 court.
+    sep("T159-2026-09-SAMEDI", kS, {"jours": [{"date": "2026-09-19", "pres": [["08:00", "17:00"]]}]},
+        "T-159 samedi hors planning avec présence (attendu 84 939 ; 23 jours ; 0 court)")
+    # 6j) Preavis dispense par les parents : lettre le 14/09, dernier jour travaille le 16/09, fin le 21/09
+    #     (8 jours calendaires, forme des situations T-074). Jours 17, 18 et 21/09 sans garde : 0.
+    #     Jours comptes : 01 au 04, 07 au 11, 14 au 16/09 = 12 ; 12 x 3 693 = 44 316 ; 0 court.
+    kP = dict(kS, fin="2026-09-21", rupture={"motif": "retrait", "notif": "2026-09-14", "preavis": "employeur",
+                                              "dernier_jour_travaille": "2026-09-16"})
+    sep("T159-2026-09-PREAVIS-DISPENSE", kP, None,
+        "T-159 préavis dispensé sans présence (attendu 44 316 ; 12 jours ; 0 court)")
+    # 6k) Meme preavis, presence pointee le 18/09 de 08:00 a 17:00 : le jour compte pour sa duree pointee (decision de
+    #     la direction du 07/12/2026). 13 x 3 693 = 48 009 ; 13 jours ; 0 court.
+    sep("T159-2026-09-PREAVIS-PRESENCE", kP, {"jours": [{"date": "2026-09-18", "pres": [["08:00", "17:00"]]}]},
+        "T-159 préavis dispensé avec présence pointée (attendu 48 009 ; 13 jours ; 0 court)")
+    # 6l) Saisie contradictoire le 10/09 : presence 08:00-17:00 et absence de l'enfant (parents). Le jour ne compte
+    #     pas (decision de la direction du 07/12/2026). 21 x 3 693 = 77 553 ; 21 jours ; 0 court.
+    sep("T159-2026-09-PRES-ET-ABS", kS,
+        {"jours": [{"date": "2026-09-10", "pres": [["08:00", "17:00"]], "abs": "parents"}]},
+        "T-159 présence et absence de l'enfant le même jour (attendu 77 553 ; 21 jours ; 0 court)")
+    # 6m) Saisie contradictoire le 10/09 : presence 08:00-17:00 et conge paye de l'AM ce jour-la. Le jour ne compte
+    #     pas. 77 553 ; 21 jours ; 0 court.
+    sep("T159-2026-09-PRES-ET-CP-AM", kS,
+        {"jours": [{"date": "2026-09-10", "pres": [["08:00", "17:00"]]}],
+         "absences_am": [conge("cp", "2026-09-10", "2026-09-10")]},
+        "T-159 présence et congé de l'AM le même jour (attendu 77 553 ; 21 jours ; 0 court)")
+
+    # 7) Feries : novembre 2026, contrat du 01/11, 9 h prevues du lundi au vendredi. 21 jours ouvres (02/11 au 30/11),
+    #    dont le mercredi 11/11 ; SMIC 12,31 EUR. Hors 11/11 : 20 x 3 693 = 73 860.
+    kN = contrat_grille("C52", "H45", "T420", debut="2026-11-01")
+
+    def nov(id_, ev, theme):
+        S.append(sit(id_, "impôt", kN, [abat("a", 2026, "2026-11")], ev, theme=theme, marques={"*": MARQUE_T159}))
+
+    # 7a) Ferie travaille, presence 08:00-14:00 (6 h) : 73 860 + 3 693 x 6/8 = 73 860 + 2 769,75 = 76 629,75 -> 76 630 ;
+    #     21 jours ; 1 court.
+    nov("T159-2026-11-FERIE-TRAVAILLE", {"jours": [{"date": "2026-11-11", "pres": [["08:00", "14:00"]],
+                                                    "ferie_travaille": True}]},
+        "T-159 11/11 férié travaillé, 6 h pointées (attendu 76 630 ; 21 jours ; 1 court)")
+    # 7b) Presence 08:00-14:00 saisie le 11/11 sans la case « ferie travaille » : l'enfant est garde (garde
+    #     effective, BOFiP § 480). Meme attendu : 76 630 ; 21 jours ; 1 court.
+    nov("T159-2026-11-FERIE-PRES-SANS-CASE", {"jours": [{"date": "2026-11-11", "pres": [["08:00", "14:00"]]}]},
+        "T-159 11/11 présence saisie sans la case férié travaillé (attendu 76 630 ; 21 jours ; 1 court)")
+    # 7c) Case « ferie travaille » sans presence saisie : jour prevu, compte pour sa duree prevue (9 h).
+    #     21 x 3 693 = 77 553 ; 21 jours ; 0 court.
+    nov("T159-2026-11-FERIE-CASE-SANS-PRES", {"jours": [{"date": "2026-11-11", "ferie_travaille": True}]},
+        "T-159 11/11 férié travaillé sans présence saisie (attendu 77 553 ; 21 jours ; 0 court)")
+
+    # 8) Annee incomplete de 36 semaines (OFF36), contrat du 01/10/2026 : semaines sans accueil du 19/10 et du 26/10.
+    #    Octobre 2026 : 22 jours ouvres moins 10 = 12 (01-02, 05-09, 12-16/10) ; aucun ferie ; SMIC 12,31 EUR.
+    #    12 x 3 693 = 44 316 ; 12 jours ; 0 court.
+    ajoute("T159-2026-10-I36", contrat_grille("I36", "H45", "T420", debut="2026-10-01"), [abat("a", 2026, "2026-10")],
+           "T-159 année incomplète 36 semaines, octobre (attendu 44 316 ; 12 jours ; 0 court)")
+
+    # 9) Alsace-Moselle, avril 2026, contrat du 01/04 : 22 jours ouvres moins le lundi de Paques 06/04 = 21. Le Vendredi
+    #    saint 03/04 (C. trav. L3134-13) n'est pas un ferie de l'AM : L3134-1, al. 2 exclut « l'education des enfants »
+    #    et les emplois a domicile (regle T-103 R1, validee par le DG le 24/11/2026) ; jour de garde ordinaire.
+    #    SMIC 12,02 EUR, 3 x 1 202 = 3 606 par jour : 21 x 3 606 = 75 726 ; 21 jours ; 0 court. Meme attendu qu'en
+    #    metropole (temoin ci-dessous) : la situation protege contre le retrait du Vendredi saint.
+    kA = contrat_grille("C52", "H45", "T420", debut="2026-04-01")
+    ajoute("T159-2026-04-AM", dict(kA, region="alsace_moselle"), [abat("a", 2026, "2026-04")],
+           "T-159 Alsace-Moselle, avril, Vendredi saint jour ordinaire pour l'AM (attendu 75 726 ; 21 jours ; 0 court)")
+    ajoute("T159-2026-04-ME", kA, [abat("a", 2026, "2026-04")],
+           "T-159 métropole, avril, témoin d'Alsace-Moselle (attendu 75 726 ; 21 jours ; 0 court)")
     return S
 
 
