@@ -2118,14 +2118,17 @@ def situations_t118():
 # c.-a-d. MG x duree / 10 h, arrondi au centime superieur. Minimum horaire brut (CASF D423-9, CCN annexe 5) :
 # max(grille 4,20 EUR depuis le 01/06/2026 ; 0,281 x SMIC au centime superieur).
 # Chaque valeur « attendue » ci-dessous est calculee a la main depuis ces textes, pas depuis un moteur.
-MARQUE_T158 = "T-158 : dépend du SMIC ou du MG au 01/12/2026 (décret n° 2026-1082)"
+# Relecture independante de T-158 (07/12/2026) : seules les sorties d'entretien dependent du changement au 01/12/2026, et
+# seulement par le MG ; le minimum brut reste 420 (la grille domine 0,281 x SMIC) et aucune sortie comparee ne porte le
+# SMIC de decembre (abattement fiscal non branche : T-159). La marque ne vise donc que les cles d'entretien qui mordent.
+MARQUE_T158 = "T-158 : dépend du MG au 01/12/2026 (décret n° 2026-1082)"
 
 
 def situations_t158():
     S = []
 
-    def ajoute(id_, domaine, k, calculs, theme):
-        S.append(sit(id_, domaine, k, calculs, theme=theme, marques={"*": MARQUE_T158}))
+    def ajoute(id_, domaine, k, calculs, theme, cles=("m.entretien",)):
+        S.append(sit(id_, domaine, k, calculs, theme=theme, marques={c: MARQUE_T158 for c in cles} or None))
 
     # Jours d'accueil (lundi a vendredi, feries chomes exclus) :
     # novembre 2026 : 21 jours ouvres, moins le mercredi 11/11 = 20 jours ;
@@ -2155,7 +2158,8 @@ def situations_t158():
     k5 = contrat_grille("C52", "H25", "T420", entretien_jour=200)
     for m, att in (("2026-11", 5300), ("2026-12", 5830)):
         ajoute(f"T158-5H-{m}", "indemnités", k5, [mois("m", m)],
-               f"T-158 entretien au plancher fixe de 2,65 €, journées de 5 h, {m} (attendu entretien {att})")
+               f"T-158 entretien au plancher fixe de 2,65 €, journées de 5 h, {m} (attendu entretien {att})",
+               cles=())  # temoin du plancher fixe : ne depend pas du MG
     # 5) Minimums au 30/11/2026 et au 01/12/2026, metropole et Mayotte.
     #    Plancher 9 h (MG identique a Mayotte, decret art. 2) : 30/11 -> 392 ; 01/12 -> 396 centimes.
     #    Minimum brut : metropole 0,281 x 12,31 = 3,45911 -> 3,46 puis 0,281 x 12,51 = 3,51531 -> 3,52 ;
@@ -2171,9 +2175,13 @@ def situations_t158():
             calc.append({"id": f"ent9h{j}", "type": "plancher_entretien", "date": d, "minutes": 540})
             calc.append({"id": f"ent9h30{j}", "type": "plancher_entretien", "date": d, "minutes": 570})
             calc.append({"id": f"ent5h{j}", "type": "plancher_entretien", "date": d, "minutes": 300})
+            # Journee de 6 h 05 (365 min), seuil ou le terme MG depasse le plancher fixe (suggestion de la relecture) :
+            # 30/11 : 4,35 x 365 / 600 = 2,64625 -> 2,65, sous 2,65 : 265 ; 01/12 : 4,39 x 365 / 600 = 2,670583 -> 2,68 : 268.
+            calc.append({"id": f"ent6h05{j}", "type": "plancher_entretien", "date": d, "minutes": 365})
         ajoute(f"T158-MINIMUMS-{suf}", "minimum", k, calc,
                "T-158 minimums au 30/11 et au 01/12/2026 (attendu : brut 420 ; entretien 9 h 392 puis 396, "
-               "9 h 30 414 puis 418, 5 h 265)")
+               "9 h 30 414 puis 418, 6 h 05 265 puis 268, 5 h 265)",
+               cles=tuple(f"{e}{j}.minimum_entretien" for e in ("ent9h", "ent9h30", "ent6h05") for j in ("3011", "0112")))
     # 6) Au 01/01/2027 : SMIC et MG de 2027 pas encore connus. Ecart voulu : A calcule avec l'avertissement « barèmes
     #    attendus », B refuse (SMIC-NON-RELEVE). Attendu : F3 (A calcule, B refuse), jamais F2.
     for reg, suf in ((None, "ME"), ("mayotte", "MY")):
@@ -2181,7 +2189,8 @@ def situations_t158():
         ajoute(f"T158-2027-MINIMUMS-{suf}", "minimum", k,
                [{"id": "min", "type": "minimum_conventionnel", "date": "2027-01-01"},
                 {"id": "ent9h", "type": "plancher_entretien", "date": "2027-01-01", "minutes": 540}],
-               "T-158 minimums au 01/01/2027 : barèmes attendus (A avertit, B refuse)")
+               "T-158 minimums au 01/01/2027 : barèmes attendus (A avertit, B refuse)",
+               cles=("ent9h.minimum_entretien",))
     ajoute("T158-2027-01-9H", "indemnités", k9, [mois("m", "2027-01")],
            "T-158 mois de janvier 2027, entretien au plancher : barèmes attendus (A avertit, B refuse)")
     return S
