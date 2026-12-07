@@ -203,7 +203,8 @@ describe('T-077 R6, revu par la T-103 : revenu imposable à Mayotte', () => {
   it('abattement au SMIC de Mayotte (BOFiP, SMIC en vigueur pendant la garde) ; pas de CSG ni de CRDS', () => {
     const ctx = makeCtx(contract(MY), [], [], '2026-12-31');
     const f = fiscalYear(ctx, 2026);
-    expect(f.smics).toEqual([933, 956]);
+    // T-011 : décembre 2026 au SMIC de Mayotte du décret n° 2026-1082, art. 1, 2° (9,71 €) ; avant T-011 : [933, 956].
+    expect(f.smics).toEqual([933, 956, 971]);
     let net = 0;
     for (let k = 1; k <= 12; k++) net += computeMonth(ctx, `2026-${String(k).padStart(2, '0')}` as `${number}-${string}`).netTotal;
     expect(f.netImposable).toBe(net);
