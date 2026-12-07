@@ -84,6 +84,12 @@ export const RATES: Rates[] = [
     from: '2026-06-01', smic: 1231, mg: 435, minConvBrut: 420, minConvNet: 328, entretienPlancherJour: ENTRETIEN, netSurBrut: NET_BRUT, repasAvantage: 550,
     source: 'Arrêté du 22 mai 2026 : SMIC 12,31 €, MG 4,35 € ; minimum conventionnel AM 4,20 € brut / 3,28 € net (Urssaf, « Rémunérer un salarié à domicile ou un assistant maternel », mise à jour du 01/06/2026, tableau « Au 1er juin 2026 », métropole et Drom, lu le 18/11/2026, T-038 ; même valeur dans la fiche DREETS du 12/06/2026)',
   },
+  {
+    // T-011 : SMIC et MG du décret ; minimum conventionnel reconduit de la ligne du 01/06/2026 (grille de l'annexe 5, pas le
+    // décret). Plancher légal CASF D423-9 au 01/12/2026 : 0,281 × 12,51 € = 3,515 €, sous 4,20 € : la grille reste retenue.
+    from: '2026-12-01', smic: 1251, mg: 439, minConvBrut: 420, minConvNet: 328, entretienPlancherJour: ENTRETIEN, netSurBrut: NET_BRUT, repasAvantage: 550,
+    source: 'Décret n° 2026-1082 du 25 novembre 2026 portant relèvement du salaire minimum de croissance (NOR TRSX2630843D), JORF n° 0276 du 26/11/2026, texte n° 8, art. 1, 1° (SMIC 12,51 € l’heure) et art. 2 (MG 4,39 €), « A compter du 1er décembre 2026 », lu sur Légifrance le 02/12/2026 (calculateur-arvela, rapports/veille-smic-2026-12.md, T-011) ; minimum conventionnel AM 4,20 € brut / 3,28 € net reconduit de la ligne du 01/06/2026 (avenant n° 10 à l’annexe 5) : liste des textes salaires de la CCN relue le 18/11/2026 (T-025), avenants n° 1 à 10 seuls pour l’annexe 5 ; aucun avenant étendu ne change la grille au 01/12/2026 : Légifrance, convention IDCC 3239 (KALICONT000044594539), textes « Salaires » au 03/12/2026, avenants n° 1 à 10 seuls pour l’annexe 5 (un avenant ne s’applique qu’au mois qui suit la parution de son arrêté d’extension), relecture indépendante T-011 du 07/12/2026',
+  },
 ];
 
 /**
@@ -217,10 +223,12 @@ export function netToBrut(net: number, d: ISODate, region: Region = 'metropole')
 /**
  * Dernier jour couvert par des barèmes vérifiés. Le SMIC, le minimum garanti et les cotisations sont revalorisés
  * au moins chaque 1er janvier, le CMG chaque 1er avril : au-delà de cette date, l'app reprend les derniers barèmes
- * connus et doit le dire. À avancer à chaque revalorisation ajoutée (ici, dans simulation.ts et dans conges.ts).
- * 30/11/2026 : hausse du SMIC de 1,6 % annoncée au 1er décembre 2026, décret non publié (Calculateur Arvela, T-014).
+ * connus et doit le dire. À avancer à chaque revalorisation ajoutée. Seul ce fichier porte la date : simulation.ts et
+ * conges.ts n'en ont pas de copie (vérifié par T-011 le 07/12/2026 ; simulation.ts la cite en commentaire pour le CMG).
+ * 31/12/2026 (T-011) : décret n° 2026-1082 du 25/11/2026 paru au JORF du 26/11/2026, SMIC 12,51 € (Mayotte 9,71 €) et
+ * MG 4,39 € au 1er décembre 2026 (lignes ci-dessus). Le 1er janvier 2027 attend les barèmes de 2027 (cotisations, SMIC).
  */
-export const BAREMES_VERIFIES_JUSQU_AU: ISODate = '2026-11-30';
+export const BAREMES_VERIFIES_JUSQU_AU: ISODate = '2026-12-31';
 
 /** Vrai si un calcul à cette date repose sur des barèmes pas encore publiés */
 export function baremesAttendus(d: ISODate): boolean {

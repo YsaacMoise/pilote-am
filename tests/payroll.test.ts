@@ -1027,8 +1027,10 @@ describe('barèmes provisoires', () => {
     const { baremesAttendus, BAREMES_VERIFIES_JUSQU_AU } = await import('../src/engine/rates');
     expect(baremesAttendus(BAREMES_VERIFIES_JUSQU_AU)).toBe(false);
     expect(baremesAttendus('2027-01-01')).toBe(true);
-    // T-014 : SMIC relevé au 1er décembre 2026, décret non publié au 18/11/2026
-    expect(baremesAttendus('2026-12-01')).toBe(true);
+    // T-011 : le décret n° 2026-1082 (SMIC et MG au 1er décembre 2026) est paru et ajouté dans RATES : décembre n'est plus
+    // « attendu » (avant T-011 : vrai au 01/12/2026, décret non publié au 18/11/2026, T-014).
+    expect(baremesAttendus('2026-12-01')).toBe(false);
+    expect(baremesAttendus('2026-12-31')).toBe(false);
     expect(baremesAttendus('2026-11-30')).toBe(false);
   });
 });

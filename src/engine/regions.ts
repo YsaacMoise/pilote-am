@@ -64,6 +64,10 @@ export const SMIC_MAYOTTE: { from: ISODate; smic: number; source: string }[] = [
   { from: '2024-11-01', smic: 898, source: 'Décret n° 2024-951 du 23/10/2024' },
   { from: '2026-01-01', smic: 933, source: 'Décret n° 2025-1228 du 17/12/2025' },
   { from: '2026-06-01', smic: 956, source: 'Arrêté du 22/05/2026' },
+  {
+    from: '2026-12-01', smic: 971,
+    source: 'Décret n° 2026-1082 du 25/11/2026, JORF n° 0276 du 26/11/2026, texte n° 8, art. 1, 2° : « A Mayotte, son montant est fixé à 9,71 euros l’heure », lu sur Légifrance le 02/12/2026 (rapports/veille-smic-2026-12.md, T-011)',
+  },
 ];
 export function smicMayotte(d: ISODate): number | undefined {
   let v: number | undefined;

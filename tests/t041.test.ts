@@ -72,14 +72,15 @@ describe('T-041 R-2 : montants et dates de barème lus dans rates.ts', () => {
     expect(eurosTexte(260)).toBe('2,60 €');
   });
   it('une revalorisation ajoutée dans RATES change les textes (SMIC et MG au 1er décembre, grille au 1er janvier)', () => {
-    const base = RATES.at(-1)!;
-    const dec: Rates = { ...base, from: '2026-12-01', smic: base.smic + 20, mg: base.mg + 7, source: 'test' };
-    const jan: Rates = { ...dec, from: '2027-01-01', minConvBrut: base.minConvBrut + 10, minConvNet: (base.minConvNet ?? 0) + 8, repasAvantage: undefined, source: 'test' };
-    RATES.push(dec, jan);
+    // T-011 : la ligne du 01/12/2026 est maintenant réelle (décret n° 2026-1082, SMIC 12,51 €, MG 4,39 €, grille inchangée).
+    // Avant T-011, ce test ajoutait une ligne de décembre fictive ; seule la ligne de janvier reste fictive.
+    const dec = RATES.find((x) => x.from === '2026-12-01')!;
+    const jan: Rates = { ...dec, from: '2027-01-01', minConvBrut: dec.minConvBrut + 10, minConvNet: (dec.minConvNet ?? 0) + 8, repasAvantage: undefined, source: 'test' };
+    RATES.push(jan);
     try {
       // SMIC et MG changent, la grille non : le minimum date toujours du 1er juin 2026, l'entretien suit le MG.
       expect(minConvDepuis('2026-12-15')).toBe('2026-06-01');
-      expect(entretienHoraireMin('2026-12-15')).toBe((base.mg + 7) / 10);
+      expect(entretienHoraireMin('2026-12-15')).toBe(43.9);
       expect(minimumTitreAmAp('2026-12-15')).toBe(437);
       // La grille change : nouvelle date, et le minimum avec le titre AM-AP n'est plus cité (valeur non connue).
       expect(minConvDepuis('2027-01-15')).toBe('2027-01-01');
@@ -88,7 +89,7 @@ describe('T-041 R-2 : montants et dates de barème lus dans rates.ts', () => {
       // Contrôle du bulletin : la date du minimum net vient de la grille, pas de la dernière ligne de barèmes.
       expect(valeurDepuis('2026-12-31', 'minConvNet')).toBe('2026-06-01');
     } finally {
-      RATES.splice(RATES.indexOf(dec), 2);
+      RATES.splice(RATES.indexOf(jan), 1);
     }
   });
   it('minimum net : date de la première ligne qui porte la valeur (1er janvier 2025, pas avant)', () => {
@@ -98,18 +99,11 @@ describe('T-041 R-2 : montants et dates de barème lus dans rates.ts', () => {
 });
 
 describe('T-041 R-2 : contrôle du bulletin, date du minimum net', () => {
-  it('avec une ligne SMIC au 1er décembre 2026, le minimum net de décembre date toujours du 01/06/2026', () => {
-    const base = RATES.at(-1)!;
-    const dec: Rates = { ...base, from: '2026-12-01', smic: base.smic + 20, mg: base.mg + 7, source: 'test' };
-    RATES.push(dec);
-    try {
-      const ctx = makeCtx(contract({ rateNet: 300 }), [], [], '2027-01-05');
-      const r = computeMonth(ctx, '2026-12');
-      const w = controle({ id: 'b', cid: 'c1', month: '2026-12', source: 'manuel' }, r, 300).find((x) => x.title === 'Taux du contrat sous le minimum')!;
-      expect(w.detail).toMatch(/\(3,28\s€\) depuis le 01\/06\/2026/);
-    } finally {
-      RATES.splice(RATES.indexOf(dec), 1);
-    }
+  it('avec la ligne SMIC du 1er décembre 2026 (T-011, réelle), le minimum net de décembre date toujours du 01/06/2026', () => {
+    const ctx = makeCtx(contract({ rateNet: 300 }), [], [], '2027-01-05');
+    const r = computeMonth(ctx, '2026-12');
+    const w = controle({ id: 'b', cid: 'c1', month: '2026-12', source: 'manuel' }, r, 300).find((x) => x.title === 'Taux du contrat sous le minimum')!;
+    expect(w.detail).toMatch(/\(3,28\s€\) depuis le 01\/06\/2026/);
   });
 });
 
