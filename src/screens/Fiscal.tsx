@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { ctxFor, putContract, useStore } from '../store';
 import { estScelle } from '../sync/coffre';
 import { monthOf, today } from '../engine/dates';
-import { fiscalYears } from '../engine/fiscal';
+import { fiscalYears, messagesFiscal } from '../engine/fiscal';
 import { MESSAGE_TAUX_BRUT } from '../engine/payroll';
 import { euros, eurosArrondis, eurosTexte } from '../engine/money';
 import { plafondHS, repasAvantageParAnnee } from '../engine/rates';
@@ -20,7 +20,12 @@ export function Fiscal() {
   const rows = cs.map((c, i) => ({ c, f: fs[i] }));
   const tot = rows.reduce((a, r) => ({ recu: a.recu + r.f.recu, abat: a.abat + r.f.abattement, imp: a.imp + r.f.imposable, hsExo: a.hsExo + r.f.hsExonere, hsImp: a.hsImp + r.f.hsImposable }), { recu: 0, abat: 0, imp: 0, hsExo: 0, hsImp: 0 });
   const partiel = rows.some((r) => r.f.partiel);
-  const nonGere = [...new Set(rows.map((r) => r.f.nonGere).filter(Boolean))];
+  // T-161 : messages un à un, chacun une seule fois. Comme pour T-031, l'abattement des jours calculés s'affiche ; les
+  // messages disent ce qui n'est pas compté (jours sans abattement, sommes reçues), pour que l'AM complète.
+  const nonGere = messagesFiscal(rows.map((r) => r.f));
+  // T-161 (direction) : sommes comptées sans leur abattement (jours après les barèmes vérifiés, garde qui passe minuit) :
+  // le revenu imposable serait trop haut. Abattement partiel affiché, revenu imposable « non calculé ».
+  const surSommes = rows.some((r) => r.f.abattementPartielSurSommes);
   const moisHisto = rows.reduce((a, r) => a + r.f.moisHistorique, 0);
   // Arrondis à l'euro d'abord, soustraction ensuite : la ligne affichée tombe juste.
   const e = (c: number) => Math.round(c / 100) * 100;
@@ -32,7 +37,7 @@ export function Fiscal() {
   // T-121 : la case « handicap ou maladie » reste sur le téléphone où elle a été cochée. Sur un autre appareil (ou après une
   // ancienne version qui l'a perdue), elle est inconnue : l'app la demande au lieu de supposer « non ».
   const caseInconnue = cs.filter((c) => typeof c.majoreFiscal !== 'boolean');
-  const aDemander = brutInconnu || partiel || caseInconnue.length > 0;
+  const aDemander = brutInconnu || partiel || caseInconnue.length > 0 || surSommes;
   return (
     <>
       <Topbar title="Impôts" back="#/plus" screen="fiscal" />
@@ -66,6 +71,7 @@ export function Fiscal() {
           <span class="muted" id="imp">Revenu imposable{year === cur ? ' à ce jour' : ''}</span>
           <BoutonPaie ecran="fiscal" />
           <span class="total">{aDemander ? 'non calculé' : <Montant v={eurosArrondis(imposableAffiche)} />}</span>
+          {surSommes && <p class="hint">Revenu imposable non calculé : des jours ont leurs sommes comptées sans leur abattement (voir plus bas).</p>}
           <dl class="kv">
             <dt>Sommes reçues (salaires, entretien, repas, kilomètres)</dt><dd><Montant v={eurosArrondis(tot.recu)} /></dd>
             <dt>Abattement spécifique</dt><dd>{caseInconnue.length ? 'non calculé' : <>−<Montant v={eurosArrondis(tot.abat)} /></>}</dd>
@@ -89,8 +95,8 @@ export function Fiscal() {
               {f.repasParents > 0 && (<><dt>Repas fournis par les parents (avantage en nature)</dt><dd><Montant v={eurosArrondis(f.repasParents)} /></dd></>)}
               <dt>Jours d’accueil</dt><dd>{f.jours}{f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8\u00a0h)` : ''}</dd>
               {typeof c.majoreFiscal !== 'boolean' ? (<><dt>Abattement</dt><dd>non calculé</dd></>) : (<>
-              <dt>Abattement ({f.facteur} × SMIC {f.smics.length > 1 ? f.smics.map(euros).join(' puis ') : euros(f.smic)} par jour)</dt><dd><Montant v={`−${eurosArrondis(f.abattement)}`} /></dd>
-              <dt>Reste après abattement</dt><dd><Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} /></dd>
+              <dt>Abattement ({f.facteur} × SMIC{f.smics.length > 1 ? ` ${f.smics.map(euros).join(' puis ')}` : f.smic ? ` ${euros(f.smic)}` : ' horaire'} par jour{f.abattementPartielSurSommes ? ', jours calculés seulement' : ''})</dt><dd><Montant v={`−${eurosArrondis(f.abattement)}`} /></dd>
+              <dt>Reste après abattement</dt><dd>{f.abattementPartielSurSommes ? 'non calculé' : <Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} />}</dd>
               </>)}
             </dl>
             {(f.abattement < f.abattementBrut || (negatif && reste(f) < 0)) && <p class="hint">L’abattement est plafonné au total des sommes reçues pour tous les enfants, pas enfant par enfant : le reste d’un enfant peut être négatif, seul le total compte.</p>}
@@ -99,7 +105,7 @@ export function Fiscal() {
         <details class="more">
           <summary>Comment c’est calculé</summary>
           <div class="more-body">
-            <p>Article 80 sexies du code général des impôts : pour chaque enfant et chaque jour d’accueil, l’abattement vaut 3 fois le SMIC horaire (4 fois pour un enfant en situation de handicap ou de maladie), au prorata si la journée dure moins de 8 heures. Le SMIC retenu est celui en vigueur le jour de la garde.</p>
+            <p>Article 80 sexies du code général des impôts : pour chaque enfant et chaque jour d’accueil, l’abattement vaut 3 fois le SMIC horaire (4 fois pour un enfant en situation de handicap ou de maladie), au prorata si la journée dure moins de 8 heures. Le SMIC retenu est celui en vigueur le jour de la garde. Pour une garde de 24 heures de suite, un SMIC horaire de plus ; pour une garde qui passe minuit, l’app ne calcule pas l’abattement de ces jours (leurs sommes reçues sont comptées).</p>
             <p>Quand les parents fournissent les repas, chaque jour d’accueil ajoute la valeur d’un repas aux sommes reçues ({repasAvantageParAnnee().map((x) => `${eurosTexte(x.montant)} en ${x.annee}`).join(', ')} selon l’Urssaf ; pour les autres années, l’app ne connaît pas la valeur et te le dit) : c’est un avantage en nature imposable, selon impots.gouv.</p>
             <p>Le salaire net imposable : net versé + CSG non déductible et CRDS (2,9 % de 98,25 % du brut).</p>
             <p>Les heures complémentaires (au-delà du contrat, jusqu’à 45 h dans la semaine) et les heures majorées (au-delà de 45 h, prévues au contrat ou en plus) sont exonérées d’impôt jusqu’à {eurosArrondis(plafondHS(year))} par an, tous employeurs réunis (article 81 quater du code général des impôts). Elles sont retirées du salaire imposable avec la réduction de cotisations qui les accompagne (11,31 % de leur brut, article L241-17 du code de la sécurité sociale ; à comparer avec ton bulletin). Les mois repris d’un bulletin n’ont pas ce détail : leurs heures restent comptées comme imposables.</p>

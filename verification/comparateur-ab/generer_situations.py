@@ -871,6 +871,7 @@ def grille():
     S += situations_t118()  # T-118 : calendrier des conges, acquis a la fin de chaque mois
     S += situations_t158()  # T-158 : SMIC et MG au 01/12/2026 (relecture T-011, defaut mineur 1)
     S += situations_t159()  # T-159 : abattement fiscal des AM (CGI art. 80 sexies), SMIC de decembre 2026
+    S += situations_t161()  # T-161 : abattement avec repas sans valeur officielle, garde de 24 h
     return S
 
 
@@ -2360,6 +2361,47 @@ def situations_t159():
            "T-159 Alsace-Moselle, avril, Vendredi saint jour ordinaire pour l'AM (attendu 75 726 ; 21 jours ; 0 court)")
     ajoute("T159-2026-04-ME", kA, [abat("a", 2026, "2026-04")],
            "T-159 métropole, avril, témoin d'Alsace-Moselle (attendu 75 726 ; 21 jours ; 0 court)")
+    return S
+
+
+def situations_t161():
+    """T-161 (direction, 07/12/2026) : format verification/comparateur-ab/T-159-format.md, calcul « abattement_annuel »."""
+    S = []
+    marque = "T-161 : abattement CGI art. 80 sexies, repas sans valeur officielle et garde de 24 h"
+
+    def abat(annee, jusqu_au):
+        return [{"id": "a", "type": "abattement_annuel", "annee": annee, "jusqu_au": jusqu_au}]
+
+    # a) Repas fournis par les parents en 2025 : A n'a aucune valeur officielle du repas pour 2025 (T-025 C-6 : aucune
+    #    valeur 2025 lue a une source admise) ; il le dit pour les sommes recues, sans toucher l'abattement.
+    #    Le format des contrats n'avait pas de champ pour les repas fournis par les parents : champ « repas_parents »
+    #    ajoute ici, lu par l'adaptateur A ; l'abattement (CGI art. 80 sexies, BOFiP § 480) ne depend pas des repas.
+    #    Septembre 2025, 9 h par jour : 22 jours ouvres (lundi 01/09 au mardi 30/09), aucun ferie ; SMIC 11,88 EUR
+    #    (bareme de chaque moteur, ne pas le copier d'ici). 22 x 3 x 11,88 = 784,08 EUR.
+    #    Attendu : abattement_brut 78 408 ; jours_garde 22 ; jours_courts 0 ; accord A = B.
+    k = contrat_grille("C52", "H45", "T420", debut="2025-09-01", repas_prix=0, repas_par_jour=0, repas_parents=True)
+    S.append(sit("T161-2025-09-REPAS-PARENTS", "impôt", k, abat(2025, "2025-09"), theme=
+                 "T-161 repas fournis par les parents sans valeur officielle (2025) : abattement calculé (attendu 78 408 ; 22 jours ; 0 court)",
+                 marques={"*": marque}))
+    # b) Garde de 24 heures consecutives le mardi 08/09/2026 (presence de 00:00 a 24:00, 1 440 minutes).
+    #    CGI art. 80 sexies al. 3 et BOFiP § 490 : un SMIC horaire de plus pour 24 h consecutives ; le decompte d'une
+    #    garde a cheval sur deux jours n'est pas decrit. A refuse (garde qui passe minuit), B refuse (ABAT-24H).
+    #    Attendu : refus des deux cotes (N) sur les trois sorties.
+    kS = contrat_grille("C52", "H45", "T420", debut="2026-09-01")
+    S.append(sit("T161-2026-09-GARDE-24H", "impôt", kS, abat(2026, "2026-09"),
+                 {"jours": [{"date": "2026-09-08", "pres": [["00:00", "24:00"]]}]},
+                 theme="T-161 garde de 24 h consécutives : refus attendu des deux moteurs (N)", marques={"*": marque}))
+    # c) Garde de nuit a cheval sur deux jours : mardi 08/09/2026 de 20:00 a 23:59, mercredi 09/09/2026 de 00:00 a 08:00
+    #    (relecture T-161). A refuse (garde qui passe minuit : decompte non decrit par le CGI ni le BOFiP). B, qui ne refuse
+    #    qu'un jour de 1 440 minutes, calcule ses jours tels quels. Attendu : F4 (B calcule, A refuse) sur les 3 sorties.
+    #    Valeur attendue de B, a la main : 20 jours de 9 h x 3 x 12,31 = 738,60 EUR ; 08/09 : 239 min, 3 x 12,31 x 239/480
+    #    = 18,388... EUR ; 09/09 : 480 min, 3 x 12,31 = 36,93 EUR ; total exact 793,918... EUR, arrondi une fois : 79 392
+    #    centimes ; jours_garde 22 ; jours_courts 1.
+    S.append(sit("T161-2026-09-GARDE-A-CHEVAL", "impôt", kS, abat(2026, "2026-09"),
+                 {"jours": [{"date": "2026-09-08", "pres": [["20:00", "23:59"]]},
+                            {"date": "2026-09-09", "pres": [["00:00", "08:00"]]}]},
+                 theme="T-161 garde de nuit à cheval sur deux jours : A refuse, B calcule (F4 ; B attendu 79 392 ; 22 jours ; 1 court)",
+                 marques={"*": marque}))
     return S
 
 

@@ -83,6 +83,8 @@ function contrat(k: any): Contract {
     alsaceMoselle: k.region === 'alsace_moselle', ...(k.region === 'mayotte' ? { mayotte: true } : {}),
     planningVariable: false, accueilOccasionnel: false, cdd: k.cdd === true,
     ...(k.cdd === true ? { cddTerme: k.cdd_terme ?? undefined, cddMotif: k.cdd_motif ?? undefined, cddTermeImprecis: k.cdd_terme_imprecis === true ? true : undefined } : {}),
+    // T-161 : repas fournis par les parents (champ « repas_parents » de la situation ; absent : non).
+    ...(k.repas_parents === true ? { repasParents: true } : {}),
     repasPrix: k.repas_prix ?? 0, repasParJour: k.repas_par_jour ?? 0, kmTaux: k.km_taux ?? 0, kmCv: k.km_cv ?? undefined,
     // T-159 : régime majoré de l'abattement (facteur 4), champ « abattement_majore » de la situation ; absent : non.
     cpMode: k.cp_mode ?? 'juin', majoreFiscal: k.abattement_majore === true, trackedFrom: k.suivi_depuis ?? k.debut,
@@ -454,9 +456,10 @@ function calculer(s: any, ctx: Ctx, k: any): Sorties {
       out.abattement_brut = ok(f.abattementBrut);
       out.jours_garde = ok(f.jours);
       out.jours_courts = ok(f.joursCourts);
-      // Partie de l'année non calculée par A (SMIC non relevé, mois non géré, fin de CDD, repas) ou mois d'avant le suivi
-      // sans bulletin (partiel) : refus visible, pas une valeur partielle.
-      const manque = f.nonGere ?? (f.partiel ? 'mois d’avant le suivi sans bulletin saisi, non comptés' : undefined);
+      // Jours dont A ne calcule pas l'abattement (SMIC non relevé, garde qui passe minuit, mois non géré) ou mois d'avant le
+      // suivi sans bulletin (partiel) : refus visible, pas une valeur partielle. T-161 : les sommes reçues non comptées
+      // (repas sans valeur officielle, fin de CDD : f.nonGere) ne touchent pas l'abattement et ne le refusent plus.
+      const manque = f.abattementNonGere ?? (f.partiel ? 'mois d’avant le suivi sans bulletin saisi, non comptés' : undefined);
       if (manque) for (const cle of Object.keys(out)) out[cle] = refus(`A : non géré (${manque})`);
       break;
     }

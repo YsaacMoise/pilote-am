@@ -111,7 +111,9 @@ describe('T-031 : cas du contrat refusés (charte, verrou 6)', () => {
     const f = fiscalYear(makeCtx(ok({ accueilOccasionnel: true }), [], [], '2026-10-31'), 2026);
     expect(f.recu).toBe(0);
     expect(f.jours).toBe(0);
-    expect(f.nonGere).toMatch(/Mars 2026 n’est pas calculé \(cas non géré\)/);
+    // T-161 (relecture) : le message du mois refusé est rangé dans abattementNonGere seul (affiché une fois à l'écran).
+    expect(f.abattementNonGere).toMatch(/Mars 2026 n’est pas calculé \(cas non géré\)/);
+    expect(f.abattementPartielSurSommes).toBe(false);
   });
   it('page des parents : mois marqué non calculé, sans montant ni case', () => {
     const snap = buildSnapshot({ ctx: makeCtx(ok({ yearType: 'incomplete', weeks: 48 }), [], [], '2026-10-20'), journal: [], amName: 'Nadia', enfants: 0, now: 0 });
