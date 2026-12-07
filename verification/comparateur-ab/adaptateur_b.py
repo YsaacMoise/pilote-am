@@ -2169,6 +2169,49 @@ def conges_depart_b(ctx, k):
     return {"droits_prec": r["droits_prec"], "cp_restants": r["cp_restants"], "cp_en_cours": r["cp_en_cours_centiemes"]}
 
 
+def garde_jour_minutes(ctx, d):
+    """T-159 : minutes de garde effective de l'enfant le jour d (fait du calendrier et des evenements saisis).
+    Regle retenue (BOFiP BOI-RSA-CHAMP-10-20-10, § 480 : deduction « par jour de garde effective », refusee « lorsque
+    l'assistant maternel [...] n'assure pas cette garde, quel qu'en soit le motif » ; format T-159) :
+    - presence saisie (pres) : duree des plages de presence (ferie travaille et jour hors planning compris) ;
+    - sinon jour prevu au planning (0 hors contrat et en semaine sans accueil) : duree prevue, sauf absence de
+      l'enfant (abs), absence ou conge de l'AM (absences_am), ferie chome (ferie sans ferie_travaille), jour de
+      preavis dispense : 0 (aucune garde ce jour-la, meme si le salaire est maintenu).
+    Le texte ne liste pas ces cas : ils suivent tous la phrase « quel qu'en soit le motif »."""
+    if not ctx.dans_contrat(d) or ctx.dispense(d):
+        return 0
+    j = ctx.jours.get(d) or {}
+    if j.get("pres"):
+        return sum(minutes(b) - minutes(a) for a, b in j["pres"])
+    prevu = ctx.prevu(d)
+    if prevu == 0:
+        return 0
+    if j.get("abs") or any(l["du"] <= d <= l["au"] for l in ctx.conges):
+        return 0
+    if (est_ferie(d) or ctx.ferie_local(d)) and not j.get("ferie_travaille"):
+        return 0
+    return prevu
+
+
+def abattement_b(ctx, k):
+    """T-159 (format verification/t159-interface.md) : abattement de l'art. 80 sexies du CGI sur l'annee k["annee"],
+    du 1er janvier jusqu'a la fin du mois k["jusqu_au"] (sinon decembre). Un contrat = un enfant. Facteur 3 : le
+    format des contrats du comparateur n'a pas de champ pour la majoration de CASF L423-13 (facteur 4, CGI 80 sexies
+    al. 2) ; B la calcule (parametre majore), le champ reste a creer (rapport T-159). Refus de B : les trois sorties."""
+    noms = ("abattement_brut", "jours_garde", "jours_courts")
+    y = int(k["annee"])
+    fin = dernier(k["jusqu_au"]) if k.get("jusqu_au") else date(y, 12, 31)
+    if fin.year != y:
+        raise ValueError("jusqu_au hors de l'annee du calcul")
+    try:
+        jours = [(d, garde_jour_minutes(ctx, d)) for d in jours_entre(date(y, 1, 1), fin)]
+        r = appel("abattement_assistant_maternel", jours, region=ctx.region)["resultat"]
+    except Refus as e:
+        return {n: e for n in noms}
+    return {"abattement_brut": r["abattement_brut_centimes"], "jours_garde": r["jours_garde"],
+            "jours_courts": r["jours_courts"]}
+
+
 def composition(s):
     ctx = Ctx(s)
     out = {}
@@ -2272,6 +2315,8 @@ def composition(s):
                                                   k["minutes"])["resultat"]["minimum_centimes"]}
             except Refus as e:
                 res = {"minimum_entretien": e}
+        elif t == "abattement_annuel":
+            res = abattement_b(ctx, k)  # T-159 : CGI art. 80 sexies (moteur_b/fiscal.py)
         elif t == "km_controle":
             res = {"km_controle": controle_km_b(k)}
         elif t == "evt_duree":

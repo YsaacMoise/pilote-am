@@ -284,3 +284,16 @@ Spécification : `regles/t119-conges-depart.md` (calculateur-arvela). Rapport : 
 | `conges_de_depart(contrat, suivi_depuis, pris_depuis_juin=0, absence_prec=0, absence_cours=0, enfants_a_charge=0, age_am_au_30_avril=None)` | `droits_prec` (D), `cp_restants`, `cp_en_cours` (exact), `cp_en_cours_centiemes`, dates des absences placées | T119-3.1 à 3.5 ; acquisition par `acquisition_cp_periode` |
 
 Refus : T119-SEMAINES-SANS-ACCUEIL, T119-NON-GERE, et ceux de `acquisition_cp_periode`.
+
+## T-159 (07/12/2026) : abattement fiscal des AM (`fiscal.py`)
+
+| Fonction | Entrées | Sortie | Règles |
+|---|---|---|---|
+| `abattement_assistant_maternel(jours, region="metropole", majore=False)` | jours = [(date, minutes de garde effective)] pour un enfant ; 0 = pas de garde | `abattement_brut_centimes` (total exact arrondi une fois au centime le plus proche), `abattement_exact_centimes`, `jours_garde`, `jours_courts` (moins de 8 h), `par_smic` | R-FISC-01 à 04 |
+
+- R-FISC-01 : CGI art. 80 sexies al. 1 et 2 ; BOFiP BOI-RSA-CHAMP-10-20-10 § 480 : 3 SMIC horaires par jour de garde effective et par enfant ; 4 si l'enfant ouvre droit à la majoration de CASF L423-13 (`majore=True`).
+- R-FISC-02 : BOFiP § 480 : moins de 8 h, facteur × SMIC × heures ÷ 8 ; 8 h ou plus, plein.
+- R-FISC-03 : BOFiP § 490, remarque 1 : SMIC brut en vigueur le jour de la garde (jour par jour). Mayotte : SMIC de Mayotte (T-103, ligne R6).
+- R-FISC-04 : BOFiP § 480 : pas de garde effective, pas de déduction, « quel qu'en soit le motif ». L'appelant donne 0 minute ces jours-là (adaptateur : absences, congés de l'AM, fériés chômés, préavis dispensé).
+- Non calculés : garde de 24 h consécutives (CGI al. 3, refus ABAT-24H) ; plafond au total des sommes versées (BOFiP § 490, remarque 2).
+- Refus : SMIC-NON-RELEVE (après le 31/12/2026), BAREME-ABSENT (avant 2022), ABAT-24H. Tests : `tests/test_t159.py` (14 tests).

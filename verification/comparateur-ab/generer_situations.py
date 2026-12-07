@@ -870,6 +870,7 @@ def grille():
     S += situations_t119()  # T-119 : conges de depart (regles/t119-conges-depart.md)
     S += situations_t118()  # T-118 : calendrier des conges, acquis a la fin de chaque mois
     S += situations_t158()  # T-158 : SMIC et MG au 01/12/2026 (relecture T-011, defaut mineur 1)
+    S += situations_t159()  # T-159 : abattement fiscal des AM (CGI art. 80 sexies), SMIC de decembre 2026
     return S
 
 
@@ -2193,6 +2194,64 @@ def situations_t158():
                cles=("ent9h.minimum_entretien",))
     ajoute("T158-2027-01-9H", "indemnités", k9, [mois("m", "2027-01")],
            "T-158 mois de janvier 2027, entretien au plancher : barèmes attendus (A avertit, B refuse)")
+    return S
+
+
+# ---------------- T-159 : abattement fiscal des assistants maternels (CGI art. 80 sexies)
+# Format : /home/claude/t159-interface.md (calcul « abattement_annuel », sorties abattement_brut, jours_garde, jours_courts).
+# Textes : CGI art. 80 sexies al. 1 et 2 (3 fois, ou 4 fois, le SMIC horaire par jour et par enfant) ; BOFiP
+# BOI-RSA-CHAMP-10-20-10-20170224, § 480 (jour de garde effective ; moins de 8 h : facteur x SMIC x heures / 8) et § 490
+# remarque 1 (SMIC brut en vigueur pendant la garde). Mayotte : SMIC de Mayotte (T-103, ligne R6).
+# SMIC horaire brut : metropole 12,02 EUR (01/01 au 31/05/2026, decret n° 2025-1228), 12,31 EUR (01/06 au 30/11/2026,
+# arrete du 22/05/2026), 12,51 EUR (des le 01/12/2026, decret n° 2026-1082) ; Mayotte 9,33 ; 9,56 ; 9,71 EUR.
+# Jours de garde 2026 (lundi a vendredi, feries chomes exclus ; lundi de Paques 06/04, Ascension 14/05, lundi de
+# Pentecote 25/05) :
+#   01/01-31/05 : 22 + 20 + 22 + 22 + 21 = 107 jours ouvres, moins 01/01, 06/04, 01/05, 08/05, 14/05, 25/05 = 101 ;
+#   01/06-30/11 : 22 + 23 + 21 + 22 + 22 + 21 = 131, moins 14/07, 11/11 = 129 (15/08 samedi, 01/11 dimanche) ;
+#   01/12-31/12 : 23, moins 25/12 = 22. Total 252. Mayotte : 27/04 (lundi) ferie en plus : 100 + 129 + 22 = 251.
+# Chaque attendu ci-dessous est calcule a la main depuis ces textes, pas depuis un moteur.
+MARQUE_T159 = "T-159 : abattement CGI art. 80 sexies, SMIC en vigueur chaque jour de garde (dont 12,51 € au 01/12/2026)"
+
+
+def situations_t159():
+    S = []
+
+    def ajoute(id_, k, calculs, theme):
+        S.append(sit(id_, "impôt", k, calculs, theme=theme, marques={"*": MARQUE_T159}))
+
+    def abat(id_, annee, jusqu_au=None):
+        c = {"id": id_, "type": "abattement_annuel", "annee": annee}
+        if jusqu_au:
+            c["jusqu_au"] = jusqu_au
+        return c
+
+    # 1) Annee 2026 complete, metropole, journees de 9 h (08:00-17:00) : abattement plein chaque jour (3 x SMIC).
+    #    101 x 3 x 12,02 + 129 x 3 x 12,31 + 22 x 3 x 12,51 = 3 642,06 + 4 763,97 + 825,66 = 9 231,69 EUR.
+    #    Attendu : abattement_brut 923 169 ; jours_garde 252 ; jours_courts 0.
+    k9 = contrat_grille("C52", "H45", "T420")
+    ajoute("T159-2026-9H-ME", k9, [abat("a", 2026)],
+           "T-159 abattement 2026, 9 h par jour, métropole (attendu 923 169 ; 252 jours ; 0 court)")
+    # 2) Meme contrat a Mayotte : 100 x 3 x 9,33 + 129 x 3 x 9,56 + 22 x 3 x 9,71 = 2 799,00 + 3 699,72 + 640,86
+    #    = 7 139,58 EUR. Attendu : 713 958 ; jours_garde 251 ; jours_courts 0.
+    ajoute("T159-2026-9H-MY", dict(k9, region="mayotte"), [abat("a", 2026)],
+           "T-159 abattement 2026, 9 h par jour, Mayotte (attendu 713 958 ; 251 jours ; 0 court)")
+    # 3) Journees de 6 h (08:00-14:00) : prorata 6/8 (BOFiP § 480). 923 169 x 6/8 = 692 376,75 centimes, arrondi une
+    #    fois : 692 377. Attendu : 692 377 ; jours_garde 252 ; jours_courts 252.
+    k6 = contrat_grille("C52", "H45", "T420", planning=semaine(L5, "08:00", "14:00"))
+    ajoute("T159-2026-6H-ME", k6, [abat("a", 2026)],
+           "T-159 abattement 2026, 6 h par jour, prorata 6/8 (attendu 692 377 ; 252 jours ; 252 courts)")
+    # 4) Contrat du 01/11/2026, 9 h par jour. Novembre : 21 jours ouvres (02/11 au 30/11) moins 11/11 = 20 jours ;
+    #    decembre : 23 moins 25/12 = 22 jours.
+    #    Jusqu'a novembre : 20 x 3 x 12,31 = 738,60 EUR -> 73 860 ; jusqu'a decembre : 73 860 + 22 x 3 x 12,51
+    #    (825,66 EUR) = 156 426. La difference de decembre (82 566 = 22 x 37,53) porte le SMIC de 12,51 EUR.
+    kn = contrat_grille("C52", "H45", "T420", debut="2026-11-01")
+    ajoute("T159-2026-11-DEBUT", kn, [abat("nov", 2026, "2026-11"), abat("dec", 2026, "2026-12")],
+           "T-159 contrat du 01/11/2026 : jusqu'à novembre 73 860 (20 jours), jusqu'à décembre 156 426 (42 jours)")
+    # 5) Annee 2027 : SMIC de 2027 non releve (au-dela du 31/12/2026) : refus attendu de B (SMIC-NON-RELEVE).
+    ajoute("T159-2027-9H-ME", k9, [abat("a", 2027)],
+           "T-159 abattement 2027 : SMIC non relevé, refus attendu de B")
+    # Regime majore (facteur 4, CGI 80 sexies al. 2, enfant ouvrant droit a la majoration de CASF L423-13) : aucun champ
+    # du contrat du comparateur ne le porte ; il n'est pas invente ici (teste dans moteur-b/tests/test_t159.py).
     return S
 
 
