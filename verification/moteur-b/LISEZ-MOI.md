@@ -34,7 +34,7 @@ Chaque fonction publique renvoie un dictionnaire.
 | `avertissement` | présent si `provisoire` |
 | `message` | présent si `erreur_saisie` |
 
-Statut `provisoire` : un barème utilisé est daté après le 18/11/2026 (dernière vérification). Le SMIC et le minimum garanti (MG) sont refusés à partir du 1er décembre 2026 (A-52 : hausse annoncée, texte non publié).
+Statut `provisoire` : un barème utilisé est daté après le 18/11/2026 (dernière vérification). Le SMIC et le minimum garanti (MG) sont relevés jusqu'au 31/12/2026 (T-011 : décret n° 2026-1082 du 25/11/2026, SMIC 12,51 €, Mayotte 9,71 €, MG 4,39 € au 1er décembre 2026 ; A-52 levé). Au-delà, refus SMIC-NON-RELEVE.
 
 ## Utilisation
 

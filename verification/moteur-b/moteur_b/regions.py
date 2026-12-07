@@ -314,5 +314,9 @@ SMIC_MAYOTTE = [
     (date(2024, 1, 1), date(2024, 10, 31), 880, "Decret n° 2023-1216 du 20/12/2023"),
     (date(2024, 11, 1), date(2025, 12, 31), 898, "Decret n° 2024-951 du 23/10/2024"),
     (date(2026, 1, 1), date(2026, 5, 31), 933, "Decret n° 2025-1228 du 17/12/2025"),
-    (date(2026, 6, 1), None, 956, "Arrete du 22/05/2026, JORF du 24/05/2026"),
+    (date(2026, 6, 1), date(2026, 11, 30), 956, "Arrete du 22/05/2026, JORF du 24/05/2026"),
+    # T-011 : decret n° 2026-1082 du 25/11/2026, art. 1er, 2° : « A Mayotte, son montant est fixe a 9,71 euros l'heure. »
+    (date(2026, 12, 1), None, 971,
+     "Decret n° 2026-1082 du 25/11/2026, art. 1er, 2°, JORF n° 0276 du 26/11/2026, texte n° 8, "
+     "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987"),
 ]

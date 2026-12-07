@@ -157,8 +157,9 @@ class Refus(unittest.TestCase):
         self.refus(m.indemnite_kilometrique(10, 20, date(2026, 6, 1), 5), "KM-SOUS-PLANCHER")
 
     # Baremes
-    def test_A_52(self):
-        self.refus(m.minimum_horaire_brut(date(2026, 12, 1)), "A-52")
+    def test_SMIC_NON_RELEVE(self):
+        # T-011 : A-52 leve (decret n° 2026-1082) ; SMIC et MG releves jusqu'au 31/12/2026 seulement.
+        self.refus(m.minimum_horaire_brut(date(2027, 1, 1)), "SMIC-NON-RELEVE")
 
     def test_A_54(self):
         self.refus(m.minimum_horaire_brut(date(2026, 6, 1), titre_am_ap=True, titre_obtenu_dans_le_mois=True), "A-54")

@@ -103,9 +103,10 @@ class R2Minimum(Base):
         self.assertEqual(R(m.minimum_horaire_brut(date(2026, 6, 15), region="mayotte"), "minimum_centimes"), 420)
         self.assertEqual(R(m.minimum_horaire_brut(date(2026, 6, 15), region="alsace_moselle"), "minimum_centimes"), 420)
 
-    def test_a52_a_mayotte(self):
-        # C. trav. L3423-1 : le SMIC de Mayotte est releve a la meme date que celui de la metropole.
-        self.refus(m.minimum_horaire_brut(date(2026, 12, 1), region="mayotte"), "A-52")
+    def test_smic_non_releve_a_mayotte(self):
+        # T-011 : SMIC de Mayotte releve au 01/12/2026 (decret n° 2026-1082, art. 1er, 2°) ; au-dela du
+        # 31/12/2026, aucune valeur relevee : refus comme en metropole.
+        self.refus(m.minimum_horaire_brut(date(2027, 1, 1), region="mayotte"), "SMIC-NON-RELEVE")
 
     def test_titre_mayotte(self):
         # T-103 (R5) : CCN art. 2 (KALIARTI000043941800) : « également applicable à Mayotte » pour les AM ; annexe 5
