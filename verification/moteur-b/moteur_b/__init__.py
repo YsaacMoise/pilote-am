@@ -38,3 +38,4 @@ from .cdd import (indemnite_sinistre_cdd, ifc_due_agrement, FINS_CDD, FINS_NON_G
                   salaire_mois_cdd_moins_d_un_mois, qualifier_semaine_sans_accueil_cdd, deux_lectures_cdd,
                   assiette_ifc, ifc_due, indemnite_fin_cdd, iccp_cdd, preavis_et_rupture_cdd,
                   solde_fin_cdd, controle_dates_cdd, verifier_cas_cdd, controle_essai_cdd)
+from .fiscal import abattement_assistant_maternel  # T-159 : CGI art. 80 sexies

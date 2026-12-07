@@ -176,6 +176,8 @@ CODES = {
     "CDD-DEVENU-CDI": "Travail apres le terme du CDD sans CDI signe : le contrat devient un CDI (C. trav. L1243-11, D9).",
     "CDD-ESSAI-DEPASSE": "Fin pendant la periode d'essai apres la duree maximale d'essai du CDD (C. trav. L1242-10, D19).",
     "CDD-ESSAI-LIMITE": "Fin d'essai du CDD entre les deux lectures de la duree maximale (semaines entieres ou entamees, L1242-10, D19).",
+    # T-159 : abattement fiscal des AM (CGI art. 80 sexies ; BOFiP BOI-RSA-CHAMP-10-20-10, § 480 et 490).
+    "ABAT-24H": "Garde de vingt-quatre heures consecutives : une fois le SMIC horaire en plus (CGI 80 sexies al. 3, BOFiP § 490) ; la duree consecutive peut couvrir deux jours civils, non decrite jour par jour : non calcule (T-159).",
     "CDD-PLANCHER-L1242-16": "CDD avec CP payes pendant le contrat : plancher de C. trav. L1242-16 (dixieme de toute la duree du contrat) non applique tel quel.",
 }
 
