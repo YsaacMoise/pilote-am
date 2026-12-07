@@ -2391,6 +2391,17 @@ def situations_t161():
     S.append(sit("T161-2026-09-GARDE-24H", "impôt", kS, abat(2026, "2026-09"),
                  {"jours": [{"date": "2026-09-08", "pres": [["00:00", "24:00"]]}]},
                  theme="T-161 garde de 24 h consécutives : refus attendu des deux moteurs (N)", marques={"*": marque}))
+    # c) Garde de nuit a cheval sur deux jours : mardi 08/09/2026 de 20:00 a 23:59, mercredi 09/09/2026 de 00:00 a 08:00
+    #    (relecture T-161). A refuse (garde qui passe minuit : decompte non decrit par le CGI ni le BOFiP). B, qui ne refuse
+    #    qu'un jour de 1 440 minutes, calcule ses jours tels quels. Attendu : F4 (B calcule, A refuse) sur les 3 sorties.
+    #    Valeur attendue de B, a la main : 20 jours de 9 h x 3 x 12,31 = 738,60 EUR ; 08/09 : 239 min, 3 x 12,31 x 239/480
+    #    = 18,388... EUR ; 09/09 : 480 min, 3 x 12,31 = 36,93 EUR ; total exact 793,918... EUR, arrondi une fois : 79 392
+    #    centimes ; jours_garde 22 ; jours_courts 1.
+    S.append(sit("T161-2026-09-GARDE-A-CHEVAL", "impôt", kS, abat(2026, "2026-09"),
+                 {"jours": [{"date": "2026-09-08", "pres": [["20:00", "23:59"]]},
+                            {"date": "2026-09-09", "pres": [["00:00", "08:00"]]}]},
+                 theme="T-161 garde de nuit à cheval sur deux jours : A refuse, B calcule (F4 ; B attendu 79 392 ; 22 jours ; 1 court)",
+                 marques={"*": marque}))
     return S
 
 

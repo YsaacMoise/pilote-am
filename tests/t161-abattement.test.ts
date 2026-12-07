@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract, DayRec, Planning } from '../src/engine/model';
 import { makeCtx } from '../src/engine/payroll';
-import { fiscalYear, MESSAGE_ABATTEMENT_SMIC_ATTENDU } from '../src/engine/fiscal';
+import { fiscalYear, messagesFiscal, MESSAGE_ABATTEMENT_SMIC_ATTENDU } from '../src/engine/fiscal';
 import { BAREMES_VERIFIES_JUSQU_AU, ratesAt } from '../src/engine/rates';
 
 function week(start: string, end: string, days = [1, 2, 3, 4, 5]): Planning {
@@ -51,7 +51,25 @@ describe('T-161 (1) : pas de SMIC après la date des barèmes vérifiés', () =>
     expect(f.abattement).toBe(0);
     expect(f.smics).toEqual([]);
     expect(f.abattementNonGere).toBe(MESSAGE_ABATTEMENT_SMIC_ATTENDU);
-    expect(f.abattementNonGere).toMatch(/après le 31\/12\/2026/);
+    expect(f.abattementNonGere).toMatch(/Le SMIC en vigueur après le 31\/12\/2026 n’est pas encore dans l’app/);
+    // Sommes comptées sans leur abattement : l'écran dit le revenu imposable « non calculé » (décision de la direction).
+    expect(f.recu).toBeGreaterThan(0);
+    expect(f.abattementPartielSurSommes).toBe(true);
+    // T-023 : aucun SMIC d'une autre période dans l'étiquette (0 : pas de montant affiché).
+    expect(f.smic).toBe(0);
+  });
+
+  it('2026 jusqu’à décembre puis 2027 du même contrat : 2026 complet, sans indicateur ; 2027 avec indicateur', () => {
+    const c = contract({ start: '2026-11-01', trackedFrom: '2026-11-01' });
+    const ctx = makeCtx(c, [], [], '2027-02-15');
+    const a26 = fiscalYear(ctx, 2026);
+    expect(a26.abattementBrut).toBe(156426);
+    expect(a26.abattementPartielSurSommes).toBe(false);
+    expect(a26.messages).toEqual([]);
+    const a27 = fiscalYear(ctx, 2027, 0, '2027-02');
+    expect(a27.abattementBrut).toBe(0);
+    expect(a27.abattementPartielSurSommes).toBe(true);
+    expect(a27.messages).toEqual([MESSAGE_ABATTEMENT_SMIC_ATTENDU]);
   });
 
   it('2027 à Mayotte : même refus (le SMIC de Mayotte de 2027 n’est pas dans l’app non plus)', () => {
@@ -110,6 +128,14 @@ describe('T-161 (3) : garde qui passe minuit (CGI art. 80 sexies al. 3 ; BOFiP B
     expect(f.abattementBrut).toBe(20 * 3 * 1231);
     expect(f.abattementNonGere).toMatch(/Garde qui passe minuit.*08\/09\/2026, 09\/09\/2026/);
     expect(f.abattementNonGere).toMatch(/article 80 sexies/);
+    expect(f.abattementPartielSurSommes).toBe(true);
+  });
+
+  it('08:00 à 23:59 sans suite le lendemain : calculé normalement', () => {
+    const f = calc([rec('2026-09-08', { pres: [{ a: '08:00', d: '23:59' }] })]);
+    expect(f.abattementNonGere).toBeUndefined();
+    expect(f.abattementPartielSurSommes).toBe(false);
+    expect(f.abattementBrut).toBe(81246);
   });
 
   it('journée entière (00:00 à 23:59) : abattement non calculé ce jour', () => {
@@ -122,5 +148,25 @@ describe('T-161 (3) : garde qui passe minuit (CGI art. 80 sexies al. 3 ; BOFiP B
     const f = calc([rec('2026-09-08', { pres: [{ a: '08:00', d: '23:00' }] }), rec('2026-09-09', { pres: [{ a: '00:00', d: '08:00' }] })]);
     expect(f.abattementNonGere).toBeUndefined();
     expect(f.abattementBrut).toBe(81246);
+  });
+});
+
+describe('T-161 (relecture) : chaque message de l’écran Impôts une seule fois', () => {
+  it('mois refusés, fin de CDD, deux enfants : aucun message en double ; mois refusé sans indicateur « sommes »', () => {
+    // Accueil occasionnel sans période d'accueil : mois refusés (T-031). CDD fini le 31/10/2026 : message de fin de CDD.
+    const c1 = contract({ accueilOccasionnel: true, cdd: true, cddTerme: '2026-10-31', cddMotif: 'remplacement', end: '2026-10-31' } as Partial<Contract>);
+    const c2 = contract({ id: 'c2', child: 'Tom', accueilOccasionnel: true });
+    const f1 = fiscalYear(makeCtx(c1, [], [], '2026-12-31'), 2026);
+    const f2 = fiscalYear(makeCtx(c2, [], [], '2026-12-31'), 2026);
+    expect(f1.abattementNonGere).toMatch(/Septembre 2026 n’est pas calculé/);
+    expect(f1.nonGere ?? '').not.toMatch(/n’est pas calculé \(cas non géré\)/);
+    expect(f1.abattementPartielSurSommes).toBe(false);
+    const liste = messagesFiscal([f1, f2]);
+    expect(new Set(liste).size).toBe(liste.length);
+    for (const mois of ['Mars', 'Septembre', 'Octobre']) {
+      expect(liste.filter((t) => t.includes(`${mois} 2026 n’est pas calculé`))).toHaveLength(1);
+    }
+    // Chaque message isolé n'est contenu dans aucun autre (pas de chaîne réunissant plusieurs messages).
+    for (const t of liste) expect(liste.filter((u) => u.includes(t))).toHaveLength(1);
   });
 });
