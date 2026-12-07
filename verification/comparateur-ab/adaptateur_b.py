@@ -2264,6 +2264,14 @@ def composition(s):
                 res["minimum_net"] = appel("repere_net_minimum", d_(k["date"]), ctx.region)["resultat"]["repere_net_centimes"]
             except Refus as e:
                 res["minimum_net"] = e
+        elif t == "plancher_entretien":
+            # T-158 : plancher journalier d'entretien (CCN art. 114.1, R-IND-02) pour une duree donnee, a une date.
+            # Meme fonction que les cas officiels (C-IND-01 a 04) ; le MG est le meme a Mayotte (decret n° 2026-1082, art. 2).
+            try:
+                res = {"minimum_entretien": appel("minimum_entretien_journalier", d_(k["date"]),
+                                                  k["minutes"])["resultat"]["minimum_centimes"]}
+            except Refus as e:
+                res = {"minimum_entretien": e}
         elif t == "km_controle":
             res = {"km_controle": controle_km_b(k)}
         elif t == "evt_duree":
