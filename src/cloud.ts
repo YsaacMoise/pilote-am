@@ -688,6 +688,8 @@ function attach(u: CloudUser): Promise<void> {
   db.outboxClear();
   db.setMirror(mirror);
   attached = true;
+  // T-049 : la liste des rappels de départ suit les données du compte.
+  void import('./rappels-cloud').then((r) => r.suivreRappels()).catch(() => {});
   const renvoi = (async () => {
     for (const { s, k } of waiting) {
       const v = await db.get(s, k);
@@ -1030,9 +1032,16 @@ export async function confirmReset(code: string, password: string) {
  * Déconnexion. Les données restent sur le téléphone.
  * Renvoie false sans rien faire si des changements n'ont pas pu partir et que `force` n'est pas demandé.
  */
+/** T-049 : service et compte branchés sur ce téléphone (rappels de départ), sinon null. */
+export function compteBranche(): { be: Backend; uid: string } | null {
+  return be && user && attached ? { be, uid: user.uid } : null;
+}
+
 export async function signOut(force = false): Promise<boolean> {
   const b = await startCloud();
   if (!force && !(await b.waitPending(4000))) return false;
+  // T-049 : ce téléphone ne reçoit plus les rappels du compte qu'il quitte.
+  await import('./rappels-cloud').then((r) => r.oublierCeTelephone()).catch(() => {});
   detach();
   lsSet(LS.linked, null);
   lsSet(LS.pending, null);
@@ -1058,6 +1067,8 @@ export async function deleteAccount(password: string) {
     }
     throw friendly(e);
   }
+  // T-049 : ce téléphone ne reçoit plus les rappels du compte supprimé (jetons déjà effacés en ligne avec le compte).
+  await import('./rappels-cloud').then((r) => r.oublierCeTelephone()).catch(() => {});
   const uidSupprime = user?.uid;
   for (const k of [LS.linked, LS.last, LS.since, LS.pending, LS.chiffrement, LS.anciens, LS.vus]) lsSet(k, null);
   if (uidSupprime) oublierClesLocales(uidSupprime);

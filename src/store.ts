@@ -1,4 +1,5 @@
 // État de l'app en mémoire, écrit dans IndexedDB à chaque changement. Chaque action peut être annulée.
+import type { RappelOuvert } from './rappels-pointage';
 import { useEffect, useState } from 'preact/hooks';
 import * as db from './db';
 import type { AmLeave, Bulletin, Contract, DayRec, Journal, Settings } from './engine/model';
@@ -49,6 +50,16 @@ export function useStore(): State {
     return () => { subs.delete(f); };
   }, []);
   return state;
+}
+
+/**
+ * T-049 : rappel de départ touché dans la notification (jour, heure prévue, heure de l'ouverture). Pendant une heure, ce
+ * départ ouvre les trois choix d'heure dans Aujourd'hui (rappels-pointage.ts, rappelOuvertValide).
+ */
+export let rappelOuvert: RappelOuvert | null = null;
+export function ouvrirRappel(r: RappelOuvert | null) {
+  rappelOuvert = r;
+  emit();
 }
 
 /** Prévient à chaque changement des données (hors écran) ; renvoie la fonction pour arrêter */
@@ -124,12 +135,16 @@ type Undo = () => Promise<void>;
 export interface ToastMsg { id: number; text: string; undo?: Undo; tone?: 'ok' | 'warn'; action?: string }
 let toastId = 0;
 const toastSubs = new Set<(t: ToastMsg | null) => void>();
+/** T-049 : message émis avant que l'écran soit prêt (app ouverte par un rappel) : gardé, puis montré dès l'abonnement. */
+let toastEnAttente: ToastMsg | null = null;
 export function onToast(f: (t: ToastMsg | null) => void) {
   toastSubs.add(f);
+  if (toastEnAttente) { const t = toastEnAttente; toastEnAttente = null; f(t); }
   return () => toastSubs.delete(f);
 }
 export function toast(text: string, undo?: Undo, tone?: 'ok' | 'warn', action?: string) {
   const t = { id: ++toastId, text, undo, tone, action };
+  if (!toastSubs.size) { toastEnAttente = t; return; }
   toastSubs.forEach((f) => f(t));
 }
 

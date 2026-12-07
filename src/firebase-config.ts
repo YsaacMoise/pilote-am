@@ -62,3 +62,10 @@ const PEM_PROD = [
 
 /** Essai : pas de copie scellée (la clé Cloud KMS n'existe que dans le projet réel). */
 export const SEQUESTRE_PEM = ESSAI ? '' : PEM_PROD;
+
+/**
+ * T-049 : clé publique Web Push (VAPID) du projet arvela-app, créée dans la console Firebase (Cloud Messaging, configuration
+ * Web, créée le 05/12/2026). Publique par conception. Vide (essai sans fonctions) : rappels cachés.
+ */
+const VAPID_PROD = 'BJu4jbQ6H1A7nVnaCn9ZL_e-9USZn5JRSKFzyQ5NWrVflNm0dAF3q0Exh92AuINEx_irvxRG7RYXyyuyE0nx7Dk';
+export const CLE_WEB_PUSH = ESSAI ? '' : VAPID_PROD;

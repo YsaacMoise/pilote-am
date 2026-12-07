@@ -1,0 +1,15 @@
+{
+  "name": "arvela-rappels",
+  "private": true,
+  "description": "T-049 : envoi des rappels de départ calculés sur le téléphone de l'AM (Firebase Cloud Messaging), chaque minute, à Paris. Déployé par la direction (docs/rappels.md).",
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "test": "node --test test/envoi.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "13.0.2",
+    "firebase-functions": "6.1.1"
+  }
+}

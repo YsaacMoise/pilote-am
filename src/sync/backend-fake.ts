@@ -23,6 +23,9 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return j as T;
 }
 
+function lireFaux(k: string): Record<string, string> { try { return JSON.parse(localStorage.getItem(k) ?? '{}'); } catch { return {}; } }
+function ecrireFaux(k: string, v: Record<string, string>) { localStorage.setItem(k, JSON.stringify(v)); }
+
 let current: CloudUser | null = (() => {
   try { return JSON.parse(localStorage.getItem(USER_KEY) ?? 'null'); } catch { return null; }
 })();
@@ -186,6 +189,43 @@ export const backend: Backend = {
   async deleteFile(id) {
     if (!current) throw err('auth/no-current-user');
     await call('/file-delete', { uid: current.uid, id });
+  },
+  // T-049 : rappels gardés sur ce téléphone seulement (le faux service ne sait pas envoyer de notification).
+  async jetonNotification() { return 'faux-jeton'; },
+  async oublierJeton() {},
+  async enregistrerAppareil(idAppareil, jeton) {
+    if (!current) throw err('auth/no-current-user');
+    const a = lireFaux('pam-fake-appareils');
+    a[`${current.uid}_${idAppareil}`] = jeton;
+    ecrireFaux('pam-fake-appareils', a);
+  },
+  async supprimerAppareil(idAppareil) {
+    if (!current) return;
+    const a = lireFaux('pam-fake-appareils');
+    delete a[`${current.uid}_${idAppareil}`];
+    ecrireFaux('pam-fake-appareils', a);
+  },
+  async supprimerTousAppareils() {
+    if (!current) return;
+    const p = `${current.uid}_`;
+    ecrireFaux('pam-fake-appareils', Object.fromEntries(Object.entries(lireFaux('pam-fake-appareils')).filter(([k]) => !k.startsWith(p))));
+  },
+  async ecrireRappels(ecrire, effacer) {
+    if (!current) throw err('auth/no-current-user');
+    const r = lireFaux('pam-fake-rappels');
+    for (const x of ecrire) r[`${current.uid}_${x.id}`] = JSON.stringify(x);
+    for (const id of effacer) delete r[`${current.uid}_${id}`];
+    ecrireFaux('pam-fake-rappels', r);
+  },
+  async listerRappels() {
+    if (!current) return [];
+    const p = `${current.uid}_`;
+    return Object.keys(lireFaux('pam-fake-rappels')).filter((k) => k.startsWith(p)).map((k) => k.slice(p.length));
+  },
+  async rappelEssai() {
+    if (!current) throw err('auth/no-current-user');
+    const p = `${current.uid}_`;
+    return Object.keys(lireFaux('pam-fake-appareils')).filter((k) => k.startsWith(p)).length;
   },
   async listFiles() {
     if (!current) return [];
