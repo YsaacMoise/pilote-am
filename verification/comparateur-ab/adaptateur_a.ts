@@ -448,7 +448,7 @@ function calculer(s: any, ctx: Ctx, k: any): Sorties {
       break;
     }
     case 'abattement_annuel': {
-      // T-159 (/home/claude/t159-interface.md) : abattement avant plafonnement par les sommes reçues (abattementBrut),
+      // T-159 (verification/comparateur-ab/T-159-format.md) : abattement avant plafonnement par les sommes reçues (abattementBrut),
       // jours de garde comptés et jours de moins de 8 h. Année entière, ou jusqu'à la fin du mois « jusqu_au ».
       const f = fiscalYear(ctx, Number(k.annee), enfants, k.jusqu_au ?? undefined);
       out.abattement_brut = ok(f.abattementBrut);
