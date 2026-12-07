@@ -1,8 +1,8 @@
 // Compteur fiscal (CGI art. 80 sexies) : abattement spécifique et revenu imposable estimé.
-import { eachDay, lastDay, monthLabel, monthOf, monthsBetween, type Month } from './dates';
+import { addDays, eachDay, lastDay, minutes, monthLabel, monthOf, monthsBetween, type Month } from './dates';
 import { computeMonth } from './month';
-import { dayInfo, termsAt, type Ctx } from './payroll';
-import { MESSAGE_PERIODE_NON_GEREE, plafondHS, ratesAt } from './rates';
+import { dayInfo, termsAt, type Ctx, type DayInfo } from './payroll';
+import { BAREMES_VERIFIES_JUSQU_AU, baremesAttendus, MESSAGE_PERIODE_NON_GEREE, plafondHS, ratesAt } from './rates';
 import { partNonDeductibleRegion, regionDe, smicMayotte } from './regions';
 
 export interface FiscalChild {
@@ -39,8 +39,16 @@ export interface FiscalChild {
   partiel: boolean;
   /** T-103 (D1) : un mois calculé n'a pas de brut connu (taux horaire brut du contrat à saisir) : revenu imposable demandé */
   brutInconnu: boolean;
-  /** T-023 : barème absent pour une partie de l'année (SMIC ou avantage repas) : sommes non comptées, dit tel quel */
+  /**
+   * T-161 : sommes reçues non comptées (repas sans valeur officielle, fin de CDD, mois refusé), dit tel quel. Ne touche
+   * pas l'abattement : celui-ci n'est incomplet que si `abattementNonGere` est rempli.
+   */
   nonGere?: string;
+  /**
+   * T-161 : jours dont l'abattement n'est pas calculé (SMIC du jour pas dans l'app, garde qui passe minuit, mois refusé).
+   * Rempli : `abattementBrut` ne compte pas ces jours, l'écran dit « non calculé ».
+   */
+  abattementNonGere?: string;
   /** Mois repris d'un bulletin : heures exonérées et kilomètres inconnus, comptés comme imposables ou absents */
   moisHistorique: number;
 }
@@ -48,22 +56,68 @@ export interface FiscalChild {
 /** CSG non déductible (2,4 %) + CRDS (0,5 %) sur 98,25 % du brut : à réintégrer dans le net imposable */
 export const PART_NON_DEDUCTIBLE = 0.029 * 0.9825;
 
+/** Jour de garde effective pour l'abattement : enfant présent ou prévu présent, durée > 0 (BOFiP § 480, « garde effective ») */
+const estGarde = (di: DayInfo): boolean => di.presentMin > 0 && (di.kind === 'present' || di.kind === 'prevu');
+
+/** Plages de garde du jour, en minutes depuis minuit : présences pointées (départ saisi), sinon planning du jour prévu. */
+function plagesGarde(di: DayInfo): [number, number][] {
+  if (di.kind === 'present') return (di.rec?.pres ?? []).filter((p) => p.a && p.d).map((p) => [minutes(p.a!), minutes(p.d!)] as [number, number]).filter(([a, b]) => b > a);
+  if (di.kind === 'prevu') return di.planned.map((p) => [minutes(p.start), minutes(p.end)] as [number, number]).filter(([a, b]) => b > a);
+  return [];
+}
+// Les heures se saisissent de 00:00 à 23:59 : une garde qui finit à 23:59 (ou 24:00) touche minuit.
+const finitAMinuit = (di: DayInfo): boolean => estGarde(di) && plagesGarde(di).some(([, b]) => b >= 23 * 60 + 59);
+const commenceAMinuit = (di: DayInfo): boolean => estGarde(di) && plagesGarde(di).some(([a]) => a === 0);
+
+/**
+ * T-161 : garde qui passe minuit (garde de nuit, ou de 24 heures consécutives). CGI art. 80 sexies, al. 1 et 3 (version en
+ * vigueur depuis le 12/06/2011, https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024189561, lu le 07/12/2026) :
+ * l'abattement vaut 3 SMIC horaires « par jour » et par enfant, et un SMIC horaire de plus « lorsque la durée de garde de
+ * l'enfant est de vingt-quatre heures consécutives ». BOFiP BOI-RSA-CHAMP-10-20-10-20170224, § 480 à 500
+ * (https://bofip.impots.gouv.fr/bofip/6377-PGP.html, lu le 07/12/2026) : § 480, forfait « par jour de garde effective »,
+ * réduit sous 8 heures ; § 490, un SMIC horaire de plus pour 24 heures consécutives ; § 500, exemple « 200 jours, dont
+ * 10 jours de garde de 24 heures » (190 × 4 SMIC + 10 × 5 SMIC). Aucun des deux textes ne dit comment compter une garde
+ * à cheval sur deux jours civils (un jour de garde ou deux, prorata de chaque côté de minuit). L'app note les heures
+ * jour par jour : elle ne tranche pas. L'abattement de ces jours n'est pas calculé, et l'écran le dit.
+ */
+function passeMinuit(ctx: Ctx, d: string): boolean {
+  const di = dayInfo(ctx, d);
+  if (!estGarde(di)) return false;
+  if (di.presentMin >= 24 * 60 - 1) return true;
+  if (finitAMinuit(di) && commenceAMinuit(dayInfo(ctx, addDays(d, 1)))) return true;
+  return commenceAMinuit(di) && finitAMinuit(dayInfo(ctx, addDays(d, -1)));
+}
+
+const dateCourte = (d: string): string => d.split('-').reverse().join('/');
+
+/** T-161 (T-023 : jamais le SMIC d'une autre période) : jours après la date des barèmes vérifiés */
+export const MESSAGE_ABATTEMENT_SMIC_ATTENDU =
+  `SMIC après le ${dateCourte(BAREMES_VERIFIES_JUSQU_AU)} pas encore publié : l’abattement des jours d’accueil qui suivent n’est pas calculé. L’app le calcule dès sa publication.`;
+
+export const messageGardeMinuit = (jours: string[]): string =>
+  `Garde qui passe minuit (nuit ou 24 h de suite) : ${jours.map(dateCourte).join(', ')}. Les impôts comptent l’abattement par jour de garde, avec un SMIC horaire de plus pour 24 h de suite (article 80 sexies du code général des impôts), sans dire comment compter une garde à cheval sur deux jours. L’abattement de ces jours n’est pas calculé : demande au centre des impôts.`;
+
 export function fiscalYear(ctx: Ctx, year: number, enfants = 0, upTo?: Month): FiscalChild {
   const c = ctx.c;
   // SMIC horaire en vigueur le jour de la garde (BOI-RSA-CHAMP-10-20-10 § 490)
   const smics: number[] = [];
   const nonGere = new Set<string>();
-  // T-023 : jamais le SMIC d'une autre période. Avant les barèmes vérifiés, pas d'abattement calculé pour ce jour.
+  const abattementNonGere = new Set<string>();
+  const joursMinuit: string[] = [];
+  // T-023 : jamais le SMIC d'une autre période. Avant les barèmes vérifiés, ou après leur date de vérification
+  // (BAREMES_VERIFIES_JUSQU_AU), pas d'abattement calculé pour ce jour.
   const region = regionDe(c);
   const PND = partNonDeductibleRegion(region, PART_NON_DEDUCTIBLE);
   let abatNational = 0;
   const smicAt = (d: string): number => {
+    // T-161 : après la date des barèmes vérifiés, ratesAt rend le dernier SMIC connu : il n'est pas celui du jour.
+    if (baremesAttendus(d)) { abattementNonGere.add(MESSAGE_ABATTEMENT_SMIC_ATTENDU); abatNationalJour = 0; return 0; }
     const national = ratesAt(d)?.smic;
     if (national !== undefined) abatNationalJour = national;
     // T-103 (R6) : BOI-RSA-CHAMP-10-20-10 § 480 et suivants, SMIC « en vigueur pendant la période de garde » : à Mayotte, celui
     // de Mayotte (C. trav. L3423-1 et suivants).
     const v = region === 'mayotte' && national !== undefined ? smicMayotte(d) ?? national : national;
-    if (v === undefined) { nonGere.add(`${MESSAGE_PERIODE_NON_GEREE} L’abattement de ces jours n’est pas calculé.`); return 0; }
+    if (v === undefined) { abattementNonGere.add(`${MESSAGE_PERIODE_NON_GEREE} L’abattement de ces jours n’est pas calculé.`); return 0; }
     if (smics[smics.length - 1] !== v) smics.push(v);
     return v;
   };
@@ -92,7 +146,10 @@ export function fiscalYear(ctx: Ctx, year: number, enfants = 0, upTo?: Month): F
     if (r.missing) { partiel = true; continue; }
     // T-031 : mois refusé (cas non géré) : ni ses sommes ni ses jours ne sont comptés, et c'est dit.
     if (r.nonGere.length) {
-      nonGere.add(`${monthLabel(m).replace(/^./, (x) => x.toUpperCase())} n’est pas calculé (cas non géré) : ses sommes et ses jours d’accueil ne sont pas comptés. Ajoute-les à partir du bulletin de salaire.`);
+      // T-161 : sommes et jours manquent tous deux : le message va dans les deux listes (l'écran ne l'affiche qu'une fois).
+      const t = `${monthLabel(m).replace(/^./, (x) => x.toUpperCase())} n’est pas calculé (cas non géré) : ses sommes et ses jours d’accueil ne sont pas comptés. Ajoute-les à partir du bulletin de salaire.`;
+      nonGere.add(t);
+      abattementNonGere.add(t);
       continue;
     }
     // C-019 : les heures complémentaires et majorées sont exonérées d'impôt (CGI art. 81 quater) ; elles sortent du net
@@ -113,15 +170,18 @@ export function fiscalYear(ctx: Ctx, year: number, enfants = 0, upTo?: Month): F
     }
     for (const d of eachDay(`${m}-01`, lastDay(m))) {
       const di = dayInfo(ctx, d);
-      if (di.presentMin <= 0 || (di.kind !== 'present' && di.kind !== 'prevu')) continue;
+      if (!estGarde(di)) continue;
       jours++;
       if (termsAt(c, d).repasParents) rp += repasAt(d);
       const ratio = Math.min(1, di.presentMin / 480);
       if (ratio < 1) courts++;
+      // T-161 : garde qui passe minuit : jour compté dans l'accueil, abattement non calculé (voir passeMinuit).
+      if (passeMinuit(ctx, d)) { joursMinuit.push(d); continue; }
       abat += facteur * smicAt(d) * ratio;
       abatNational += facteur * abatNationalJour * ratio;
     }
   }
+  if (joursMinuit.length) abattementNonGere.add(messageGardeMinuit(joursMinuit));
   const recu = net + er + km + rp;
   const abattementBrut = Math.round(abat);
   const abattement = Math.min(abattementBrut, recu);
@@ -129,6 +189,7 @@ export function fiscalYear(ctx: Ctx, year: number, enfants = 0, upTo?: Month): F
     cid: c.id, recu, netImposable: net, hsValeur: hs, hsExonere: hs, hsImposable: 0, entretienRepas: er, km, repasParents: rp, jours, joursCourts: courts, abattementBrut, abattement,
     imposable: recu - abattement, smic: smics[smics.length - 1] ?? ratesAt(`${year}-01-01`)?.smic ?? 0, smics, facteur, partiel, brutInconnu, moisHistorique,
     nonGere: nonGere.size ? [...nonGere].join(' ') : undefined,
+    abattementNonGere: abattementNonGere.size ? [...abattementNonGere].join(' ') : undefined,
   };
 }
 

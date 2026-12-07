@@ -103,7 +103,9 @@ describe('T-023 (3) barèmes datés avant le 01/04/2025 (BAREME-ABSENT)', () => 
     const c = contract({ start: '2021-09-01', trackedFrom: '2021-09-01' });
     const f = fiscalYear(makeCtx(c, [], [], '2021-12-31'), 2021);
     expect(f.abattementBrut).toBe(0);
-    expect(f.nonGere).toMatch(/Période non gérée/);
+    // T-161 : le SMIC absent touche l'abattement, pas les sommes reçues : message rangé dans abattementNonGere.
+    expect(f.abattementNonGere).toMatch(/Période non gérée/);
+    expect(f.nonGere).toBeUndefined();
   });
 });
 
