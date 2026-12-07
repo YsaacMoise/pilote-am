@@ -135,7 +135,7 @@ Constatées dans le code et la configuration le 4 novembre 2026.
 | Rubrique | Contenu |
 |---|---|
 | Finalité | Prévenir l’AM, sur les téléphones où elle l’a activé, 5 minutes après une arrivée ou un départ prévu qui n’est pas noté, pour que ses heures soient justes |
-| Base légale | Exécution du contrat (article 6.1.b) : fonction demandée par l’AM, éteinte par défaut, coupée par elle dans Réglages |
+| Base légale | Exécution du contrat (article 6.1.b) : fonction du service, active par défaut sur le compte (décision du 7 décembre 2026) ; rien ne part tant que l’AM n’a pas autorisé les notifications sur son téléphone (un toucher sur « Activer ») ; elle la coupe dans Réglages |
 | Personnes concernées | Utilisatrices. Aucun enfant ni parent n’est nommé |
 | Données | Collection `appareils` : identifiant du compte, jeton de notification du téléphone, date de dernière ouverture. Collection `rappels` : identifiant du compte, jour, heure prévue, type (arrivée ou départ), heure d’envoi, nombre d’enfants concernés. Le calcul est fait sur le téléphone ; aucun prénom, nom, contrat ni planning n’est envoyé. Message reçu : titre et texte fixes (« Départ prévu à 17 h 30 ») |
 | Destinataires | Google (Firebase Cloud Messaging, fonction serveur `rappelsEnvoi` à Paris, compte de service dédié `arvela-rappels`). Le message passe ensuite par le service de notification du téléphone (Apple pour l’iPhone, Google pour Android) ; il est chiffré pour le téléphone (norme Web Push), ce service ne peut pas le lire |

@@ -21,7 +21,8 @@ export type EtatRappel =
   | 'installer' // iPhone : l'app doit être ouverte depuis l'écran d'accueil
   | 'compte' // il faut un compte branché
   | 'refuse' // autorisation refusée dans le téléphone
-  | 'coupe'
+  | 'proposer' // activé par défaut sur le compte, il ne manque que l'autorisation du téléphone (un toucher)
+  | 'coupe' // coupé par l'AM dans Réglages
   | 'actif';
 
 function iPhone(): boolean {
@@ -39,7 +40,22 @@ export function etatRappel(): EtatRappel {
   if (!compteBranche()) return 'compte';
   if (Notification.permission === 'denied') return 'refuse';
   const c = compteBranche()!;
-  return state.settings.rappelPointage && lsGet(JETON) === c.uid && Notification.permission === 'granted' ? 'actif' : 'coupe';
+  // Activés par défaut (demande du DG du 07/12/2026) : seul un « Couper » de l'AM les éteint.
+  if (state.settings.rappelPointage === false) return 'coupe';
+  if (lsGet(JETON) === c.uid && Notification.permission === 'granted') return 'actif';
+  return Notification.permission === 'granted' ? 'actif' : 'proposer';
+}
+
+const PLUS_TARD = 'pam-rappel-plus-tard';
+/** La carte « Rappels de pointage » d'Aujourd'hui : à montrer (pas de « Plus tard » depuis moins de 3 jours). */
+export function proposerRappel(): boolean {
+  if (etatRappel() !== 'proposer') return false;
+  const t = Number(lsGet(PLUS_TARD) ?? 0);
+  return !t || Date.now() - t > 3 * 24 * 3600000;
+}
+export function plusTard(): void {
+  lsSet(PLUS_TARD, String(Date.now()));
+  logUsage('rappel_plus_tard', 'aujourdhui');
 }
 
 /** « Activer » : appelé directement par l'appui (iOS n'accepte la demande d'autorisation qu'après un geste). */
@@ -64,6 +80,22 @@ async function envoyerJeton(c: NonNullable<ReturnType<typeof compteBranche>>): P
   await c.be.enregistrerAppareil(deviceId(), jeton);
   lsSet(JETON, c.uid);
   lsSet(JETON_JOUR, today());
+}
+
+/**
+ * Activation sans geste quand le téléphone a déjà donné son autorisation (autre compte, réinstallation, autre appareil
+ * du même compte) : rien n'est demandé à l'AM.
+ */
+async function activerSansGeste(): Promise<void> {
+  const c = compteBranche();
+  if (!c || state.settings.rappelPointage === false || lsGet(JETON) === c.uid) return;
+  if (etatRappel() !== 'actif' || !CLE_WEB_PUSH) return;
+  try {
+    await envoyerJeton(c);
+    if (state.settings.rappelPointage !== true) saveSettings({ rappelPointage: true });
+    logUsage('rappel_active_auto', 'aujourdhui');
+    await tenirListe(true);
+  } catch { /* réseau absent : réessayé à la prochaine ouverture */ }
 }
 
 /**
@@ -178,10 +210,11 @@ export function suivreRappels(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {});
+    void activerSansGeste();
     if (!state.settings.rappelPointage) return;
     void rafraichirJeton();
     void tenirListe();
   });
-  void rafraichirJeton();
+  void activerSansGeste().then(() => rafraichirJeton());
   void tenirListe(true);
 }

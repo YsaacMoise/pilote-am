@@ -1,19 +1,24 @@
 // T-049 : réglage des rappels d'arrivée et de départ (Réglages). Le module du compte en ligne n'est chargé qu'à l'ouverture de l'écran.
 import { useEffect, useState } from 'preact/hooks';
-import { Switch } from '../ui/kit';
+import { Banner, Switch } from '../ui/kit';
 import { logUsage, toast, useStore } from '../store';
+import { useCloud } from '../cloud-state';
 import type { EtatRappel } from '../rappels-cloud';
 
 const rappels = () => import('../rappels-cloud');
 
 export function RappelDepart() {
   useStore();
-  const [etat, setEtat] = useState<EtatRappel | null>(null);
+  useCloud();
+  const [mod, setMod] = useState<typeof import('../rappels-cloud') | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
-  const relire = () => rappels().then((r) => setEtat(r.etatRappel())).catch(() => setEtat('indisponible'));
-  useEffect(() => { void relire(); }, []);
+  const [, setTour] = useState(0);
+  useEffect(() => { void rappels().then(setMod).catch(() => {}); }, []);
+  const relire = () => setTour((n) => n + 1);
+  let etat: EtatRappel | null = null;
+  try { etat = mod ? mod.etatRappel() : null; } catch { etat = 'indisponible'; }
   if (!etat || etat === 'indisponible') return null;
 
   const agir = async (f: (r: typeof import('../rappels-cloud')) => Promise<string | void>) => {
@@ -25,7 +30,7 @@ export function RappelDepart() {
       setErr((e as Error).message || 'Ça n’a pas marché. Réessaie avec du réseau.');
     } finally {
       setOccupe(false);
-      void relire();
+      relire();
     }
   };
 
@@ -36,7 +41,7 @@ export function RappelDepart() {
         {etat === 'installer' && <p class="hint">Ouvre Arvela depuis l’écran d’accueil de l’iPhone pour recevoir les rappels. <a href="#/installer">Installer Arvela</a></p>}
         {etat === 'compte' && <p class="hint">Il faut un compte en ligne. <a href="#/compte">Compte</a></p>}
         {etat === 'refuse' && <p class="hint">Les notifications d’Arvela sont refusées sur ce téléphone. Autorise-les dans ses réglages (Notifications, Arvela), puis reviens ici.</p>}
-        {(etat === 'coupe' || etat === 'actif') && (
+        {(etat === 'coupe' || etat === 'proposer' || etat === 'actif') && (
           <Switch
             label="Me rappeler une arrivée ou un départ non noté"
             hint="5 minutes après l’heure prévue. Le son et la vibration se règlent dans les notifications du téléphone."
@@ -65,34 +70,48 @@ export function RappelDepart() {
 let proposeVu = false;
 
 /**
- * T-049 : dans le bandeau des départs non pointés d'Aujourd'hui, le bouton qui active le rappel (seulement s'il est possible
- * et pas encore actif sur ce téléphone). L'appui sert de geste pour la demande d'autorisation du téléphone.
+ * T-049 (demande du DG du 07/12/2026 : rappels activés d'office) : carte en haut d'Aujourd'hui tant que le téléphone n'a pas
+ * donné son autorisation. Un seul toucher : iOS n'accepte la demande d'autorisation qu'après un geste de l'AM, c'est la seule
+ * étape qui ne peut pas être faite à sa place. « Plus tard » la cache 3 jours.
  */
-export function BoutonRappel() {
-  const [etat, setEtat] = useState<EtatRappel | null>(null);
+export function PropositionRappel() {
+  useStore();
+  useCloud(); // l'état se relit quand le compte se branche (au lancement, il ne l'est pas encore)
+  const [mod, setMod] = useState<typeof import('../rappels-cloud') | null>(null);
+  const [cache, setCache] = useState(false);
   const [occupe, setOccupe] = useState(false);
-  useEffect(() => { void rappels().then((r) => setEtat(r.etatRappel())).catch(() => setEtat('indisponible')); }, []);
+  useEffect(() => { void rappels().then(setMod).catch(() => {}); }, []);
+  const voir = !!mod && !cache && (occupe || mod.proposerRappel());
   useEffect(() => {
-    if (etat === 'coupe' && !proposeVu) { proposeVu = true; logUsage('rappel_propose', 'aujourdhui'); }
-  }, [etat]);
-  if (etat !== 'coupe') return null;
+    if (voir && !proposeVu) { proposeVu = true; logUsage('rappel_propose', 'aujourdhui'); }
+  }, [voir]);
+  if (!voir) return null;
   return (
-    <button class="btn btn-outline" type="button" disabled={occupe} onClick={() => {
-      setOccupe(true);
-      // iOS : la demande d'autorisation part dans le geste, avant tout chargement.
-      const permis = Notification.requestPermission();
-      void rappels().then(async (r) => {
-        try {
-          await permis;
-          await r.activerRappels();
-          toast('Rappels activés : 5 minutes après chaque arrivée ou départ prévu non noté.');
-        } catch (e) {
-          toast((e as Error).message || 'Ça n’a pas marché. Réessaie avec du réseau.');
-        } finally {
-          setEtat(r.etatRappel());
-          setOccupe(false);
-        }
-      });
-    }}>Me le rappeler</button>
+    <Banner tone="info" icon="clock">
+      <strong>Rappels de pointage</strong>
+      <span>5 minutes après une arrivée ou un départ non noté.</span>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="button" disabled={occupe} onClick={() => {
+          setOccupe(true);
+          // iOS : la demande d'autorisation part dans le geste, avant tout chargement.
+          const permis = Notification.requestPermission();
+          void rappels().then(async (r) => {
+            try {
+              await permis;
+              await r.activerRappels();
+              toast('Rappels activés.');
+            } catch (e) {
+              toast((e as Error).message || 'Ça n’a pas marché. Réessaie avec du réseau.');
+            } finally {
+              setOccupe(false);
+            }
+          });
+        }}>{occupe ? 'Activation…' : 'Activer'}</button>
+        <button class="btn btn-ghost" type="button" disabled={occupe} onClick={() => {
+          mod?.plusTard();
+          setCache(true);
+        }}>Plus tard</button>
+      </div>
+    </Banner>
   );
 }
