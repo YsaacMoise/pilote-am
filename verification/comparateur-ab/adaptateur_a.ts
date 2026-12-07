@@ -40,6 +40,8 @@ import { lastDay, monthOf } from '__A_RACINE__/src/engine/dates';
 import { controleKm } from '__A_RACINE__/src/engine/km';
 import { dureeEvenement } from '__A_RACINE__/src/engine/evenements';
 import { normaliserAbsences } from '__A_RACINE__/src/engine/absences';
+// T-159 : abattement fiscal spécifique des assistants maternels (CGI art. 80 sexies).
+import { fiscalYear } from '__A_RACINE__/src/engine/fiscal';
 
 type Sortie = { statut: 'ok' | 'absent' | 'refus'; valeur?: unknown; note?: string; non_comparable?: boolean; lectures?: unknown[] };
 type Sorties = Record<string, Sortie>;
@@ -82,7 +84,8 @@ function contrat(k: any): Contract {
     planningVariable: false, accueilOccasionnel: false, cdd: k.cdd === true,
     ...(k.cdd === true ? { cddTerme: k.cdd_terme ?? undefined, cddMotif: k.cdd_motif ?? undefined, cddTermeImprecis: k.cdd_terme_imprecis === true ? true : undefined } : {}),
     repasPrix: k.repas_prix ?? 0, repasParJour: k.repas_par_jour ?? 0, kmTaux: k.km_taux ?? 0, kmCv: k.km_cv ?? undefined,
-    cpMode: k.cp_mode ?? 'juin', majoreFiscal: false, trackedFrom: k.suivi_depuis ?? k.debut,
+    // T-159 : régime majoré de l'abattement (facteur 4), champ « abattement_majore » de la situation ; absent : non.
+    cpMode: k.cp_mode ?? 'juin', majoreFiscal: k.abattement_majore === true, trackedFrom: k.suivi_depuis ?? k.debut,
     balances: {
       cpRestants: k.soldes?.cp_restants ?? 0, cpEnCours: k.soldes?.cp_en_cours ?? 0,
       maladieDeduits: k.balances?.maladieDeduits ?? k.soldes?.maladie_deduits ?? 0,
@@ -442,6 +445,19 @@ function calculer(s: any, ctx: Ctx, k: any): Sorties {
     case 'evt_duree': {
       const n = dureeEvenement(k.nature, k.date);
       out.evt_duree = n === undefined ? { statut: 'refus', note: 'durée non donnée par A' } : ok(n);
+      break;
+    }
+    case 'abattement_annuel': {
+      // T-159 (verification/comparateur-ab/T-159-format.md) : abattement avant plafonnement par les sommes reçues (abattementBrut),
+      // jours de garde comptés et jours de moins de 8 h. Année entière, ou jusqu'à la fin du mois « jusqu_au ».
+      const f = fiscalYear(ctx, Number(k.annee), enfants, k.jusqu_au ?? undefined);
+      out.abattement_brut = ok(f.abattementBrut);
+      out.jours_garde = ok(f.jours);
+      out.jours_courts = ok(f.joursCourts);
+      // Partie de l'année non calculée par A (SMIC non relevé, mois non géré, fin de CDD, repas) ou mois d'avant le suivi
+      // sans bulletin (partiel) : refus visible, pas une valeur partielle.
+      const manque = f.nonGere ?? (f.partiel ? 'mois d’avant le suivi sans bulletin saisi, non comptés' : undefined);
+      if (manque) for (const cle of Object.keys(out)) out[cle] = refus(`A : non géré (${manque})`);
       break;
     }
     case 'absent':
