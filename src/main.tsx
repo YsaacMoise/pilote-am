@@ -76,9 +76,11 @@ async function start() {
     console.warn(e);
     return;
   }
-  render(<App />, document.getElementById('app')!);
-  // T-049 : Arvela ouverte en touchant un rappel d'arrivée ou de départ (adresse ?rappel=…), ou revenue au premier plan par ce rappel.
+  // T-049 : Arvela ouverte en touchant un rappel d'arrivée ou de départ (adresse ?rappel=…) : lu avant le premier affichage,
+  // pour que la carte visée montre tout de suite les trois choix (contrôle du 05/12 : à froid, ils n'apparaissaient qu'une
+  // minute plus tard). Revenue au premier plan par un rappel : message du service worker plus bas.
   ouvrirDepuisRappel(location.search);
+  render(<App />, document.getElementById('app')!);
   navigator.serviceWorker?.addEventListener('message', (e) => {
     const d = e.data as { type?: string; url?: string } | null;
     if (d?.type === 'rappel' && typeof d.url === 'string') { try { ouvrirDepuisRappel(new URL(d.url).search); } catch { /* adresse illisible */ } }

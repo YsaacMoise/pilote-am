@@ -135,12 +135,16 @@ type Undo = () => Promise<void>;
 export interface ToastMsg { id: number; text: string; undo?: Undo; tone?: 'ok' | 'warn'; action?: string }
 let toastId = 0;
 const toastSubs = new Set<(t: ToastMsg | null) => void>();
+/** T-049 : message émis avant que l'écran soit prêt (app ouverte par un rappel) : gardé, puis montré dès l'abonnement. */
+let toastEnAttente: ToastMsg | null = null;
 export function onToast(f: (t: ToastMsg | null) => void) {
   toastSubs.add(f);
+  if (toastEnAttente) { const t = toastEnAttente; toastEnAttente = null; f(t); }
   return () => toastSubs.delete(f);
 }
 export function toast(text: string, undo?: Undo, tone?: 'ok' | 'warn', action?: string) {
   const t = { id: ++toastId, text, undo, tone, action };
+  if (!toastSubs.size) { toastEnAttente = t; return; }
   toastSubs.forEach((f) => f(t));
 }
 
