@@ -2,7 +2,7 @@ import { ABSENCES_PROTEGEES_AIDE, ABSENCES_PROTEGEES_DONNEES } from '../legal';
 import { useEffect, useState } from 'preact/hooks';
 import { activeContracts, ctxFor, deleteLeave, logUsage, putLeave, rappelOuvert, state, toast, uid, updateDay, useStore } from '../store';
 import { rappelOuvertValide } from '../rappels-pointage';
-import { BoutonRappel } from './RappelDepart';
+import { PropositionRappel } from './RappelDepart';
 import { addDays, dayLabel, minutes, mondayOf, nowHHMM, today, weekday, JOUR_NOMS, MOIS_NOMS, daysBetween } from '../engine/dates';
 import { dayInfo, libelleFerie, type Ctx, type DayInfo } from '../engine/payroll';
 import { alertesDurees, AMPLITUDE_MAX_MIN, messageAmplitude } from '../engine/durees';
@@ -157,6 +157,7 @@ export function Today() {
         )}
         {/* T-109 (correction 11) : repos de 11 h, 48 h en moyenne, 2 250 h par an (CASF L423-21, L423-22) : alerte, sans blocage. */}
         {alertesDurees(s.contracts.map((c) => ctxFor(c)), day).map((x) => <Banner tone="warn">{x}</Banner>)}
+        {day === t && compte && <PropositionRappel />}
         {day === t && forgotten.length > 0 && (
           <Banner tone="warn">
             <strong>{forgotten.length === 1 ? 'Un départ n’a pas été pointé' : `${forgotten.length} départs n’ont pas été pointés`}</strong>
@@ -165,7 +166,6 @@ export function Today() {
             </span>
             <div class="btn-row">
               <button class="btn btn-outline" onClick={() => setDay(forgotten[0].d)}>Corriger</button>
-              {compte && <BoutonRappel />}
             </div>
           </Banner>
         )}

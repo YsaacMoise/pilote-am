@@ -8,7 +8,7 @@ Demandés par le DG le 05/12/2026. Conception : calculateur-arvela, rapports/T-0
 - Il écrit en base, à chaque changement, l'écart avec ce qui est déjà en ligne (src/rappels-cloud.ts) : collection `rappels` (jour, heure prévue, type, heure d'envoi, nombre d'enfants ; aucun prénom).
 - Chaque minute, la fonction `rappelsEnvoi` (functions/rappels, Paris) envoie les rappels dus aux jetons de la collection `appareils` par Firebase Cloud Messaging, puis les efface. Un rappel en retard de plus de 15 minutes est jeté.
 - Le service worker affiche la notification ; la toucher ouvre Aujourd'hui sur les trois choix d'heure (« À 17 h 30 », « Maintenant », « Autre heure »). « Déjà noté » si le pointage a été fait entre-temps.
-- Réglages › Rappels de pointage : activer, couper, envoyer un essai. Aujourd'hui : bouton « Me le rappeler » dans le bandeau des départs non pointés.
+- Actifs par défaut (décision du DG du 07/12/2026). Aujourd'hui : carte « Rappels de pointage » (Activer / Plus tard, cachée 3 jours) tant que le téléphone n'a pas donné son autorisation : iOS exige un toucher de l'AM, c'est la seule étape qu'Arvela ne peut pas faire à sa place. Téléphone déjà autorisé : activé sans rien demander. Réglages › Rappels de pointage : couper, réactiver, envoyer un essai.
 - iPhone : seulement depuis l'écran d'accueil (iOS 16.4 ou plus). Le son et la vibration se règlent dans les notifications du téléphone.
 
 ## Mise en service (direction, une seule fois)
