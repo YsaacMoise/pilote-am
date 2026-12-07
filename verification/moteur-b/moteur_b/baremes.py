@@ -3,8 +3,9 @@
 Valeurs recopiees de regles-v0.md corrige par contre-verification-v0.md.
 Une periode dont la fin vaut None est ouverte : apres DATE_DERNIERE_VERIFICATION
 (18/11/2026), son usage rend le resultat « provisoire ».
-SMIC et MG : a partir du 1er decembre 2026, refus A-52 (hausse annoncee, texte
-non publie au 18/11/2026).
+SMIC et MG : refus A-52 du 01/12/2026 leve par T-011 (decret n° 2026-1082 du
+25/11/2026, JORF n° 0276 du 26/11/2026, texte n° 8). Valeurs relevees jusqu'au
+31/12/2026 seulement : au-dela, refus SMIC-NON-RELEVE (FIN_SMIC_MG_RELEVES).
 """
 
 from datetime import date
@@ -15,7 +16,20 @@ from .commun import (
     exact, texte_fraction,
 )
 
-DEBUT_A52 = date(2026, 12, 1)
+# T-011 : derniere date couverte par un texte relu pour le SMIC et le MG (metropole et Mayotte).
+# Au-dela : refus SMIC-NON-RELEVE (aucune valeur relevee a la source).
+FIN_SMIC_MG_RELEVES = date(2026, 12, 31)
+
+# T-011 : decret n° 2026-1082 du 25/11/2026 portant relevement du salaire minimum de croissance,
+# NOR TRSX2630843D, JORF n° 0276 du 26/11/2026, texte n° 8. Releve mot pour mot sur Legifrance le
+# 02/12/2026 (rapports/veille-smic-2026-12.md, depot calculateur-arvela). Art. 1er : « A compter du
+# 1er decembre 2026 [...] 1° En metropole, en Guadeloupe, en Guyane, en Martinique, a La Reunion [...]
+# son montant est porte a 12,51 euros l'heure ; 2° A Mayotte, son montant est fixe a 9,71 euros
+# l'heure. » Art. 2 : « A compter du 1er decembre 2026, le montant du minimum garanti [...] est fixe a
+# 4,39 euros en metropole, dans les collectivites regies par l'article 73 de la Constitution [...] »
+# (Mayotte comprise : departement regi par l'article 73 depuis le 31/03/2011).
+_D2026_1082 = ("Decret n° 2026-1082 du 25/11/2026, JORF n° 0276 du 26/11/2026, texte n° 8, "
+               "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987")
 
 # R-SAL-01 : SMIC horaire brut metropole, en centimes.
 # T-040 (MB5) : periodes 2022 a 2025 ajoutees ; chaque texte relu sur Legifrance le
@@ -42,9 +56,10 @@ SMIC = [
     (date(2026, 1, 1), date(2026, 5, 31), 1202,
      "Decret n° 2025-1228 du 17/12/2025, JORF n° 0296 du 18/12/2025, "
      "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053042520"),
-    (date(2026, 6, 1), None, 1231,
+    (date(2026, 6, 1), date(2026, 11, 30), 1231,
      "Arrete du 22/05/2026, art. 1, 1°, JORF n° 0121 du 24/05/2026, "
      "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054126589"),
+    (date(2026, 12, 1), None, 1251, _D2026_1082 + " (art. 1er, 1°)"),
 ]
 
 # R-SAL-02 et M-03 : minimum garanti (MG), en centimes.
@@ -59,9 +74,10 @@ MG = [
     (date(2026, 1, 1), date(2026, 5, 31), 425,
      "Decret n° 2025-1228 du 17/12/2025 (notice), "
      "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053042520"),
-    (date(2026, 6, 1), None, 435,
+    (date(2026, 6, 1), date(2026, 11, 30), 435,
      "Arrete du 22/05/2026, art. 2, "
      "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054126589"),
+    (date(2026, 12, 1), None, 439, _D2026_1082 + " (art. 2)"),
 ]
 
 # R-SAL-04 : minimum conventionnel horaire brut (annexe 5 CCN), en centimes.
@@ -106,6 +122,8 @@ MINIMUM_CONVENTIONNEL = [
     (date(2025, 4, 1), date(2026, 5, 31), 364,
      "Avenant n° 9 du 25/11/2024 (annexe 5), etendu par arrete du 25/02/2025, JORF du 18/03/2025, "
      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000051315265/ ; Urssaf « Remunerer »"),
+    # T-011 : aucun avenant a l'annexe 5 apres l'avenant n° 10 au 07/12/2026 (l'avenant n° 11 du 22/05/2026,
+    # etendu le 29/09/2026, ne vise que l'annexe 6, salaries du particulier employeur). Valeur inchangee.
     (date(2026, 6, 1), None, 420,
      "Avenant n° 10 du 05/02/2026, art. 1er, etendu par arrete du 04/05/2026, JORF du 08/05/2026, "
      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054254151/"),
@@ -138,15 +156,16 @@ BAREME_KM = [
 ]
 
 # R-IND-02 : plancher journalier de l'indemnite d'entretien, en centimes.
-PLANCHER_ENTRETIEN_JOURNALIER = 265  # CCN art. 114.1
+PLANCHER_ENTRETIEN_JOURNALIER = 265  # CCN art. 114.1 (montant ecrit en euros, ne suit pas le MG)
 
 
-def _chercher(table, d, nom, regle, soumis_a52=False):
-    """Renvoie (valeur, source, provisoire). Refus si aucune periode."""
+def _chercher(table, d, nom, regle, borne_smic=False):
+    """Renvoie (valeur, source, provisoire). Refus si aucune periode.
+    borne_smic : SMIC et MG, refus SMIC-NON-RELEVE apres FIN_SMIC_MG_RELEVES (T-011)."""
     if not isinstance(d, date):
         raise ErreurSaisie(f"{nom} : une date (datetime.date) est attendue.", [regle])
-    if soumis_a52 and d >= DEBUT_A52:
-        raise NonGere("A-52", [regle], precision=f"{nom} au {d.isoformat()}.")
+    if borne_smic and d > FIN_SMIC_MG_RELEVES:
+        raise NonGere("SMIC-NON-RELEVE", [regle], precision=f"{nom} au {d.isoformat()}.")
     for ligne in table:
         debut, fin, valeur, source = ligne
         if d >= debut and (fin is None or d <= fin):
@@ -157,11 +176,11 @@ def _chercher(table, d, nom, regle, soumis_a52=False):
 
 def smic(d, region="metropole"):
     # R-SAL-01 ; T-077 (R2) : a Mayotte, SMIC de Mayotte (CASF R544-2 XV pour D423-9 ; C. trav. L3423-1 :
-    # releve a la meme date que la metropole, donc A-52 aussi au 01/12/2026).
+    # releve a la meme date que la metropole ; T-011 : decret n° 2026-1082, art. 1er, 2°).
     from .regions import region_valide, SMIC_MAYOTTE
     if region_valide(region) == "mayotte":
-        return _chercher(SMIC_MAYOTTE, d, "SMIC horaire brut de Mayotte", "R-SAL-01", soumis_a52=True)
-    return _chercher(SMIC, d, "SMIC horaire brut", "R-SAL-01", soumis_a52=True)
+        return _chercher(SMIC_MAYOTTE, d, "SMIC horaire brut de Mayotte", "R-SAL-01", borne_smic=True)
+    return _chercher(SMIC, d, "SMIC horaire brut", "R-SAL-01", borne_smic=True)
 
 
 def _titre_region(titre_am_ap, region):
@@ -175,7 +194,7 @@ def _titre_region(titre_am_ap, region):
 
 def minimum_garanti(d):
     # R-SAL-02, M-03
-    return _chercher(MG, d, "Minimum garanti", "R-SAL-02", soumis_a52=True)
+    return _chercher(MG, d, "Minimum garanti", "R-SAL-02", borne_smic=True)
 
 
 def minimum_conventionnel(d, titre_am_ap=False):
@@ -251,7 +270,7 @@ def minimum_horaire_brut(d, titre_am_ap=False, titre_obtenu_dans_le_mois=False, 
 def verifier_taux_horaire(taux_horaire_brut_centimes, d, titre_am_ap=False, titre_obtenu_dans_le_mois=False,
                           region="metropole"):
     """Controle du taux horaire brut du contrat face au minimum (R-SAL-04).
-    Sortie : conforme (bool). Si le SMIC est inconnu (A-52), le moteur conclut
+    Sortie : conforme (bool). Si le SMIC est inconnu (SMIC-NON-RELEVE), le moteur conclut
     seulement quand le taux est inferieur au minimum conventionnel connu."""
     t = exact(taux_horaire_brut_centimes, "taux_horaire_brut_centimes")
     if titre_obtenu_dans_le_mois:
