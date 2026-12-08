@@ -275,7 +275,9 @@ export function messagesFiscal(rows: Pick<FiscalChild, 'messages'>[]): string[] 
  * - Ligne « Abattement » d'un enfant, avec plusieurs enfants (relecture T-162, D1) : quand un autre enfant a des jours sans
  *   abattement, la part au prorata de cet enfant ne peut que baisser (le total des abattements monte, le plafond non) : un
  *   montant affiché serait trop haut. Elle est « non calculé ». L'enfant aux jours manquants garde un minimum (sa part
- *   ne peut que monter), dit « jours calculés seulement ».
+ *   ne peut que monter), dit « jours calculés seulement », s'il est le seul dans ce cas : quand deux enfants ou plus ont
+ *   des jours sans abattement, l'abattement manquant de l'un peut faire baisser la part de l'autre (contre-vérification
+ *   de 629e867) : toutes les lignes sont « non calculé ».
  * - Des mois ne sont pas comptés faute de barèmes (moisSansBaremes) : leurs sommes manquent aussi, rien n'est certain.
  * - Ligne d'un enfant : le plafond se répartit entre enfants au prorata de leur abattement (plafonnerAbattement) ; un
  *   abattement ou des sommes manquants chez un enfant changent la part de tous. Le reste d'un enfant n'est certain que
@@ -283,6 +285,7 @@ export function messagesFiscal(rows: Pick<FiscalChild, 'messages'>[]): string[] 
  */
 export function revenuCertain(rows: Pick<FiscalChild, 'recu' | 'abattementBrut' | 'abattementPartielSurSommes' | 'moisSansBaremes' | 'sommesIncompletes'>[]) {
   const surSommes = rows.some((r) => r.abattementPartielSurSommes);
+  const nbManque = rows.filter((r) => r.abattementPartielSurSommes).length;
   const sansBaremes = rows.some((r) => r.moisSansBaremes);
   const zeroCertain = !rows.some((r) => r.sommesIncompletes) && rows.reduce((a, r) => a + r.abattementBrut, 0) >= rows.reduce((a, r) => a + r.recu, 0);
   /** Revenu imposable total « non calculé » */
@@ -298,8 +301,11 @@ export function revenuCertain(rows: Pick<FiscalChild, 'recu' | 'abattementBrut' 
     totalNonCalcule,
     /** Le revenu est non calculé parce que des jours ont leurs sommes sans leur abattement (texte de l'écran) */
     sommesSansAbattement: surSommes && !zeroCertain,
-    /** « Abattement » d'un enfant non calculé : plusieurs enfants, un autre a des jours sans abattement (D1) */
-    abattementNonCalcule: rows.map((r) => rows.length > 1 && surSommes && !r.abattementPartielSurSommes),
+    /**
+     * « Abattement » d'un enfant non calculé : plusieurs enfants, et un autre enfant a des jours sans abattement (D1), ou
+     * plusieurs enfants en ont (le minimum d'un seul ne tient plus).
+     */
+    abattementNonCalcule: rows.map((r) => rows.length > 1 && surSommes && (!r.abattementPartielSurSommes || nbManque > 1)),
     /** « Reste après abattement » non calculé, enfant par enfant */
     resteNonCalcule: rows.map(() => incomplet && (rows.length > 1 || totalNonCalcule)),
   };

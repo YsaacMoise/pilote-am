@@ -3,6 +3,8 @@
 // barèmes une seule fois ; aucune erreur de la page. Usage : BASE=http://localhost:4173/ node scripts/e2e-impots.cjs
 const { chromium } = require('playwright');
 const base = process.env.BASE || 'http://localhost:4173/';
+// Date des barèmes lue dans les sources du site servi. Pour simuler un paquet de barèmes en cours d'année (31/03/2027 par
+// exemple), changer BAREMES_VERIFIES_JUSQU_AU dans une copie du dépôt, la construire et lancer ce script depuis cette copie.
 const rates = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'engine', 'rates.ts'), 'utf8');
 const jusquAu = rates.match(/BAREMES_VERIFIES_JUSQU_AU: ISODate = '(\d{4}-\d{2}-\d{2})'/)[1];
 const horloge = new Date(`${jusquAu}T10:00:00Z`); horloge.setUTCDate(horloge.getUTCDate() + 46);

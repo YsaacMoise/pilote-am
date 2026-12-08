@@ -100,7 +100,7 @@ export function Fiscal() {
               {f.repasParents > 0 && (<><dt>Repas fournis par les parents (avantage en nature)</dt><dd>{val(() => <Montant v={eurosArrondis(f.repasParents)} />)}</dd></>)}
               <dt>Jours d’accueil</dt><dd>{nc ? 'non calculé' : `${f.jours}${f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8\u00a0h)` : ''}`}</dd>
               {typeof c.majoreFiscal !== 'boolean' ? (<><dt>Abattement</dt><dd>non calculé</dd></>) : (<>
-              <dt>Abattement ({f.facteur} × SMIC{f.smics.length ? ` ${f.smics.map(euros).join(' puis ')}` : ' horaire'} par jour{f.abattementPartielSurSommes ? ', jours calculés seulement' : ''})</dt><dd>{etat.abattementNonCalcule[i] ? 'non calculé' : val(() => <Montant v={`−${eurosArrondis(f.abattement)}`} />)}</dd>
+              <dt>Abattement ({f.facteur} × SMIC{!nc && f.smics.length ? ` ${f.smics.map(euros).join(' puis ')}` : ' horaire'} par jour{f.abattementPartielSurSommes ? ', jours calculés seulement' : ''})</dt><dd>{etat.abattementNonCalcule[i] ? 'non calculé' : val(() => <Montant v={`−${eurosArrondis(f.abattement)}`} />)}</dd>
               <dt>Reste après abattement</dt><dd>{etat.resteNonCalcule[i] ? 'non calculé' : <Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} />}</dd>
               </>)}
             </dl>

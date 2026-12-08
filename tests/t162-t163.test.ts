@@ -176,6 +176,18 @@ describe('Relecture T-162 (D1, M1) : deux enfants, des jours sans abattement che
     expect(revenuCertain(rows).abattementNonCalcule).toEqual([false, true]);
   });
 
+  it('deux enfants qui ont chacun des nuits : le minimum de l’un ne tient plus, les deux lignes « non calculé »', () => {
+    const rows = fiscalYears([calc({}, nuit()), calc({ id: 'c2', child: 'Tom' }, nuit('c2'))], 2026, 0, '2026-09');
+    expect(rows.every((r) => r.abattementPartielSurSommes)).toBe(true);
+    const R = rows[0].recu + rows[1].recu;
+    const A = rows[0].abattementBrut + rows[1].abattementBrut;
+    expect(A).toBeGreaterThan(R);
+    // Les nuits de Tom seules recevant leur abattement (au moins 3 SMIC : 36,93 €) : la part de Léa baisse.
+    const x = 3 * 1231;
+    expect(Math.round((rows[0].abattementBrut * R) / (A + x))).toBeLessThan(rows[0].abattement);
+    expect(revenuCertain(rows).abattementNonCalcule).toEqual([true, true]);
+  });
+
   it('M1 (direction) : plafond atteint mais un mois refusé (T-031) chez l’autre enfant : revenu non calculé', () => {
     const rows = fiscalYears([calc({}, nuit()), calc({ id: 'c2', child: 'Tom', accueilOccasionnel: true }, [])], 2026, 0, '2026-09');
     expect(rows[1].messages.some((m) => /Septembre 2026 n’est pas calculé \(cas non géré\)/.test(m.texte))).toBe(true);
