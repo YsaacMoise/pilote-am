@@ -48,7 +48,7 @@ if [ "$NIVEAU" = "faux" ]; then
   sleep 1
   export CLOUD="http://localhost:$P_FAUX"
   export BASE="http://localhost:$P_SITE/pilote-am/"
-  for f in e2e e2e-sync e2e-carnet e2e-sante e2e-cle-acces e2e-documents e2e-rappel; do parcours "$f"; done
+  for f in e2e e2e-sync e2e-carnet e2e-sante e2e-cle-acces e2e-documents e2e-rappel e2e-impots; do parcours "$f"; done
   export BASE="http://localhost:$P_SITE2/pilote-am/"
   # Ces trois parcours injectent axe-core (accessibilité) : site servi sans CSP.
   for f in e2e-parent e2e-releve axe; do parcours "$f"; done

@@ -24,7 +24,8 @@ export function Fiscal() {
   // messages disent ce qui n'est pas compté (jours sans abattement, sommes reçues), pour que l'AM complète.
   const nonGere = messagesFiscal(rows.map((r) => r.f));
   // T-161 (direction) : sommes comptées sans leur abattement (garde qui passe minuit) : le revenu imposable serait trop
-  // haut. Abattement partiel affiché, revenu imposable « non calculé », sauf si l'abattement atteint déjà son plafond (T-163).
+  // haut. Abattement partiel affiché, revenu imposable « non calculé », sauf si l'abattement atteint déjà son plafond et
+  // qu'aucune somme ne manque (T-163, revenuCertain).
   // T-162 : mois sans barèmes dans l'app, ni sommes ni jours comptés : revenu imposable « non calculé ».
   const etat = revenuCertain(fs);
   // T-162 (direction) : année avec des mois sans barèmes : aucun montant partiel, tous « non calculé ».
@@ -81,8 +82,8 @@ export function Fiscal() {
             <dt>Abattement spécifique</dt><dd>{caseInconnue.length || nc ? 'non calculé' : <>−<Montant v={eurosArrondis(tot.abat)} /></>}</dd>
           </dl>
           {tot.hsExo > 0 && <p class="hint">Heures complémentaires et majorées exonérées d’impôt : {val(() => <Montant v={eurosArrondis(tot.hsExo)} />)}, à part, sur la ligne des heures supplémentaires exonérées (case 1GH). Elles ne sont pas imposées mais comptent dans le revenu fiscal de référence.{tot.hsImp > 0 && !nc ? <> Le plafond de {eurosArrondis(plafondHS(year))} est dépassé : <Montant v={eurosArrondis(tot.hsImp)} /> restent imposables.</> : ''}</p>}
-          <p class="hint">Montants arrondis à l’euro, comme sur la déclaration.</p>
-          <p class="hint">Avec le régime spécial des assistantes maternelles, tu déclares ce montant au lieu du salaire pré-rempli. Compare avec le pré-rempli : le plus favorable est à retenir.</p>
+          {!nc && <p class="hint">Montants arrondis à l’euro, comme sur la déclaration.</p>}
+          {!nc && <p class="hint">Avec le régime spécial des assistantes maternelles, tu déclares ce montant au lieu du salaire pré-rempli. Compare avec le pré-rempli : le plus favorable est à retenir.</p>}
         </section>
         {partiel && <Banner tone="info">Des mois manquent dans l’historique : ajoute leurs bulletins. Le revenu imposable n’est pas calculé sans eux.</Banner>}
         {brutInconnu && <Banner tone="warn">{MESSAGE_TAUX_BRUT} Le salaire net imposable compte la CSG non déductible et la CRDS, calculées sur le brut.</Banner>}
@@ -99,7 +100,7 @@ export function Fiscal() {
               {f.repasParents > 0 && (<><dt>Repas fournis par les parents (avantage en nature)</dt><dd>{val(() => <Montant v={eurosArrondis(f.repasParents)} />)}</dd></>)}
               <dt>Jours d’accueil</dt><dd>{nc ? 'non calculé' : `${f.jours}${f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8\u00a0h)` : ''}`}</dd>
               {typeof c.majoreFiscal !== 'boolean' ? (<><dt>Abattement</dt><dd>non calculé</dd></>) : (<>
-              <dt>Abattement ({f.facteur} × SMIC{f.smics.length > 1 ? ` ${f.smics.map(euros).join(' puis ')}` : f.smic ? ` ${euros(f.smic)}` : ' horaire'} par jour{f.abattementPartielSurSommes ? ', jours calculés seulement' : ''})</dt><dd>{val(() => <Montant v={`−${eurosArrondis(f.abattement)}`} />)}</dd>
+              <dt>Abattement ({f.facteur} × SMIC{f.smics.length ? ` ${f.smics.map(euros).join(' puis ')}` : ' horaire'} par jour{f.abattementPartielSurSommes ? ', jours calculés seulement' : ''})</dt><dd>{etat.abattementNonCalcule[i] ? 'non calculé' : val(() => <Montant v={`−${eurosArrondis(f.abattement)}`} />)}</dd>
               <dt>Reste après abattement</dt><dd>{etat.resteNonCalcule[i] ? 'non calculé' : <Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} />}</dd>
               </>)}
             </dl>

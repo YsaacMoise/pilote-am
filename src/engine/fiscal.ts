@@ -61,6 +61,11 @@ export interface FiscalChild {
    * imposable est « non calculé », pas partiel.
    */
   moisSansBaremes: boolean;
+  /**
+   * T-163 (direction, 08/12/2026) : des sommes reçues de l'année manquent (mois refusé T-031, mois sans bulletin, repas sans
+   * valeur officielle, fin de CDD). Le revenu imposable ne peut alors pas être certain à 0 € (revenuCertain).
+   */
+  sommesIncompletes: boolean;
   /** T-161, T-163 : messages un à un, avec la date qu'ils concernent (ordre de l'écran : messagesFiscal) */
   messages: MessageFiscal[];
   /** Mois repris d'un bulletin : heures exonérées et kilomètres inconnus, comptés comme imposables ou absents */
@@ -118,7 +123,11 @@ export interface MessageFiscal {
 export const MESSAGE_MOIS_BAREMES_ATTENDUS =
   `Les barèmes en vigueur après le ${dateCourte(BAREMES_VERIFIES_JUSQU_AU)} ne sont pas encore dans l’app : les mois qui suivent ne sont pas comptés (sommes reçues et jours d’accueil). L’app les compte dès que ces barèmes y sont ajoutés.`;
 
-/** T-163 (1) : mois d'avant les premiers barèmes de l'app (bulletins repris) : même traitement que T-162. */
+/**
+ * T-163 (1) : mois d'avant les premiers barèmes de l'app (bulletins repris). Leur SMIC n'est pas dans l'app (RATES commence le
+ * 01/01/2022) : leur abattement ne peut pas être calculé. Même traitement que T-162 : ni sommes ni jours comptés, et
+ * l'année s'affiche « non calculé » (une année d'avant 2022 n'a que de tels mois).
+ */
 export const MESSAGE_MOIS_AVANT_BAREMES = `${MESSAGE_PERIODE_NON_GEREE} Ces mois ne sont pas comptés (sommes reçues et jours d’accueil).`;
 
 /** T-161 (T-023 : jamais le SMIC d'une autre période) : jours après la date des barèmes vérifiés */
@@ -140,6 +149,7 @@ export function fiscalYear(ctx: Ctx, year: number, enfants = 0, upTo?: Month): F
   // Jours dont les sommes sont comptées sans leur abattement, faute de SMIC du jour dans l'app
   let sansSmic = false;
   let moisSansBaremes = false;
+  let moisRefuse = false;
   // T-023 : jamais le SMIC d'une autre période. Avant les barèmes vérifiés, ou après leur date de vérification
   // (BAREMES_VERIFIES_JUSQU_AU), pas d'abattement calculé pour ce jour.
   const region = regionDe(c);
@@ -194,6 +204,7 @@ export function fiscalYear(ctx: Ctx, year: number, enfants = 0, upTo?: Month): F
     if (r.nonGere.length) {
       // T-161 (relecture) : message rangé dans abattementNonGere seul (il dit aussi que les sommes manquent) : affiché une fois.
       ajoute(abattementNonGere, `${monthLabel(m).replace(/^./, (x) => x.toUpperCase())} n’est pas calculé (cas non géré) : ses sommes et ses jours d’accueil ne sont pas comptés. Ajoute-les à partir du bulletin de salaire.`, debut);
+      moisRefuse = true;
       continue;
     }
     // C-019 : les heures complémentaires et majorées sont exonérées d'impôt (CGI art. 81 quater) ; elles sortent du net
@@ -237,6 +248,7 @@ export function fiscalYear(ctx: Ctx, year: number, enfants = 0, upTo?: Month): F
     abattementNonGere: abattementNonGere.size ? [...abattementNonGere.keys()].join(' ') : undefined,
     abattementPartielSurSommes: sansSmic || joursMinuit.length > 0,
     moisSansBaremes,
+    sommesIncompletes: moisRefuse || partiel || nonGere.size > 0,
     messages: [...abattementNonGere, ...nonGere].map(([texte, date]) => ({ date, texte })),
   };
 }
@@ -257,19 +269,24 @@ export function messagesFiscal(rows: Pick<FiscalChild, 'messages'>[]): string[] 
  * T-163 (2) : ce que l'écran Impôts peut chiffrer avec certitude.
  * - Des jours ont leurs sommes comptées sans leur abattement (abattementPartielSurSommes) : l'abattement manquant ne peut
  *   que monter. Si l'abattement calculé atteint déjà son plafond, le total des sommes reçues de tous les enfants
- *   (BOI-RSA-CHAMP-10-20-10 § 490, remarque 2 ; plafonnerAbattement), le revenu imposable total vaut 0 € avec certitude.
- *   Sinon il est « non calculé ».
+ *   (BOI-RSA-CHAMP-10-20-10 § 490, remarque 2 ; plafonnerAbattement), et si aucune somme ne manque, chez aucun enfant
+ *   (sommesIncompletes : mois refusé T-031, mois sans bulletin, repas, fin de CDD ; décision de la direction du 08/12/2026),
+ *   le revenu imposable total vaut 0 € avec certitude. Sinon il est « non calculé ».
+ * - Ligne « Abattement » d'un enfant, avec plusieurs enfants (relecture T-162, D1) : quand un autre enfant a des jours sans
+ *   abattement, la part au prorata de cet enfant ne peut que baisser (le total des abattements monte, le plafond non) : un
+ *   montant affiché serait trop haut. Elle est « non calculé ». L'enfant aux jours manquants garde un minimum (sa part
+ *   ne peut que monter), dit « jours calculés seulement ».
  * - Des mois ne sont pas comptés faute de barèmes (moisSansBaremes) : leurs sommes manquent aussi, rien n'est certain.
  * - Ligne d'un enfant : le plafond se répartit entre enfants au prorata de leur abattement (plafonnerAbattement) ; un
  *   abattement ou des sommes manquants chez un enfant changent la part de tous. Le reste d'un enfant n'est certain que
  *   s'il n'y a rien de manquant, ou s'il est seul et que son revenu est certain.
  */
-export function revenuCertain(rows: Pick<FiscalChild, 'recu' | 'abattementBrut' | 'abattementPartielSurSommes' | 'moisSansBaremes'>[]) {
+export function revenuCertain(rows: Pick<FiscalChild, 'recu' | 'abattementBrut' | 'abattementPartielSurSommes' | 'moisSansBaremes' | 'sommesIncompletes'>[]) {
   const surSommes = rows.some((r) => r.abattementPartielSurSommes);
   const sansBaremes = rows.some((r) => r.moisSansBaremes);
-  const plafondAtteint = rows.reduce((a, r) => a + r.abattementBrut, 0) >= rows.reduce((a, r) => a + r.recu, 0);
+  const zeroCertain = !rows.some((r) => r.sommesIncompletes) && rows.reduce((a, r) => a + r.abattementBrut, 0) >= rows.reduce((a, r) => a + r.recu, 0);
   /** Revenu imposable total « non calculé » */
-  const totalNonCalcule = sansBaremes || (surSommes && !plafondAtteint);
+  const totalNonCalcule = sansBaremes || (surSommes && !zeroCertain);
   const incomplet = surSommes || sansBaremes;
   return {
     /**
@@ -280,7 +297,9 @@ export function revenuCertain(rows: Pick<FiscalChild, 'recu' | 'abattementBrut' 
     anneeNonCalculee: sansBaremes,
     totalNonCalcule,
     /** Le revenu est non calculé parce que des jours ont leurs sommes sans leur abattement (texte de l'écran) */
-    sommesSansAbattement: surSommes && !plafondAtteint,
+    sommesSansAbattement: surSommes && !zeroCertain,
+    /** « Abattement » d'un enfant non calculé : plusieurs enfants, un autre a des jours sans abattement (D1) */
+    abattementNonCalcule: rows.map((r) => rows.length > 1 && surSommes && !r.abattementPartielSurSommes),
     /** « Reste après abattement » non calculé, enfant par enfant */
     resteNonCalcule: rows.map(() => incomplet && (rows.length > 1 || totalNonCalcule)),
   };

@@ -90,8 +90,8 @@ describe('T-163 (1) : mois d’avant le 01/01/2022 repris de bulletins', () => {
   const c = contract({ start: '2021-09-01', trackedFrom: '2022-01-03', history: histo });
   const ctx = makeCtx(c, [], [], '2022-01-31');
 
-  it('sommes et jours non comptés (CSG non déductible et SMIC de 2021 absents de l’app), message, revenu non calculé', () => {
-    // Avant T-163 : sommes comptées (4 × 500 € + CSG non déductible et CRDS), abattement 0, indicateur faux.
+  it('sommes et jours non comptés (SMIC de 2021 absent de l’app : abattement impossible), message, revenu non calculé', () => {
+    // Avant T-163 : sommes comptées, abattement 0 faute de SMIC de 2021 dans l'app, indicateur faux.
     const f = fiscalYear(ctx, 2021);
     expect(f.recu).toBe(0);
     expect(f.jours).toBe(0);
@@ -130,14 +130,14 @@ describe('T-163 (2) : abattement déjà à son plafond, revenu imposable certain
     expect(f.recu).toBeLessThan(73860);
     expect(f.abattement).toBe(f.recu);
     expect(f.imposable).toBe(0);
-    expect(revenuCertain([f])).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [false] });
+    expect(revenuCertain([f])).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, abattementNonCalcule: [false], resteNonCalcule: [false] });
   });
 
   it('un enfant sous le plafond (10 € net de l’heure) : non calculé, total et reste', () => {
     // 195 h × 10 € = 1 950 € de sommes reçues, au-dessus des 738,60 € d'abattement calculé.
     const [f] = fiscalYears([calc({ rateNet: 1000 }, nuit())], 2026, 0, '2026-09');
     expect(f.recu).toBeGreaterThan(195000);
-    expect(revenuCertain([f])).toEqual({ anneeNonCalculee: false, totalNonCalcule: true, sommesSansAbattement: true, resteNonCalcule: [true] });
+    expect(revenuCertain([f])).toEqual({ anneeNonCalculee: false, totalNonCalcule: true, sommesSansAbattement: true, abattementNonCalcule: [false], resteNonCalcule: [true] });
   });
 
   it('deux enfants : total à 0 € certain ; la part de chaque enfant dépend de l’abattement manquant : non calculée', () => {
@@ -148,12 +148,51 @@ describe('T-163 (2) : abattement déjà à son plafond, revenu imposable certain
     const rows = fiscalYears([a, b], 2026, 0, '2026-09');
     expect(rows.reduce((s, r) => s + r.abattementBrut, 0)).toBeGreaterThanOrEqual(rows.reduce((s, r) => s + r.recu, 0));
     expect(rows.reduce((s, r) => s + r.imposable, 0)).toBe(0);
-    expect(revenuCertain(rows)).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [true, true] });
+    expect(revenuCertain(rows)).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, abattementNonCalcule: [false, true], resteNonCalcule: [true, true] });
   });
 
   it('rien ne manque : tout est chiffré', () => {
     const rows = fiscalYears([calc({}, []), calc({ id: 'c2', child: 'Tom' }, [])], 2026, 0, '2026-09');
-    expect(revenuCertain(rows)).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [false, false] });
+    expect(revenuCertain(rows)).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, abattementNonCalcule: [false, false], resteNonCalcule: [false, false] });
+  });
+});
+
+describe('Relecture T-162 (D1, M1) : deux enfants, des jours sans abattement chez l’un', () => {
+  const calc = (over: Partial<Contract>, recs: DayRec[]) => makeCtx(contract({ rateNet: 300, ...over }), recs, [], '2026-09-30');
+
+  it('D1 : la part de Tom ne peut que baisser quand l’abattement manquant de Léa s’ajoute : « non calculé » ; Léa garde son minimum', () => {
+    const rows = fiscalYears([calc({}, nuit()), calc({ id: 'c2', child: 'Tom' }, [])], 2026, 0, '2026-09');
+    // Plafond atteint : chaque part = abattement de l'enfant × sommes reçues totales ÷ abattements totaux.
+    const R = rows[0].recu + rows[1].recu;
+    const A = rows[0].abattementBrut + rows[1].abattementBrut;
+    expect(A).toBeGreaterThan(R);
+    expect(rows[1].abattement).toBe(R - rows[0].abattement);
+    // Les deux nuits de Léa, si elles avaient un abattement (au moins un jour de 3 SMIC : 36,93 €), font baisser la part de Tom.
+    const x = 3 * 1231;
+    const tomApres = Math.round((rows[1].abattementBrut * R) / (A + x));
+    expect(tomApres).toBeLessThan(rows[1].abattement);
+    const leaApres = Math.round(((rows[0].abattementBrut + x) * R) / (A + x));
+    expect(leaApres).toBeGreaterThan(rows[0].abattement);
+    expect(revenuCertain(rows).abattementNonCalcule).toEqual([false, true]);
+  });
+
+  it('M1 (direction) : plafond atteint mais un mois refusé (T-031) chez l’autre enfant : revenu non calculé', () => {
+    const rows = fiscalYears([calc({}, nuit()), calc({ id: 'c2', child: 'Tom', accueilOccasionnel: true }, [])], 2026, 0, '2026-09');
+    expect(rows[1].messages.some((m) => /Septembre 2026 n’est pas calculé \(cas non géré\)/.test(m.texte))).toBe(true);
+    expect(rows[1].sommesIncompletes).toBe(true);
+    expect(rows.reduce((s, r) => s + r.abattementBrut, 0)).toBeGreaterThanOrEqual(rows.reduce((s, r) => s + r.recu, 0));
+    const e = revenuCertain(rows);
+    expect(e.totalNonCalcule).toBe(true);
+    expect(e.sommesSansAbattement).toBe(true);
+  });
+
+  it('M1 : un seul enfant au plafond, repas sans valeur officielle (sommes manquantes) : non calculé', () => {
+    const rows = fiscalYears([makeCtx(contract({ rateNet: 300, start: '2025-09-01', trackedFrom: '2025-09-01', repasParents: true }),
+      [rec('c1', '2025-09-09', { pres: [{ a: '08:00', d: '23:59' }] }), rec('c1', '2025-09-10', { pres: [{ a: '00:00', d: '08:00' }] })], [], '2025-09-30')], 2025, 0, '2025-09');
+    expect(rows[0].abattementPartielSurSommes).toBe(true);
+    expect(rows[0].sommesIncompletes).toBe(true);
+    expect(rows[0].abattementBrut).toBeGreaterThanOrEqual(rows[0].recu);
+    expect(revenuCertain(rows).totalNonCalcule).toBe(true);
   });
 });
 
