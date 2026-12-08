@@ -1,12 +1,12 @@
 // T-161 : abattement spécifique des assistants maternels (CGI art. 80 sexies), trois corrections relevées par T-159.
-// 1. Jours après BAREMES_VERIFIES_JUSQU_AU : pas d'abattement calculé (T-023, jamais le SMIC d'une autre période).
+// 1. Jours après BAREMES_VERIFIES_JUSQU_AU : pas d'abattement calculé (T-023). T-162 : ces mois ne sont plus comptés du tout.
 // 2. Repas sans valeur officielle : touche les sommes reçues, pas l'abattement (deux champs séparés).
 // 3. Garde qui passe minuit (nuit, 24 h de suite) : abattement de ces jours non calculé, dit (texte muet sur le décompte).
 // Attendus 2026 : situations T159 du comparateur, refaites à la main par la relecture T-159 (rapports/T-159-relectures.md).
 import { describe, expect, it } from 'vitest';
 import type { Contract, DayRec, Planning } from '../src/engine/model';
 import { makeCtx } from '../src/engine/payroll';
-import { fiscalYear, messagesFiscal, MESSAGE_ABATTEMENT_SMIC_ATTENDU } from '../src/engine/fiscal';
+import { fiscalYear, messagesFiscal, MESSAGE_MOIS_BAREMES_ATTENDUS } from '../src/engine/fiscal';
 import { BAREMES_VERIFIES_JUSQU_AU, ratesAt } from '../src/engine/rates';
 
 function week(start: string, end: string, days = [1, 2, 3, 4, 5]): Planning {
@@ -43,40 +43,45 @@ describe('T-161 (1) : pas de SMIC après la date des barèmes vérifiés', () =>
     expect(f.nonGere).toBeUndefined();
   });
 
-  it('2027 (janvier à mars, 9 h) : jours comptés, abattement non calculé, message présent', () => {
+  // T-162 : ces trois tests figeaient l'abattement seul refusé en 2027 (sommes comptées, revenu « non calculé »). Les
+  // sommes de 2027 reposaient sur les barèmes de 2026 (brut estimé, CSG non déductible et CRDS) : le mois entier n'est plus
+  // compté, comme l'écran Mois le refuse (T-103 D4). Attendus changés en conséquence.
+  it('2027 (janvier à mars, 9 h) : mois non comptés (ni sommes ni jours), message présent (T-162)', () => {
     const c = contract({ start: '2027-01-04', trackedFrom: '2027-01-04' });
     const f = fiscalYear(makeCtx(c, [], [], '2027-03-31'), 2027, 0, '2027-03');
-    expect(f.jours).toBeGreaterThan(0);
+    expect(f.jours).toBe(0);
+    expect(f.recu).toBe(0);
     expect(f.abattementBrut).toBe(0);
     expect(f.abattement).toBe(0);
     expect(f.smics).toEqual([]);
-    expect(f.abattementNonGere).toBe(MESSAGE_ABATTEMENT_SMIC_ATTENDU);
-    expect(f.abattementNonGere).toMatch(/Le SMIC en vigueur après le 31\/12\/2026 n’est pas encore dans l’app/);
-    // Sommes comptées sans leur abattement : l'écran dit le revenu imposable « non calculé » (décision de la direction).
-    expect(f.recu).toBeGreaterThan(0);
-    expect(f.abattementPartielSurSommes).toBe(true);
+    expect(f.abattementNonGere).toBe(MESSAGE_MOIS_BAREMES_ATTENDUS);
+    expect(f.abattementNonGere).toMatch(/Les barèmes en vigueur après le 31\/12\/2026 ne sont pas encore dans l’app/);
+    expect(f.moisSansBaremes).toBe(true);
+    expect(f.abattementPartielSurSommes).toBe(false);
     // T-023 : aucun SMIC d'une autre période dans l'étiquette (0 : pas de montant affiché).
     expect(f.smic).toBe(0);
   });
 
-  it('2026 jusqu’à décembre puis 2027 du même contrat : 2026 complet, sans indicateur ; 2027 avec indicateur', () => {
+  it('2026 jusqu’à décembre puis 2027 du même contrat : 2026 complet, sans indicateur ; 2027 non compté (T-162)', () => {
     const c = contract({ start: '2026-11-01', trackedFrom: '2026-11-01' });
     const ctx = makeCtx(c, [], [], '2027-02-15');
     const a26 = fiscalYear(ctx, 2026);
     expect(a26.abattementBrut).toBe(156426);
     expect(a26.abattementPartielSurSommes).toBe(false);
+    expect(a26.moisSansBaremes).toBe(false);
     expect(a26.messages).toEqual([]);
     const a27 = fiscalYear(ctx, 2027, 0, '2027-02');
     expect(a27.abattementBrut).toBe(0);
-    expect(a27.abattementPartielSurSommes).toBe(true);
-    expect(a27.messages).toEqual([MESSAGE_ABATTEMENT_SMIC_ATTENDU]);
+    expect(a27.abattementPartielSurSommes).toBe(false);
+    expect(a27.moisSansBaremes).toBe(true);
+    expect(a27.messages).toEqual([{ date: '2027-01-01', texte: MESSAGE_MOIS_BAREMES_ATTENDUS }]);
   });
 
   it('2027 à Mayotte : même refus (le SMIC de Mayotte de 2027 n’est pas dans l’app non plus)', () => {
     const c = contract({ start: '2027-01-04', trackedFrom: '2027-01-04', mayotte: true });
     const f = fiscalYear(makeCtx(c, [], [], '2027-03-31'), 2027, 0, '2027-03');
     expect(f.abattementBrut).toBe(0);
-    expect(f.abattementNonGere).toBe(MESSAGE_ABATTEMENT_SMIC_ATTENDU);
+    expect(f.abattementNonGere).toBe(MESSAGE_MOIS_BAREMES_ATTENDUS);
   });
 
   it('année 2026 arrêtée en cours d’année (upTo) : inchangée, complète', () => {
