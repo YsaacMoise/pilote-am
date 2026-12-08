@@ -27,6 +27,9 @@ export function Fiscal() {
   // haut. Abattement partiel affiché, revenu imposable « non calculé », sauf si l'abattement atteint déjà son plafond (T-163).
   // T-162 : mois sans barèmes dans l'app, ni sommes ni jours comptés : revenu imposable « non calculé ».
   const etat = revenuCertain(fs);
+  // T-162 (direction) : année avec des mois sans barèmes : aucun montant partiel, tous « non calculé ».
+  const nc = etat.anneeNonCalculee;
+  const val = (v: () => preact.ComponentChild) => (nc ? 'non calculé' : v());
   const moisHisto = rows.reduce((a, r) => a + r.f.moisHistorique, 0);
   // Arrondis à l'euro d'abord, soustraction ensuite : la ligne affichée tombe juste.
   const e = (c: number) => Math.round(c / 100) * 100;
@@ -74,10 +77,10 @@ export function Fiscal() {
           <span class="total">{aDemander ? 'non calculé' : <Montant v={eurosArrondis(imposableAffiche)} />}</span>
           {etat.sommesSansAbattement && <p class="hint">Revenu imposable non calculé : des jours ont leurs sommes comptées sans leur abattement (voir plus bas).</p>}
           <dl class="kv">
-            <dt>Sommes reçues (salaires, entretien, repas, kilomètres)</dt><dd><Montant v={eurosArrondis(tot.recu)} /></dd>
-            <dt>Abattement spécifique</dt><dd>{caseInconnue.length ? 'non calculé' : <>−<Montant v={eurosArrondis(tot.abat)} /></>}</dd>
+            <dt>Sommes reçues (salaires, entretien, repas, kilomètres)</dt><dd>{val(() => <Montant v={eurosArrondis(tot.recu)} />)}</dd>
+            <dt>Abattement spécifique</dt><dd>{caseInconnue.length || nc ? 'non calculé' : <>−<Montant v={eurosArrondis(tot.abat)} /></>}</dd>
           </dl>
-          {tot.hsExo > 0 && <p class="hint">Heures complémentaires et majorées exonérées d’impôt : <Montant v={eurosArrondis(tot.hsExo)} />, à part, sur la ligne des heures supplémentaires exonérées (case 1GH). Elles ne sont pas imposées mais comptent dans le revenu fiscal de référence.{tot.hsImp > 0 ? <> Le plafond de {eurosArrondis(plafondHS(year))} est dépassé : <Montant v={eurosArrondis(tot.hsImp)} /> restent imposables.</> : ''}</p>}
+          {tot.hsExo > 0 && <p class="hint">Heures complémentaires et majorées exonérées d’impôt : {val(() => <Montant v={eurosArrondis(tot.hsExo)} />)}, à part, sur la ligne des heures supplémentaires exonérées (case 1GH). Elles ne sont pas imposées mais comptent dans le revenu fiscal de référence.{tot.hsImp > 0 && !nc ? <> Le plafond de {eurosArrondis(plafondHS(year))} est dépassé : <Montant v={eurosArrondis(tot.hsImp)} /> restent imposables.</> : ''}</p>}
           <p class="hint">Montants arrondis à l’euro, comme sur la déclaration.</p>
           <p class="hint">Avec le régime spécial des assistantes maternelles, tu déclares ce montant au lieu du salaire pré-rempli. Compare avec le pré-rempli : le plus favorable est à retenir.</p>
         </section>
@@ -89,14 +92,14 @@ export function Fiscal() {
           <section class="card stack" aria-label={`Impôts, ${c.child}`}>
             <div class="row"><Gommette name={c.child} color={c.color} size="sm" /><h2>{c.child}</h2></div>
             <dl class="kv">
-              <dt>Salaire net imposable</dt><dd>{f.brutInconnu ? 'non calculé' : <Montant v={eurosArrondis(f.netImposable)} />}</dd>
-              {f.hsValeur > 0 && (<><dt>Heures complémentaires et majorées exonérées (déjà retirées)</dt><dd><Montant v={eurosArrondis(f.hsExonere)} /></dd></>)}
-              <dt>Entretien et repas</dt><dd><Montant v={eurosArrondis(f.entretienRepas)} /></dd>
-              {f.km > 0 && (<><dt>Indemnités kilométriques</dt><dd><Montant v={eurosArrondis(f.km)} /></dd></>)}
-              {f.repasParents > 0 && (<><dt>Repas fournis par les parents (avantage en nature)</dt><dd><Montant v={eurosArrondis(f.repasParents)} /></dd></>)}
-              <dt>Jours d’accueil</dt><dd>{f.jours}{f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8\u00a0h)` : ''}</dd>
+              <dt>Salaire net imposable</dt><dd>{f.brutInconnu || nc ? 'non calculé' : <Montant v={eurosArrondis(f.netImposable)} />}</dd>
+              {f.hsValeur > 0 && (<><dt>Heures complémentaires et majorées exonérées (déjà retirées)</dt><dd>{val(() => <Montant v={eurosArrondis(f.hsExonere)} />)}</dd></>)}
+              <dt>Entretien et repas</dt><dd>{val(() => <Montant v={eurosArrondis(f.entretienRepas)} />)}</dd>
+              {f.km > 0 && (<><dt>Indemnités kilométriques</dt><dd>{val(() => <Montant v={eurosArrondis(f.km)} />)}</dd></>)}
+              {f.repasParents > 0 && (<><dt>Repas fournis par les parents (avantage en nature)</dt><dd>{val(() => <Montant v={eurosArrondis(f.repasParents)} />)}</dd></>)}
+              <dt>Jours d’accueil</dt><dd>{nc ? 'non calculé' : `${f.jours}${f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8\u00a0h)` : ''}`}</dd>
               {typeof c.majoreFiscal !== 'boolean' ? (<><dt>Abattement</dt><dd>non calculé</dd></>) : (<>
-              <dt>Abattement ({f.facteur} × SMIC{f.smics.length > 1 ? ` ${f.smics.map(euros).join(' puis ')}` : f.smic ? ` ${euros(f.smic)}` : ' horaire'} par jour{f.abattementPartielSurSommes ? ', jours calculés seulement' : ''})</dt><dd><Montant v={`−${eurosArrondis(f.abattement)}`} /></dd>
+              <dt>Abattement ({f.facteur} × SMIC{f.smics.length > 1 ? ` ${f.smics.map(euros).join(' puis ')}` : f.smic ? ` ${euros(f.smic)}` : ' horaire'} par jour{f.abattementPartielSurSommes ? ', jours calculés seulement' : ''})</dt><dd>{val(() => <Montant v={`−${eurosArrondis(f.abattement)}`} />)}</dd>
               <dt>Reste après abattement</dt><dd>{etat.resteNonCalcule[i] ? 'non calculé' : <Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} />}</dd>
               </>)}
             </dl>

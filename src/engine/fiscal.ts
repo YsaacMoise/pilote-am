@@ -272,6 +272,12 @@ export function revenuCertain(rows: Pick<FiscalChild, 'recu' | 'abattementBrut' 
   const totalNonCalcule = sansBaremes || (surSommes && !plafondAtteint);
   const incomplet = surSommes || sansBaremes;
   return {
+    /**
+     * T-162 (direction, 08/12/2026) : des mois de l'année ne sont pas comptés faute de barèmes. Tout montant qui additionne
+     * des mois (sommes, salaire, entretien et repas, kilomètres, heures exonérées, abattement, jours, revenu, reste) serait
+     * partiel alors que l'AM a été payée : l'écran les dit tous « non calculé ». Le mois refusé de T-031 n'est pas concerné.
+     */
+    anneeNonCalculee: sansBaremes,
     totalNonCalcule,
     /** Le revenu est non calculé parce que des jours ont leurs sommes sans leur abattement (texte de l'écran) */
     sommesSansAbattement: surSommes && !plafondAtteint,

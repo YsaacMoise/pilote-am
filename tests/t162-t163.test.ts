@@ -75,8 +75,11 @@ describe('T-162 : mois après la date des barèmes vérifiés', () => {
     expect(e.totalNonCalcule).toBe(true);
     expect(e.sommesSansAbattement).toBe(false);
     expect(e.resteNonCalcule).toEqual([true]);
+    // Direction (08/12/2026) : l'AM a été payée en 2027 ; aucun montant partiel (0 €) : tous « non calculé ».
+    expect(e.anneeNonCalculee).toBe(true);
     // 2026 : tout est chiffré.
     const e26 = revenuCertain(fiscalYears([ctx], 2026));
+    expect(e26.anneeNonCalculee).toBe(false);
     expect(e26.totalNonCalcule).toBe(false);
     expect(e26.resteNonCalcule).toEqual([false]);
   });
@@ -99,6 +102,17 @@ describe('T-163 (1) : mois d’avant le 01/01/2022 repris de bulletins', () => {
     const e = revenuCertain(fiscalYears([ctx], 2021));
     expect(e.totalNonCalcule).toBe(true);
     expect(e.resteNonCalcule).toEqual([true]);
+    expect(e.anneeNonCalculee).toBe(true);
+  });
+});
+
+describe('T-162 (direction, 08/12/2026) : le mois refusé de T-031 garde ses montants partiels', () => {
+  it('accueil occasionnel (mois refusés) : année chiffrée, pas « non calculé » entière', () => {
+    const c = contract({ start: '2026-01-05', trackedFrom: '2026-01-05', accueilOccasionnel: true });
+    const rows = fiscalYears([makeCtx(c, [], [], '2026-12-31')], 2026);
+    expect(rows[0].messages.some((m) => /n’est pas calculé \(cas non géré\)/.test(m.texte))).toBe(true);
+    expect(rows[0].moisSansBaremes).toBe(false);
+    expect(revenuCertain(rows).anneeNonCalculee).toBe(false);
   });
 });
 
@@ -116,14 +130,14 @@ describe('T-163 (2) : abattement déjà à son plafond, revenu imposable certain
     expect(f.recu).toBeLessThan(73860);
     expect(f.abattement).toBe(f.recu);
     expect(f.imposable).toBe(0);
-    expect(revenuCertain([f])).toEqual({ totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [false] });
+    expect(revenuCertain([f])).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [false] });
   });
 
   it('un enfant sous le plafond (10 € net de l’heure) : non calculé, total et reste', () => {
     // 195 h × 10 € = 1 950 € de sommes reçues, au-dessus des 738,60 € d'abattement calculé.
     const [f] = fiscalYears([calc({ rateNet: 1000 }, nuit())], 2026, 0, '2026-09');
     expect(f.recu).toBeGreaterThan(195000);
-    expect(revenuCertain([f])).toEqual({ totalNonCalcule: true, sommesSansAbattement: true, resteNonCalcule: [true] });
+    expect(revenuCertain([f])).toEqual({ anneeNonCalculee: false, totalNonCalcule: true, sommesSansAbattement: true, resteNonCalcule: [true] });
   });
 
   it('deux enfants : total à 0 € certain ; la part de chaque enfant dépend de l’abattement manquant : non calculée', () => {
@@ -134,12 +148,12 @@ describe('T-163 (2) : abattement déjà à son plafond, revenu imposable certain
     const rows = fiscalYears([a, b], 2026, 0, '2026-09');
     expect(rows.reduce((s, r) => s + r.abattementBrut, 0)).toBeGreaterThanOrEqual(rows.reduce((s, r) => s + r.recu, 0));
     expect(rows.reduce((s, r) => s + r.imposable, 0)).toBe(0);
-    expect(revenuCertain(rows)).toEqual({ totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [true, true] });
+    expect(revenuCertain(rows)).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [true, true] });
   });
 
   it('rien ne manque : tout est chiffré', () => {
     const rows = fiscalYears([calc({}, []), calc({ id: 'c2', child: 'Tom' }, [])], 2026, 0, '2026-09');
-    expect(revenuCertain(rows)).toEqual({ totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [false, false] });
+    expect(revenuCertain(rows)).toEqual({ anneeNonCalculee: false, totalNonCalcule: false, sommesSansAbattement: false, resteNonCalcule: [false, false] });
   });
 });
 
