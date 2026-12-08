@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { ctxFor, putContract, useStore } from '../store';
 import { estScelle } from '../sync/coffre';
 import { monthOf, today } from '../engine/dates';
-import { fiscalYears, messagesFiscal } from '../engine/fiscal';
+import { fiscalYears, messagesFiscal, revenuCertain } from '../engine/fiscal';
 import { MESSAGE_TAUX_BRUT } from '../engine/payroll';
 import { euros, eurosArrondis, eurosTexte } from '../engine/money';
 import { plafondHS, repasAvantageParAnnee } from '../engine/rates';
@@ -23,9 +23,10 @@ export function Fiscal() {
   // T-161 : messages un à un, chacun une seule fois. Comme pour T-031, l'abattement des jours calculés s'affiche ; les
   // messages disent ce qui n'est pas compté (jours sans abattement, sommes reçues), pour que l'AM complète.
   const nonGere = messagesFiscal(rows.map((r) => r.f));
-  // T-161 (direction) : sommes comptées sans leur abattement (jours après les barèmes vérifiés, garde qui passe minuit) :
-  // le revenu imposable serait trop haut. Abattement partiel affiché, revenu imposable « non calculé ».
-  const surSommes = rows.some((r) => r.f.abattementPartielSurSommes);
+  // T-161 (direction) : sommes comptées sans leur abattement (garde qui passe minuit) : le revenu imposable serait trop
+  // haut. Abattement partiel affiché, revenu imposable « non calculé », sauf si l'abattement atteint déjà son plafond (T-163).
+  // T-162 : mois sans barèmes dans l'app, ni sommes ni jours comptés : revenu imposable « non calculé ».
+  const etat = revenuCertain(fs);
   const moisHisto = rows.reduce((a, r) => a + r.f.moisHistorique, 0);
   // Arrondis à l'euro d'abord, soustraction ensuite : la ligne affichée tombe juste.
   const e = (c: number) => Math.round(c / 100) * 100;
@@ -37,7 +38,7 @@ export function Fiscal() {
   // T-121 : la case « handicap ou maladie » reste sur le téléphone où elle a été cochée. Sur un autre appareil (ou après une
   // ancienne version qui l'a perdue), elle est inconnue : l'app la demande au lieu de supposer « non ».
   const caseInconnue = cs.filter((c) => typeof c.majoreFiscal !== 'boolean');
-  const aDemander = brutInconnu || partiel || caseInconnue.length > 0 || surSommes;
+  const aDemander = brutInconnu || partiel || caseInconnue.length > 0 || etat.totalNonCalcule;
   return (
     <>
       <Topbar title="Impôts" back="#/plus" screen="fiscal" />
@@ -71,7 +72,7 @@ export function Fiscal() {
           <span class="muted" id="imp">Revenu imposable{year === cur ? ' à ce jour' : ''}</span>
           <BoutonPaie ecran="fiscal" />
           <span class="total">{aDemander ? 'non calculé' : <Montant v={eurosArrondis(imposableAffiche)} />}</span>
-          {surSommes && <p class="hint">Revenu imposable non calculé : des jours ont leurs sommes comptées sans leur abattement (voir plus bas).</p>}
+          {etat.sommesSansAbattement && <p class="hint">Revenu imposable non calculé : des jours ont leurs sommes comptées sans leur abattement (voir plus bas).</p>}
           <dl class="kv">
             <dt>Sommes reçues (salaires, entretien, repas, kilomètres)</dt><dd><Montant v={eurosArrondis(tot.recu)} /></dd>
             <dt>Abattement spécifique</dt><dd>{caseInconnue.length ? 'non calculé' : <>−<Montant v={eurosArrondis(tot.abat)} /></>}</dd>
@@ -84,7 +85,7 @@ export function Fiscal() {
         {brutInconnu && <Banner tone="warn">{MESSAGE_TAUX_BRUT} Le salaire net imposable compte la CSG non déductible et la CRDS, calculées sur le brut.</Banner>}
         {nonGere.map((t) => <Banner tone="warn">{t}</Banner>)}
         {moisHisto > 0 && <Banner tone="info">{moisHisto} mois viennent de bulletins saisis : l’app n’y connaît ni les heures complémentaires et majorées, ni les kilomètres. Le revenu imposable est donc un peu trop haut, et le montant exonéré trop bas : pour la case 1GH, garde celui que Pajemploi a pré-rempli.</Banner>}
-        {rows.map(({ c, f }) => (
+        {rows.map(({ c, f }, i) => (
           <section class="card stack" aria-label={`Impôts, ${c.child}`}>
             <div class="row"><Gommette name={c.child} color={c.color} size="sm" /><h2>{c.child}</h2></div>
             <dl class="kv">
@@ -96,10 +97,10 @@ export function Fiscal() {
               <dt>Jours d’accueil</dt><dd>{f.jours}{f.joursCourts ? ` (dont ${f.joursCourts} de moins de 8\u00a0h)` : ''}</dd>
               {typeof c.majoreFiscal !== 'boolean' ? (<><dt>Abattement</dt><dd>non calculé</dd></>) : (<>
               <dt>Abattement ({f.facteur} × SMIC{f.smics.length > 1 ? ` ${f.smics.map(euros).join(' puis ')}` : f.smic ? ` ${euros(f.smic)}` : ' horaire'} par jour{f.abattementPartielSurSommes ? ', jours calculés seulement' : ''})</dt><dd><Montant v={`−${eurosArrondis(f.abattement)}`} /></dd>
-              <dt>Reste après abattement</dt><dd>{f.abattementPartielSurSommes ? 'non calculé' : <Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} />}</dd>
+              <dt>Reste après abattement</dt><dd>{etat.resteNonCalcule[i] ? 'non calculé' : <Montant v={reste(f) < 0 ? `−${eurosArrondis(-reste(f))}` : eurosArrondis(reste(f))} />}</dd>
               </>)}
             </dl>
-            {(f.abattement < f.abattementBrut || (negatif && reste(f) < 0)) && <p class="hint">L’abattement est plafonné au total des sommes reçues pour tous les enfants, pas enfant par enfant : le reste d’un enfant peut être négatif, seul le total compte.</p>}
+            {!etat.resteNonCalcule[i] && (f.abattement < f.abattementBrut || (negatif && reste(f) < 0)) && <p class="hint">L’abattement est plafonné au total des sommes reçues pour tous les enfants, pas enfant par enfant : le reste d’un enfant peut être négatif, seul le total compte.</p>}
           </section>
         ))}
         <details class="more">
