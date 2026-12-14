@@ -212,8 +212,12 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
   ];
 }
 
-/** Texte envoyé au parent : clair, sans jargon, avec le détail du salaire */
-export function declarationText(ctx: Ctx, r: MonthResult, amName: string): string {
+/**
+ * Texte envoyé au parent : clair, sans jargon, avec le détail du salaire.
+ * T-166a (T-165 S2-produit B3) : `correction` : avis du mois changé depuis « C'est déclaré » (texteChangement, pour les
+ * parents), placé en tête : le parent sait qu'il corrige une déclaration déjà faite, comme sur le lien des parents.
+ */
+export function declarationText(ctx: Ctx, r: MonthResult, amName: string, correction?: string): string {
   const c = ctx.c;
   if (r.nonGere.length) {
     return [
@@ -225,10 +229,20 @@ export function declarationText(ctx: Ctx, r: MonthResult, amName: string): strin
     ].join('\n');
   }
   const lines = declarationLines(ctx, r, true);
+  // T-166a (T-165 S2-paie P1, A1) : mois en cours : les cases dont l'aide dit « estimation » (jours prévus comptés, décision
+  // du DG T-146) le disent aussi au parent, avec le total : « estimation à corriger » (rapports/PORTE_T-146.md l. 79 et 97).
+  const estime = (l: DeclLine) => !!l.hint && /estimation/.test(l.hint);
+  const auJour = moisEnCoursAu(ctx.today, r.month);
+  const totalEstime = lines.some(estime);
   const out: string[] = [];
-  out.push(`Bonjour, voici les éléments à déclarer sur Pajemploi pour ${c.child}, ${monthLabel(r.month)} :`);
+  if (correction) {
+    out.push(`Correction : ${correction}`);
+    out.push('');
+  }
+  out.push(`Bonjour, voici les éléments ${correction ? 'corrigés ' : ''}à déclarer sur Pajemploi pour ${c.child}, ${monthLabel(r.month)} :`);
+  if (totalEstime) out.push(`Chiffres au ${auJour ?? `${ctx.today.slice(8, 10)}/${ctx.today.slice(5, 7)}`} : le mois n’est pas fini. Les jours prévus jusqu’à la fin du mois sont comptés. Les chiffres marqués « estimation à corriger » changent si un de ces jours change.`);
   out.push('');
-  for (const l of lines) out.push(`• ${l.label} : ${l.value}`);
+  for (const l of lines) out.push(`• ${l.label} : ${l.value}${estime(l) ? ' (estimation à corriger)' : ''}`);
   out.push('');
   out.push('Détail du salaire net :');
   if (c.accueilOccasionnel) out.push(`• Salaire des heures d’accueil du mois : ${euros(r.base)}`);
@@ -243,7 +257,7 @@ export function declarationText(ctx: Ctx, r: MonthResult, amName: string): strin
   if (r.cpComplement) out.push(`• Complément de congés payés : ${euros(r.cpComplement)}`);
   if (reductionVersee(r)) out.push(`• Réduction de cotisations des heures complémentaires et majorées, versée en plus du salaire net : ${euros(reductionVersee(r))}`);
   out.push('');
-  out.push(`Total à me verser : ${euros(totalAVerser(r))}`);
+  out.push(`Total à me verser : ${euros(totalAVerser(r))}${totalEstime ? ' (estimation à corriger)' : ''}`);
   out.push('');
   out.push('Calcul fait avec l’application Arvela, outil d’aide indépendant de l’Urssaf : la déclaration Pajemploi fait foi.');
   out.push('');

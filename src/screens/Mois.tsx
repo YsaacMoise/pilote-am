@@ -11,8 +11,8 @@ import { euros, hoursLabel } from '../engine/money';
 import { baremesAttendus, messageBaremesAttendus } from '../engine/rates';
 import { CHILD_ABS_LABEL, AM_ABS_LABEL, type AmLeave, type Contract } from '../engine/model';
 import { CHILD_COLORS, CHILD_INKS } from '../ui/kit';
-import { annulerDeclare, changementsDepuisDeclaration, declareLe, marquerDeclare, texteChangement, texteDeclare, valeursDeclarees } from '../declares';
-import { Banner, Gommette, Topbar } from '../ui/kit';
+import { annulerDeclare, avertissementDeclareTot, changementsDepuisDeclaration, declareLe, etatCarteDeclaration, marquerDeclare, texteChangement, texteDeclare, valeursDeclarees } from '../declares';
+import { Banner, Gommette, Sheet, Topbar } from '../ui/kit';
 import { de } from '../engine/texte';
 import { Icon } from '../ui/icons';
 import { shareText } from '../share';
@@ -293,13 +293,14 @@ function VueMois({ list, month, paieVue, setPaieVue, enfant, lunetteRef, onChois
       <p class="eyebrow mp-eyebrow">À déclarer sur Pajemploi</p>
       <div class="mp-cartes">
         {calculs.map(({ c, r, ok }) => {
-          const fait = c.declares?.[month];
+          // T-166a (T-165 S2-produit B1) : mois déclaré puis changé : « À corriger », comme l'avis de la page de l'enfant.
+          const etat = ok ? etatCarteDeclaration(c, month, declarationLines(ctxFor(c), r)) : 'a-declarer';
           return (
             <button class="mp-carte" aria-pressed={c.id === enfant?.id} onClick={() => onChoisir(c.id)}>
               <Gommette name={c.child} color={c.color} />
               <b class="mp-nom">{c.child}</b>
               <span class="mp-chiffres">{ok ? <><span>{`${r.heuresNormales} h`}</span><span>{`${r.joursActivite} j d’activité`}</span></> : 'Non calculé'}</span>
-              {ok && (fait ? <span class="tag mp-etat"><Icon name="check" size={16} />Déclaré</span> : <span class="tag afaire mp-etat">À déclarer</span>)}
+              {ok && (etat === 'declare' ? <span class="tag mp-etat"><Icon name="check" size={16} />Déclaré</span> : <span class="tag afaire mp-etat">{etat === 'a-corriger' ? 'À corriger' : 'À déclarer'}</span>)}
             </button>
           );
         })}
@@ -338,6 +339,8 @@ function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; mon
   const [occupe, setOccupe] = useState(false);
   const [pret, setPret] = useState<File | null>(null);
   const [partage, setPartage] = useState(false);
+  // T-166a (T-165 S2-produit B5) : « C'est déclaré » avant le 25 : confirmation (texte), sans interdire le geste.
+  const [avantLe25, setAvantLe25] = useState<string | null>(null);
   const envoyer = async (file: File) => {
     if (partage) return; // un second appui pendant que la feuille de partage est ouverte lancerait un téléchargement
     setPartage(true);
@@ -443,10 +446,18 @@ function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; mon
   // T-146 : mois changé depuis « C'est déclaré » : le dire, case par case.
   const changements = fait ? changementsDepuisDeclaration(c, month, lines) : [];
   const avisChangement = fait && changements.length ? texteChangement(monthLabel(month), fait, changements) : '';
+  // T-166a (T-165 S2-produit B2) : paie cachée : l'avis dit quelles cases ont changé et dans quel sens, sans les montants.
+  const avisCache = fait && changements.length ? texteChangement(monthLabel(month), fait, changements, false, true) : '';
+  // T-166a (T-165 S2-produit B3) : texte au parent après un changement : il corrige une déclaration déjà faite.
+  const correctionParents = fait && changements.length ? texteChangement(monthLabel(month), fait, changements, true) : undefined;
+  const toucherDeclare = () => {
+    const avert = avertissementDeclareTot(month, today());
+    if (avert) setAvantLe25(avert); else void noterDeclare(true);
+  };
 
   return (
     <>
-      {avisChangement && <Banner tone="warn">{paieVue ? avisChangement : masquerMontants(avisChangement)}</Banner>}
+      {avisChangement && <Banner tone="warn">{paieVue ? avisChangement : avisCache}</Banner>}
       {!c.pajemploiPlus && (!c.end || c.end >= PAJEMPLOI_PLUS_DATE) && <Banner tone="info">{PAJEMPLOI_PLUS_RAPPEL}</Banner>}
       {/* T-135 : paie cachée : les montants des alertes du mois aussi. */}
       {r.alerts.map((a) => a.startsWith(PREFIXE_ENTRETIEN_SOUS_MIN)
@@ -479,14 +490,21 @@ function MonthView({ c, month, onEdit, paieVue, setPaieVue }: { c: Contract; mon
             <button ref={annulerRef} class="btn btn-ghost btn-sm" type="button" onClick={() => void noterDeclare(false)}>Annuler</button>
           </div>
         ) : (
-          <button ref={declarerRef} class="btn btn-primary declare-btn" type="button" onClick={() => void noterDeclare(true)}>C’est déclaré</button>
+          <button ref={declarerRef} class="btn btn-primary declare-btn" type="button" onClick={toucherDeclare}>C’est déclaré</button>
+        )}
+        {avantLe25 && (
+          <Sheet title="Noter déclaré quand même ?" onClose={() => setAvantLe25(null)}>
+            <p>{avantLe25}</p>
+            <button class="btn btn-primary btn-block" type="button" onClick={() => { setAvantLe25(null); void noterDeclare(true); }}>Noter quand même</button>
+            <button class="btn btn-outline btn-block" type="button" onClick={() => { setAvantLe25(null); declarerRef.current?.focus(); }}>Attendre</button>
+          </Sheet>
         )}
       </section>
 
       <button
         class="btn btn-secondary btn-block"
         onClick={async () => {
-          const res = await shareText(declarationText(ctx, r, state.settings.amName));
+          const res = await shareText(declarationText(ctx, r, state.settings.amName, correctionParents));
           logUsage('mois_partage', 'mois');
           if (res === 'copied') toast('Texte copié : colle-le dans ton message au parent.');
         }}
