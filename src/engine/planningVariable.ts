@@ -112,7 +112,7 @@ export function baseHebdoMin(c: Contract): number {
 
 const fmtH = (min: number) => {
   const h = Math.floor(min / 60), m = Math.round(min % 60);
-  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+  return m ? `${h}\u00a0h\u00a0${String(m).padStart(2, '0')}` : `${h}\u00a0h`;
 };
 
 /** Message à l'AM : la base est celle de son contrat (spécification, section 1, R-PV-04) */
@@ -121,7 +121,7 @@ export function messageBasePV(c: Contract): string {
   if (lecturePV(c) === 'L1') {
     return `Horaires variables : ton salaire suit les ${hm} payées chaque mois écrites dans ton contrat. Une semaine plus courte ne réduit pas ton salaire. Les heures complémentaires se comptent semaine par semaine, au-delà des heures prévues pour la semaine.`;
   }
-  return `Horaires variables : ton salaire suit les ${hm} payées chaque mois écrites dans ton contrat, soit une base de ${fmtH(baseHebdoMin(c))} par semaine. Les heures prévues ou faites au-delà de cette base, jusqu’à 45 h, sont payées en heures complémentaires, avec le mois du jour où elles tombent (convention, article 96.4 : au-delà de la durée de travail hebdomadaire prévue au contrat).`;
+  return `Horaires variables : ton salaire suit les ${hm} payées chaque mois écrites dans ton contrat, soit une base de ${fmtH(baseHebdoMin(c))} par semaine. Les heures prévues ou faites au-delà de cette base, jusqu’à 45\u00a0h, sont payées en heures complémentaires, avec le mois du jour où elles tombent (convention, article 96.4 : au-delà de la durée de travail hebdomadaire prévue au contrat).`;
 }
 
 /** Conditions du contrat le jour `d` (avenants compris) : même règle que termsAt (payroll.ts), sans en dépendre */

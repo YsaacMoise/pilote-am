@@ -146,7 +146,7 @@ export const MESSAGE_REDUCTION_HS_BRUT = 'Heures complémentaires ou majorées c
 export function aideHeuresNormales(r: MonthResult, occasionnel = false): string {
   const base = occasionnel ? 'Les heures d’accueil payées ce mois' : 'Les heures du contrat payées ce mois';
   const plus = r.normalesPlusMin ?? 0;
-  return `${base}, jusqu’à 45 h par semaine, arrondies à l’heure${plus > 0 ? `, dont ${hoursLabel(plus)} en plus du planning une semaine avec absence` : ''}`;
+  return `${base}, jusqu’à 45\u00a0h par semaine, arrondies à l’heure${plus > 0 ? `, dont ${hoursLabel(plus)} en plus du planning une semaine avec absence` : ''}`;
 }
 
 export interface DeclLine { label: string; value: string; hint?: string }
@@ -161,13 +161,13 @@ export function heuresPajemploi(min: number): number {
 }
 
 function caseHeures(min: number): string {
-  return `${heuresPajemploi(min)} h`;
+  return `${heuresPajemploi(min)}\u00a0h`;
 }
 
 /** Heures faites, quand elles ne tombent pas juste : rappelées sous la case arrondie. */
 function faites(min: number): string {
-  // Espace insécable : « 10 h 50 » ne se coupe pas en fin de ligne sur téléphone (remarque du contrôle de la n° 97).
-  return min % 60 ? `. Faites : ${hoursLabel(min).replace(/ /g, '\u00a0')}, arrondies à l’heure` : '';
+  // « 10 h 50 » ne se coupe pas en fin de ligne sur téléphone : hoursLabel écrit des espaces insécables (contrôle de la n° 97, D-19).
+  return min % 60 ? `. Faites : ${hoursLabel(min)}, arrondies à l’heure` : '';
 }
 
 /**
@@ -188,12 +188,12 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
     {
       label: 'Heures complémentaires',
       value: caseHeures(r.complMin),
-      hint: (majCompl ? `Jusqu’à 45 h dans la semaine, au taux du contrat majoré de ${majCompl}\u00a0%` : 'Jusqu’à 45 h dans la semaine, au taux du contrat') + faites(r.complMin),
+      hint: (majCompl ? `Jusqu’à 45\u00a0h dans la semaine, au taux du contrat majoré de ${majCompl}\u00a0%` : 'Jusqu’à 45\u00a0h dans la semaine, au taux du contrat') + faites(r.complMin),
     },
     {
       label: 'Heures majorées',
       value: caseHeures(r.majContratMin + r.majMin),
-      hint: `Au-delà de 45 h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%` + faites(r.majContratMin + r.majMin),
+      hint: `Au-delà de 45\u00a0h dans la semaine, prévues au contrat ou en plus, +${termsAt(ctx.c, `${r.month}-01`).majoration}\u00a0%` + faites(r.majContratMin + r.majMin),
     },
     {
       label: 'Jours de congés payés',
@@ -201,7 +201,7 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
       hint: complete ? 'Année complète : les congés sont compris dans le salaire' : undefined,
     },
     { label: 'Jours d’activité', value: `${r.joursActivite}`, ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
-    { label: 'Heures normales', value: `${r.heuresNormales} h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) + estimeOcc(r) },
+    { label: 'Heures normales', value: `${r.heuresNormales}\u00a0h`, hint: aideHeuresNormales(r, t.accueilOccasionnel) + estimeOcc(r) },
     { label: 'Salaire net', value: euros(r.netTotal), ...(r.occasionnelEstime ? { hint: `Dont ${prevusTexte(r)}, estimation` } : {}) },
     {
       label: 'Indemnités d’entretien', value: euros(entretienDeclare(r)),
@@ -212,8 +212,12 @@ export function declarationLines(ctx: Ctx, r: MonthResult, pourParents = false):
   ];
 }
 
-/** Texte envoyé au parent : clair, sans jargon, avec le détail du salaire */
-export function declarationText(ctx: Ctx, r: MonthResult, amName: string): string {
+/**
+ * Texte envoyé au parent : clair, sans jargon, avec le détail du salaire.
+ * T-166a (T-165 S2-produit B3) : `correction` : avis du mois changé depuis « C'est déclaré » (texteChangement, pour les
+ * parents), placé en tête : le parent sait qu'il corrige une déclaration déjà faite, comme sur le lien des parents.
+ */
+export function declarationText(ctx: Ctx, r: MonthResult, amName: string, correction?: string): string {
   const c = ctx.c;
   if (r.nonGere.length) {
     return [
@@ -225,10 +229,20 @@ export function declarationText(ctx: Ctx, r: MonthResult, amName: string): strin
     ].join('\n');
   }
   const lines = declarationLines(ctx, r, true);
+  // T-166a (T-165 S2-paie P1, A1) : mois en cours : les cases dont l'aide dit « estimation » (jours prévus comptés, décision
+  // du DG T-146) le disent aussi au parent, avec le total : « estimation à corriger » (rapports/PORTE_T-146.md l. 79 et 97).
+  const estime = (l: DeclLine) => !!l.hint && /estimation/.test(l.hint);
+  const auJour = moisEnCoursAu(ctx.today, r.month);
+  const totalEstime = lines.some(estime);
   const out: string[] = [];
-  out.push(`Bonjour, voici les éléments à déclarer sur Pajemploi pour ${c.child}, ${monthLabel(r.month)} :`);
+  if (correction) {
+    out.push(`Correction : ${correction}`);
+    out.push('');
+  }
+  out.push(`Bonjour, voici les éléments ${correction ? 'corrigés ' : ''}à déclarer sur Pajemploi pour ${c.child}, ${monthLabel(r.month)} :`);
+  if (totalEstime) out.push(`Chiffres au ${auJour ?? `${ctx.today.slice(8, 10)}/${ctx.today.slice(5, 7)}`} : le mois n’est pas fini. Les jours prévus jusqu’à la fin du mois sont comptés. Les chiffres marqués « estimation à corriger » changent si un de ces jours change.`);
   out.push('');
-  for (const l of lines) out.push(`• ${l.label} : ${l.value}`);
+  for (const l of lines) out.push(`• ${l.label} : ${l.value}${estime(l) ? ' (estimation à corriger)' : ''}`);
   out.push('');
   out.push('Détail du salaire net :');
   if (c.accueilOccasionnel) out.push(`• Salaire des heures d’accueil du mois : ${euros(r.base)}`);
@@ -243,7 +257,7 @@ export function declarationText(ctx: Ctx, r: MonthResult, amName: string): strin
   if (r.cpComplement) out.push(`• Complément de congés payés : ${euros(r.cpComplement)}`);
   if (reductionVersee(r)) out.push(`• Réduction de cotisations des heures complémentaires et majorées, versée en plus du salaire net : ${euros(reductionVersee(r))}`);
   out.push('');
-  out.push(`Total à me verser : ${euros(totalAVerser(r))}`);
+  out.push(`Total à me verser : ${euros(totalAVerser(r))}${totalEstime ? ' (estimation à corriger)' : ''}`);
   out.push('');
   out.push('Calcul fait avec l’application Arvela, outil d’aide indépendant de l’Urssaf : la déclaration Pajemploi fait foi.');
   out.push('');

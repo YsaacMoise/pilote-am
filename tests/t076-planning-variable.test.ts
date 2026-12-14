@@ -142,7 +142,7 @@ describe('T-076 : heures complémentaires et majorées (R-PV-04, R-PV-05)', () =
     expect(b.complAmount).toBe(12000); // 30 h × 4,00 €
     expect(b.salaireMens).toBe(52000); // 130 h × 4,00 €
     expect(b.net).toBe(64000);
-    expect(b.alerts.join(' ')).toMatch(/base de 30 h par semaine/);
+    expect(b.alerts.join(' ')).toMatch(/base de 30\u00a0h par semaine/);
     // Avril : semaine du 30/03 (6 h jeudi 02/04 + 9 h vendredi 03/04) ; semaine B du 06/04 (lundi de Pâques) : 0 ; semaine A
     // du 13/04 : 15 h ; semaine A du 27/04 : lundi-jeudi 36 h, B atteint le jeudi 30/04 → 6 h en avril. Total 36 h.
     expect(monthBase(ctx, '2026-04').complMin).toBe(36 * 60);

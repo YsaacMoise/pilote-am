@@ -55,10 +55,35 @@ export function valeurCase(v: string): string {
  * T-146 : message quand le mois a changé après sa déclaration. `pourParents` : vouvoiement, adressé au parent qui déclare.
  * Aucun délai chiffré (délai de modification Pajemploi non vérifié en 2026, rapports/PORTE_T-146.md, A1).
  */
-export function texteChangement(moisLabel: string, jour: ISODate, ch: ChangementDeclare[], pourParents = false): string {
-  const cases = ch.map((x) => `${x.label} : ${x.avant} → ${x.apres}`).join(' ; ');
+export function texteChangement(moisLabel: string, jour: ISODate, ch: ChangementDeclare[], pourParents = false, montantsCaches = false): string {
+  const cases = ch.map((x) => `${x.label} : ${montantsCaches ? sensChangement(x) ?? `${x.avant} → ${x.apres}` : `${x.avant} → ${x.apres}`}`).join(' ; ');
   const fin = pourParents ? 'Corrigez votre déclaration sur votre compte Pajemploi.' : 'Le parent corrige sa déclaration sur son compte Pajemploi.';
   return `${moisLabel.charAt(0).toUpperCase()}${moisLabel.slice(1)} a changé depuis la déclaration notée le ${jour.slice(8, 10)}/${jour.slice(5, 7)}. ${cases}. ${fin}`;
+}
+
+/**
+ * T-166a (T-165 S2-produit B2) : paie cachée : un montant changé se dit « en hausse » ou « en baisse », sans le montant.
+ * Undefined pour une case qui n'est pas un montant (heures, jours) : elle garde ses valeurs, qui ne sont pas de la paie.
+ */
+function sensChangement(x: ChangementDeclare): string | undefined {
+  const a = valeurCase(x.avant), b = valeurCase(x.apres);
+  if (!a.startsWith('€') || !b.startsWith('€')) return undefined;
+  return Number(b.slice(1)) > Number(a.slice(1)) ? 'en hausse' : 'en baisse';
+}
+
+/** T-166a (T-165 S2-produit B1) : état de la carte d'un enfant : déclaré, déclaré puis changé (à corriger), ou à déclarer. */
+export function etatCarteDeclaration(c: Pick<Contract, 'declares' | 'declaresValeurs'>, month: Month, lignes: { label: string; value: string }[]): 'declare' | 'a-corriger' | 'a-declarer' {
+  if (!c.declares?.[month]) return 'a-declarer';
+  return changementsDepuisDeclaration(c, month, lignes).length ? 'a-corriger' : 'declare';
+}
+
+/**
+ * T-166a (T-165 S2-produit B5) : « C'est déclaré » touché avant le 25 : le mois n'est pas fini, la déclaration n'est pas
+ * ouverte. Texte de la confirmation, ou undefined à partir du 25 (le geste se fait sans question).
+ */
+export function avertissementDeclareTot(month: Month, today: ISODate): string | undefined {
+  if (today >= `${month}-25`) return undefined;
+  return `Le mois n’est pas fini : les chiffres sont une estimation et peuvent encore changer. La déclaration Pajemploi s’ouvre le 25/${month.slice(5, 7)}.`;
 }
 
 /** Contrat sans la note « déclaré » de ce mois ; le champ disparaît quand plus aucun mois n'est noté. */

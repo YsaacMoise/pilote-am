@@ -63,7 +63,7 @@ describe('calendrier mois par mois (étape 4)', () => {
     // T-103 (S1) : heures déclarées = heures du mois × part payée (comme la paie), soit 173,33 h ÷ 4.
     expect(a.heuresFaites).toBe(40);
     expect(a.heures).toBeCloseTo((40 * 52) / 12 / 4, 2);
-    expect(a.note).toMatch(/^Adaptation : 40 h faites sur 160 h prévues/);
+    expect(a.note).toMatch(/^Adaptation : 40\u00a0h faites sur 160\u00a0h prévues/);
     const c = calendrier(i, D);
     expect(c.mois[0].evenements).toContain('adaptation');
     expect(c.mois[0].note).toBe(a.note);
@@ -88,7 +88,7 @@ describe('calendrier mois par mois (étape 4)', () => {
     const ad = moisAdaptation(id, rd, '2026-12', Sd);
     expect(ad.heuresPrevues).toBe(184);
     expect(ad.salaire).toBe(Math.round(Sd - (Sd * 136) / 184));
-    expect(ad.note).toContain('jour férié payé : 8 h');
+    expect(ad.note).toContain('jour férié payé : 8\u00a0h');
     // Février 2027, 170 h faites pour 160 h prévues : 10 h complémentaires au taux du contrat, en plus du salaire entier.
     const ip = { ...base, debut: '2027-02', adaptationHeures: 170, adaptationJours: 20 };
     const rp = simuler(ip, D);

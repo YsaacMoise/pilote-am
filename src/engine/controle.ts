@@ -29,8 +29,8 @@ export function controle(b: Bulletin, r: MonthResult, rateNet: number, region: R
   }
 
   if (b.heures != null) {
-    if (b.heures === r.heuresNormales) out.push({ level: 'ok', title: 'Heures normales conformes', detail: `${b.heures} h.` });
-    else out.push({ level: 'warn', title: 'Heures normales différentes', detail: `${b.heures} h déclarées, ${r.heuresNormales} h attendues.` });
+    if (b.heures === r.heuresNormales) out.push({ level: 'ok', title: 'Heures normales conformes', detail: `${b.heures}\u00a0h.` });
+    else out.push({ level: 'warn', title: 'Heures normales différentes', detail: `${b.heures}\u00a0h déclarées, ${r.heuresNormales}\u00a0h attendues.` });
   }
   if (b.jours != null) {
     if (b.jours === r.joursActivite) out.push({ level: 'ok', title: 'Jours d’activité conformes', detail: `${b.jours} jours.` });

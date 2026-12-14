@@ -262,7 +262,7 @@ export function Contrat({ id, section }: { id?: string; section?: 'planning' }) 
             (regles/t116-48h.md), pas chaque jour sur « Aujourd'hui ». */}
         {((dureeMoyenneContrat(cc) ?? 0) > SEUIL_ACCORD_MIN || infos48h.length > 0) && <section class="card">
           {infos48h.map((x) => <Banner tone="info">{x}</Banner>)}
-          <Switch label="J’ai donné mon accord écrit pour plus de 48 h par semaine" hint="Code de l’action sociale et des familles, article L423-22 : sans ton accord, pas plus de 48 h par semaine en moyenne sur quatre mois ; avec, pas plus de 2 250 h par an, tous contrats confondus." checked={!!c.accord48h} onChange={(v) => set({ accord48h: v })} />
+          <Switch label="J’ai donné mon accord écrit pour plus de 48 h par semaine" hint={'Code de l’action sociale et des familles, article L423-22 : sans ton accord, pas plus de 48\u00a0h par semaine en moyenne sur quatre mois ; avec, pas plus de 2\u00a0250\u00a0h par an, tous contrats confondus.'} checked={!!c.accord48h} onChange={(v) => set({ accord48h: v })} />
         </section>}
 
         <section class="card">

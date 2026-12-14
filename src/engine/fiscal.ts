@@ -135,7 +135,7 @@ export const MESSAGE_ABATTEMENT_SMIC_ATTENDU =
   `Le SMIC en vigueur après le ${dateCourte(BAREMES_VERIFIES_JUSQU_AU)} n’est pas encore dans l’app : l’abattement des jours d’accueil qui suivent n’est pas calculé. L’app le calcule dès que ce SMIC y est ajouté.`;
 
 export const messageGardeMinuit = (jours: string[]): string =>
-  `Garde qui passe minuit (nuit ou 24 h de suite) : ${jours.map(dateCourte).join(', ')}. Les impôts comptent l’abattement par jour de garde, avec un SMIC horaire de plus pour 24 h de suite (article 80 sexies du code général des impôts), sans dire comment compter une garde à cheval sur deux jours. L’abattement de ces jours n’est pas calculé : demande au centre des impôts.`;
+  `Garde qui passe minuit (nuit ou 24\u00a0h de suite) : ${jours.map(dateCourte).join(', ')}. Les impôts comptent l’abattement par jour de garde, avec un SMIC horaire de plus pour 24\u00a0h de suite (article 80 sexies du code général des impôts), sans dire comment compter une garde à cheval sur deux jours. L’abattement de ces jours n’est pas calculé : demande au centre des impôts.`;
 
 export function fiscalYear(ctx: Ctx, year: number, enfants = 0, upTo?: Month): FiscalChild {
   const c = ctx.c;

@@ -36,11 +36,12 @@ export function centsToInput(c: number): string {
 }
 
 export function hoursLabel(min: number): string {
-  if (!min) return '0 h';
+  if (!min) return '0\u00a0h';
   const h = Math.floor(min / 60);
   const m = Math.round(min - h * 60);
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+  if (!h) return `${m}\u00a0min`;
+  // D-19 : espaces insécables, « 195 h » et « 10 h 50 » ne se coupent pas en fin de ligne.
+  return m ? `${h}\u00a0h\u00a0${String(m).padStart(2, '0')}` : `${h}\u00a0h`;
 }
 
 export function hoursDecimal(min: number): string {
