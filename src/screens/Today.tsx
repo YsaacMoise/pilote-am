@@ -425,7 +425,7 @@ export interface ChoixPointage {
   ecartMin: number;
   /**
    * Départ : minutes que le moteur paiera en plus avec un départ « maintenant » plutôt qu'à la fin prévue
-   * (voir minutesPayeesEnPlus). Absent ou ≤ 0 : pas de parenthèse « (+N min payées) ».
+   * (voir minutesPayeesEnPlus). Absent ou ≤ 0 : pas de parenthèse « (+N min comptées en plus) ».
    */
   payeesMin?: number;
   /** T-166b (S1 B4) : arrivée en avance, minutes que le moteur compte en plus (voir minutesArriveeEnPlus). */
@@ -481,8 +481,8 @@ export function minutesArriveeEnPlus(ctx: Ctx, day: string, idx: number, heureAr
 }
 
 /**
- * T-166b (S1 B4, Q-D6 et C5) : mention d'une arrivée en avance. Le mot « payées » n'est pas écrit : le paiement se juge
- * sur la semaine (CCN art. 96.4), pas sur la minute.
+ * T-166b (S1 B4, Q-D6 et C5) : mention d'une arrivée en avance ou d'un départ après la fin prévue (revue T-166 du
+ * 14/12/2026). Le mot « payées » n'est pas écrit : le paiement se juge sur la semaine (CCN art. 96.4), pas sur la minute.
  */
 export function mentionAvance(n: number): string {
   return n > 0 ? ` (+${n} min comptées en plus)` : '';
@@ -513,7 +513,7 @@ export function textesChoix(ch: ChoixPointage): { titre: string; prevue: string;
   return {
     titre: `${arr ? 'Arrivée' : 'Départ'} prévu${arr ? 'e' : ''} à ${heureLisible(ch.prevue)}${ch.ecartMin < 0 ? `, dans ${hoursLabel(-ch.ecartMin)}` : ''}`,
     prevue: `À ${heureLisible(ch.prevue)}`,
-    maintenant: `Maintenant, ${heureLisible(ch.maintenant)}${!arr && (ch.payeesMin ?? 0) > 0 ? ` (+${ch.payeesMin} min payées)` : ''}${arr ? mentionAvance(ch.enPlusMin ?? 0) : ''}`,
+    maintenant: `Maintenant, ${heureLisible(ch.maintenant)}${mentionAvance(arr ? ch.enPlusMin ?? 0 : ch.payeesMin ?? 0)}`,
     autre: 'Autre heure',
   };
 }

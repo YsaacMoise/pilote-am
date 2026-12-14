@@ -51,9 +51,9 @@ describe('T-048 : textes', () => {
   it('départ, avec les minutes payées en plus (chiffre donné par le moteur, voir plus bas)', () => {
     const rec = J({ pres: [{ a: '08:15' }] });
     expect(textesChoix({ ...choix(JOUR, rec, '17:40')!, payeesMin: 40 })).toEqual({
-      titre: 'Départ prévu à 17\u00a0h', prevue: 'À 17\u00a0h', maintenant: 'Maintenant, 17\u00a0h\u00a040 (+40 min payées)', autre: 'Autre heure',
+      titre: 'Départ prévu à 17\u00a0h', prevue: 'À 17\u00a0h', maintenant: 'Maintenant, 17\u00a0h\u00a040 (+40 min comptées en plus)', autre: 'Autre heure',
     });
-    expect(textesChoix({ ...choix(JOUR, rec, '18:15')!, payeesMin: 75 }).maintenant).toBe('Maintenant, 18\u00a0h\u00a015 (+75 min payées)');
+    expect(textesChoix({ ...choix(JOUR, rec, '18:15')!, payeesMin: 75 }).maintenant).toBe('Maintenant, 18\u00a0h\u00a015 (+75 min comptées en plus)');
   });
   it('rien de payé en plus : pas de parenthèse', () => {
     const rec = J({ pres: [{ a: '08:15' }] });
@@ -288,7 +288,7 @@ describe('T-048 R2 : « +N min payées » donné par le moteur', () => {
     const fin = makeCtx(c, [r([{ a: '07:30', d: '08:30' }])], [], LUNDI);
     expect(n).toBe(dayInfo(avec, LUNDI).extraMin - dayInfo(fin, LUNDI).extraMin);
     expect(n).toBe(485);
-    expect(textesChoix({ ...ch, payeesMin: n }).maintenant).toBe('Maintenant, 18\u00a0h\u00a035 (+485 min payées)');
+    expect(textesChoix({ ...ch, payeesMin: n }).maintenant).toBe('Maintenant, 18\u00a0h\u00a035 (+485 min comptées en plus)');
   });
   it('arrivée à 17:05 après une fin prévue à 17:00, départ à 17:30 : 25 min payées, pas 30', () => {
     const c = contrat({ 1: [{ start: '08:15', end: '17:00' }] });
@@ -297,7 +297,7 @@ describe('T-048 R2 : « +N min payées » donné par le moteur', () => {
     expect(ch.ecartMin).toBe(30);
     const n = minutesPayeesEnPlus(ctx, LUNDI, 0, '17:30');
     expect(n).toBe(25);
-    expect(textesChoix({ ...ch, payeesMin: n }).maintenant).toBe('Maintenant, 17\u00a0h\u00a030 (+25 min payées)');
+    expect(textesChoix({ ...ch, payeesMin: n }).maintenant).toBe('Maintenant, 17\u00a0h\u00a030 (+25 min comptées en plus)');
   });
   it('le contexte de l’écran et son cache ne sont pas touchés', () => {
     const c = contrat({ 1: [{ start: '08:15', end: '17:00' }] });

@@ -160,3 +160,17 @@ describe('S1 B4 (A4 ; Q-D6, C5) : arrivée en avance annoncée', () => {
     expect(mentionAvance(5)).not.toContain('payées');
   });
 });
+
+describe('Revue T-166 (14/12/2026) : départ après la fin prévue, « comptées en plus », jamais « payées »', () => {
+  it('le bouton « Maintenant » du départ dit « comptées en plus »', () => {
+    const ch = choixPointage(JOUR, { idx: 0, kind: 'd' }, '17:40')!;
+    expect(ch.kind).toBe('d');
+    const texte = textesChoix({ ...ch, payeesMin: 40 }).maintenant;
+    expect(texte).toBe('Maintenant, 17\u00a0h\u00a040 (+40 min comptées en plus)');
+    expect(texte).not.toContain('payées');
+    expect(textesChoix({ ...ch, payeesMin: 0 }).maintenant).toBe('Maintenant, 17\u00a0h\u00a040');
+  });
+  it('aucun texte de bouton ne contient « min payées »', () => {
+    expect(src).not.toContain('min payées)');
+  });
+});
