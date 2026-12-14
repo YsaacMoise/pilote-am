@@ -135,7 +135,7 @@ describe('T-116 (A3) : trois enfants accueillis aux mêmes heures', () => {
     const b = { ...ct({ planning: week('14:00', '19:00') }), id: 'c2', family: 'N' } as Contract;
     const ctxs = [makeCtx(a, [], [], '2026-12-31'), makeCtx(b, [], [], '2026-12-31')];
     expect(alertesDurees(ctxs, '2026-11-26')).toEqual([]);
-    expect(informationsDurees(ctxs, '2026-11-26').join(' ')).toMatch(/Tous parents réunis, 55 h/);
+    expect(informationsDurees(ctxs, '2026-11-26').join(' ')).toMatch(/Tous parents réunis, 55\u00a0h/);
   });
   it('un vrai dépassement reste signalé : 50 h chez une même famille', () => {
     const a = ct({ planning: week('07:00', '17:00') });

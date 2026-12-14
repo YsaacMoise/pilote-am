@@ -257,7 +257,7 @@ export function Simulateur({ back, connecte }: { back: string; connecte: boolean
             )}
             <p class="hint">{r.joursSemaine ? `${hoursLabel(r.minutesSemaine)} par semaine sur ${r.joursSemaine} jour${r.joursSemaine > 1 ? 's' : ''}.` : 'Choisissez au moins un jour d’accueil.'}</p>
             {r.joursTropLongs.length > 0 && <Banner tone="warn">Plus de {HEURES_MAX_JOUR} h entre l’arrivée et le départ le {listeJours(r.joursTropLongs)} : l’assistante maternelle doit avoir 11 h de repos par jour.</Banner>}
-            {r.depasseAnnuel && <Banner tone="warn">Ce planning dépasse {nf.format(HEURES_MAX_AN)} h par an, même avec l’accord de l’assistante maternelle : {hoursLabel(Math.round(r.heuresMax * 60))} par semaine au plus sur {r.semainesGarde} semaines travaillées.</Banner>}
+            {r.depasseAnnuel && <Banner tone="warn">Ce planning dépasse {nf.format(HEURES_MAX_AN)}&nbsp;h par an, même avec l’accord de l’assistante maternelle : {hoursLabel(Math.round(r.heuresMax * 60))} par semaine au plus sur {r.semainesGarde} semaines travaillées.</Banner>}
             {r.accordNecessaire && <Banner tone="info">Plus de {HEURES_SANS_ACCORD} h par semaine : l’assistante maternelle doit donner son accord écrit, et ne pas dépasser {nf.format(HEURES_MAX_AN)} h par an, tous contrats confondus.</Banner>}
             {r.heuresMajMoisMin > 0 && (
               <NumberInput label="Majoration des heures au-delà de 45 h par semaine (%)" hint="10 % au moins (convention collective)" value={i.majoration} min={10} max={100} onChange={(v) => set({ majoration: Math.max(10, v ?? 10) })} />

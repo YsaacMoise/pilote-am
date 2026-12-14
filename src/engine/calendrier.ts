@@ -55,7 +55,7 @@ function feriesDuMois(m: string, _alsaceMoselle: boolean): ISODate[] {
   return [...holidaysOf(y).keys()].filter((j) => j.startsWith(`${m}-`));
 }
 
-const heuresLabel = (h: number) => `${h.toFixed(2).replace('.', ',').replace(/,00$/, '')} h`;
+const heuresLabel = (h: number) => `${h.toFixed(2).replace('.', ',').replace(/,00$/, '')}\u00a0h`;
 
 /**
  * Mois d'adaptation (T-035b ; T-103, S1 à S5 : mêmes règles que la paie, aucune réserve). CCN IDCC 3239, socle AM,

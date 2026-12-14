@@ -58,7 +58,7 @@ const heures = (recs: DayRec[]) => {
   return { r, normales: l.find((x) => x.label === 'Heures normales')!, maj: l.find((x) => x.label === 'Heures majorées')!.value };
 };
 
-const AIDE = 'Les heures du contrat payées ce mois, jusqu’à 45 h par semaine, arrondies à l’heure';
+const AIDE = 'Les heures du contrat payées ce mois, jusqu’à 45\u00a0h par semaine, arrondies à l’heure';
 
 describe('Case « Heures normales »', () => {
   it('mois sans heure en plus : les heures du contrat', () => {
@@ -70,13 +70,13 @@ describe('Case « Heures normales »', () => {
     const { r, normales, maj } = heures([rec('2026-11-12', { pres: [{ a: '08:00', d: '18:00' }] })]);
     expect(r.heuresNormales).toBe(196);
     expect(r.complMin).toBe(0);
-    expect(maj).toBe('0 h');
-    expect(normales.hint).toBe('Les heures du contrat payées ce mois, jusqu’à 45 h par semaine, arrondies à l’heure, dont 1 h en plus du planning une semaine avec absence');
+    expect(maj).toBe('0\u00a0h');
+    expect(normales.hint).toBe('Les heures du contrat payées ce mois, jusqu’à 45\u00a0h par semaine, arrondies à l’heure, dont 1\u00a0h en plus du planning une semaine avec absence');
   });
   it('1 h en plus une semaine pleine : 46 h faites, 1 heure majorée', () => {
     const { r, normales, maj } = heures([rec('2026-11-25', { pres: [{ a: '08:00', d: '18:00' }] })]);
     expect(r.heuresNormales).toBe(195);
-    expect(maj).toBe('1 h');
+    expect(maj).toBe('1\u00a0h');
     expect(normales.hint).toBe(AIDE);
   });
 });
@@ -94,6 +94,6 @@ describe('Case « Heures normales », accueil occasionnel', () => {
     const l = declarationLines(ctx, m).find((x) => x.label === 'Heures normales')!;
     expect(m.heuresNormales).toBe(48);
     expect(m.complMin).toBe(0);
-    expect(l.hint).toBe('Les heures d’accueil payées ce mois, jusqu’à 45 h par semaine, arrondies à l’heure, dont 8 h en plus du planning une semaine avec absence');
+    expect(l.hint).toBe('Les heures d’accueil payées ce mois, jusqu’à 45\u00a0h par semaine, arrondies à l’heure, dont 8\u00a0h en plus du planning une semaine avec absence');
   });
 });
