@@ -5,7 +5,7 @@ import type { Contract, DayRec } from '../src/engine/model';
 import { dayInfo, makeCtx } from '../src/engine/payroll';
 import { dayLabel } from '../src/engine/dates';
 import {
-  choixPointage, heurePrevueRetenue, mentionAvance, minutesArriveeEnPlus, nextAction, noterCertificat, ordreOublis,
+  choixPointage, etatOubli, heurePrevueRetenue, texteHeureDepart, mentionAvance, minutesArriveeEnPlus, nextAction, noterCertificat, ordreOublis,
   pointerJour, pointerPlagePrevue, proposerCertificat, questionPlage, questionVenu, TEXTE_CERTIFICAT, textesChoix, texteOublis, texteVenu,
 } from '../src/screens/Today';
 
@@ -23,7 +23,7 @@ const JOUR = [{ start: '08:30', end: '17:00' }];
 const DEUX = [{ start: '08:00', end: '12:00' }, { start: '13:30', end: '17:00' }];
 
 describe('G2 (S1 B3, A3 ; Q-D8) : dernière plage passée sans arrivée', () => {
-  it('après la fin prévue, la carte demande si l’enfant est venu au lieu de proposer « Maintenant »', () => {
+  it('après la fin prévue, la carte demande si l’accueil a eu lieu au lieu de proposer « Maintenant »', () => {
     const na = nextAction({ planned: JOUR }, undefined);
     expect(questionVenu(JOUR, na, undefined, '19:30')).toEqual({ idx: 0, debut: '08:30', fin: '17:00' });
     // La question du matin (plage suivie d'une autre) ne couvrait pas ce cas.
@@ -34,7 +34,7 @@ describe('G2 (S1 B3, A3 ; Q-D8) : dernière plage passée sans arrivée', () => 
     // Deux plages : la première relève de la question du matin, la dernière de la nouvelle question.
     expect(questionVenu(DEUX, { idx: 0, kind: 'a' }, undefined, '12:30')).toBeNull();
     expect(questionVenu(DEUX, { idx: 1, kind: 'a' }, [{ a: '08:00', d: '12:00' }], '17:30')).toEqual({ idx: 1, debut: '13:30', fin: '17:00' });
-    expect(texteVenu({ idx: 0, debut: '08:30', fin: '17:00' })).toBe('Accueil prévu de 8 h 30 à 17 h : l’enfant est-il venu ?');
+    expect(texteVenu({ idx: 0, debut: '08:30', fin: '17:00' })).toBe('Accueil prévu de 8 h 30 à 17 h : a-t-il eu lieu ?');
   });
   it('les trois choix d’arrivée ne sont plus calculés quand la question est posée', () => {
     expect(src).toContain('choix = question || qv ? null : choixPointage(di.planned, na, maintenant, rappel);');
@@ -57,13 +57,43 @@ describe('G2 (S1 B3, A3 ; Q-D8) : dernière plage passée sans arrivée', () => 
     expect(di.presentMin).toBe(0);
     expect(heurePrevueRetenue(di.planned, di.rec?.pres)).toBe(false);
     expect(heurePrevueRetenue(JOUR, [{ a: '08:40' }])).toBe(true);
-    const violette = { child: 'Violette', d: LUNDI, retenue: false };
-    const adam = { child: 'Adam', d: LUNDI, retenue: true };
+    expect(etatOubli(di.planned, di.rec?.pres)).toBe('apresFin');
+    const violette = { child: 'Violette', d: LUNDI, etat: 'apresFin' as const };
+    const adam = { child: 'Adam', d: LUNDI, etat: 'retenue' as const };
     expect(texteOublis([adam])).toBe(`Adam le ${dayLabel(LUNDI)}. L’heure prévue est retenue en attendant.`);
     const seule = texteOublis([violette]);
     expect(seule).not.toContain('L’heure prévue est retenue');
     expect(seule).toBe(`Violette le ${dayLabel(LUNDI)}. Arrivée notée après la fin prévue : aucune présence n’est comptée ce jour-là (ni entretien ni repas) tant que le départ n’est pas noté.`);
-    expect(texteOublis([adam, violette])).toBe(`Adam le ${dayLabel(LUNDI)}, Violette le ${dayLabel(LUNDI)}. L’heure prévue est retenue en attendant, sauf pour Violette le ${dayLabel(LUNDI)} : arrivée notée après la fin prévue, aucune présence n’est comptée ce jour-là (ni entretien ni repas) tant que le départ n’est pas noté.`);
+    expect(texteOublis([adam, violette])).toBe(`Adam le ${dayLabel(LUNDI)}, Violette le ${dayLabel(LUNDI)}. L’heure prévue est retenue en attendant, sauf pour Violette le ${dayLabel(LUNDI)} (arrivée notée après la fin prévue) : aucune présence n’est comptée ce jour-là (ni entretien ni repas) tant que le départ n’est pas noté.`);
+  });
+  it('tour 1 : jour sans accueil prévu, cause juste (vendredi de Violette dans la démonstration)', () => {
+    const c = contrat({ 1: JOUR });
+    const MARDI = '2026-11-24';
+    const DIM = '2026-11-22';
+    const ctx = makeCtx(c, [rec({ pres: [{ a: '09:00' }] }, DIM)], [], MARDI);
+    const di = dayInfo(ctx, DIM);
+    expect(di.planned).toEqual([]);
+    expect(di.departOublie).toBe(true);
+    expect(di.presentMin).toBe(0);
+    expect(etatOubli(di.planned, di.rec?.pres)).toBe('sansAccueil');
+    const v = { child: 'Violette', d: DIM, etat: 'sansAccueil' as const };
+    const seule = texteOublis([v]);
+    expect(seule).not.toContain('après la fin prévue');
+    expect(seule).toBe(`Violette le ${dayLabel(DIM)}. Jour sans accueil prévu : aucune présence n’est comptée ce jour-là (ni entretien ni repas) tant que le départ n’est pas noté.`);
+    const adam = { child: 'Adam', d: LUNDI, etat: 'retenue' as const };
+    expect(texteOublis([v, adam])).toBe(`Violette le ${dayLabel(DIM)}, Adam le ${dayLabel(LUNDI)}. L’heure prévue est retenue en attendant, sauf pour Violette le ${dayLabel(DIM)} (jour sans accueil prévu) : aucune présence n’est comptée ce jour-là (ni entretien ni repas) tant que le départ n’est pas noté.`);
+    const r = { child: 'Rose', d: LUNDI, etat: 'apresFin' as const };
+    expect(texteOublis([v, r])).toBe(`Violette le ${dayLabel(DIM)}, Rose le ${dayLabel(LUNDI)}. Pour Violette le ${dayLabel(DIM)} (jour sans accueil prévu), Rose le ${dayLabel(LUNDI)} (arrivée notée après la fin prévue), aucune présence n’est comptée ces jours-là (ni entretien ni repas) tant que le départ n’est pas noté.`);
+  });
+  it('tour 1 : textes nouveaux sans accord avec l’enfant (venu, parti, arrivé)', () => {
+    expect(texteHeureDepart('Violette')).toBe('Heure de départ de Violette ?');
+    expect(texteHeureDepart('Adam')).toBe('Heure de départ d’Adam ?');
+    const accord = /\b(venue?|partie?)\b|est-(il|elle) (venu|parti|arrivé)/;
+    expect(texteVenu({ idx: 0, debut: '08:30', fin: '17:00' })).not.toMatch(accord);
+    const debut = src.indexOf('function VenuVue');
+    const vue = src.slice(debut, src.indexOf('/** Question sur une plage passée sans pointage, avant', debut));
+    expect(vue.length).toBeGreaterThan(100);
+    expect(vue).not.toMatch(accord);
   });
 });
 

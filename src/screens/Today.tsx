@@ -90,11 +90,11 @@ export function Today() {
   for (const c of activeContracts()) {
     // T-109 (correction 20) : aujourd'hui aussi, une fois la fin prévue passée.
     const dt = dayInfo(ctxFor(c), t);
-    if (departOublieAujourdhui(dt.planned, dt.rec?.pres, nowHHMM())) oublis.push({ c, child: c.child, d: t, retenue: true });
+    if (departOublieAujourdhui(dt.planned, dt.rec?.pres, nowHHMM())) oublis.push({ c, child: c.child, d: t, etat: 'retenue' });
     for (let i = 1; i <= 14; i++) {
       const d = addDays(t, -i);
       const di = dayInfo(ctxFor(c), d);
-      if (di.departOublie) oublis.push({ c, child: c.child, d, retenue: heurePrevueRetenue(di.planned, di.rec?.pres) });
+      if (di.departOublie) oublis.push({ c, child: c.child, d, etat: etatOubli(di.planned, di.rec?.pres) });
     }
   }
   // T-166b (S1 B2) : du plus ancien au plus récent ; « Corriger » ouvre la journée du premier nommé.
@@ -590,7 +590,8 @@ export function questionPlage(planned: Plage[], na: { idx: number; kind: 'a' | '
 /**
  * T-166b (T-165 S1 B3, A3 ; Q-D8) : la dernière plage de la journée n'a pas d'arrivée et sa fin prévue est passée. Un
  * « Maintenant » écrirait une arrivée après la fin prévue (présence comptée 0 min, entretien et repas du jour perdus) :
- * la carte demande d'abord si l'enfant est venu, puis à quelle heure il est parti, avant d'écrire quoi que ce soit.
+ * la carte demande d'abord si l'accueil a eu lieu, puis l'heure de départ, avant d'écrire quoi que ce soit. Textes sans
+ * accord avec l'enfant (tour 1 : « venu », « parti » ne vont pas à tous les prénoms).
  */
 export function questionVenu(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, pres: Presence[] | undefined, maintenant: string): QuestionPlage | null {
   if (!na || na.kind !== 'a') return null;
@@ -601,10 +602,15 @@ export function questionVenu(planned: Plage[], na: { idx: number; kind: 'a' | 'd
 }
 
 export function texteVenu(q: QuestionPlage): string {
-  return `Accueil prévu de ${heureLisible(q.debut)} à ${heureLisible(q.fin)} : l’enfant est-il venu ?`;
+  return `Accueil prévu de ${heureLisible(q.debut)} à ${heureLisible(q.fin)} : a-t-il eu lieu ?`;
 }
 
-/** T-166b (S1 B8, A9 ; Q-D7, C4) : question posée pour un enfant non venu. */
+/** T-166b (tour 1) : question du départ, sans accord avec l'enfant. */
+export function texteHeureDepart(child: string): string {
+  return `Heure de départ ${de(child)} ?`;
+}
+
+/** T-166b (S1 B8, A9 ; Q-D7, C4) : question posée quand l'accueil n'a pas eu lieu. */
 export const TEXTE_CERTIFICAT = 'Un certificat médical est-il arrivé ?';
 
 /**
@@ -898,7 +904,7 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
 
 type Pointer = (heure: string, geste: GestePointage | null) => Promise<void>;
 
-/** T-166b : ce que la carte sait faire après « l'enfant est-il venu ? » (dernière plage passée sans arrivée). */
+/** T-166b : ce que la carte sait faire après « accueil prévu : a-t-il eu lieu ? » (dernière plage passée sans arrivée). */
 interface VenuActions {
   q: QuestionPlage;
   /** Choix du départ, l'arrivée étant prise au début prévu (CCN art. 99 : le travail débute à l'heure prévue). */
@@ -910,18 +916,18 @@ interface VenuActions {
 }
 
 /**
- * T-166b (S1 B3, A3 ; S1 B8, A9) : « L'enfant est-il venu ? ». Oui : « À quelle heure est-il parti ? » (les choix du
+ * T-166b (S1 B3, A3 ; S1 B8, A9) : « Accueil prévu … : a-t-il eu lieu ? ». Oui : « Heure de départ de … ? » (les choix du
  * départ). Non : « Un certificat médical est-il arrivé ? ». Rien n'est écrit avant la dernière réponse.
  */
 function VenuVue({ v, child, onAutre, onSansCertificat }: { v: VenuActions; child: string; onAutre: () => void; onSansCertificat: () => void }) {
-  const [etape, setEtape] = useState<'venu' | 'depart' | 'certif'>('venu');
+  const [etape, setEtape] = useState<'accueil' | 'depart' | 'certif'>('accueil');
   const tx = texteVenu(v.q);
   if (etape === 'depart') {
     return (
-      <div class="pointage-choix question" role="group" aria-label={`${child} : à quelle heure est-il parti ?`}>
-        <p class="pointage-choix-titre">À quelle heure est-il parti ?</p>
-        <ChoixHeure ch={v.choixDepart} child={child} arrivee={v.q.debut} pointer={v.partir} onAutre={onAutre} onFait={() => setEtape('venu')} />
-        <button class="btn btn-ghost btn-block" onClick={() => setEtape('venu')}>Retour</button>
+      <div class="pointage-choix question" role="group" aria-label={texteHeureDepart(child)}>
+        <p class="pointage-choix-titre">{texteHeureDepart(child)}</p>
+        <ChoixHeure ch={v.choixDepart} child={child} arrivee={v.q.debut} pointer={v.partir} onAutre={onAutre} onFait={() => setEtape('accueil')} />
+        <button class="btn btn-ghost btn-block" onClick={() => setEtape('accueil')}>Retour</button>
       </div>
     );
   }
@@ -932,15 +938,15 @@ function VenuVue({ v, child, onAutre, onSansCertificat }: { v: VenuActions; chil
         <p class="hint">Certificat médical ou bulletin d’hospitalisation. Le parent te le donne au plus tard au retour de l’enfant.</p>
         <button class="btn btn-primary btn-lg btn-block" onClick={() => void v.certificat()} aria-label={`Oui, certificat médical arrivé (${child})`}>Oui</button>
         <button class="btn btn-secondary btn-lg btn-block" onClick={onSansCertificat} aria-haspopup="dialog" aria-label={`Non, pas de certificat (${child})`}>Non, pas de certificat</button>
-        <button class="btn btn-ghost btn-block" onClick={() => setEtape('venu')}>Retour</button>
+        <button class="btn btn-ghost btn-block" onClick={() => setEtape('accueil')}>Retour</button>
       </div>
     );
   }
   return (
     <div class="pointage-choix question" role="group" aria-label={`${child} : ${tx}`}>
       <p class="pointage-choix-titre">{tx}</p>
-      <button class="btn btn-primary btn-lg btn-block" onClick={() => { if (v.valide()) setEtape('depart'); }} aria-label={`Oui, venu (${child})`}>Oui</button>
-      <button class="btn btn-secondary btn-lg btn-block" onClick={() => { if (v.valide()) setEtape('certif'); }} aria-label={`Non, pas venu (${child})`}>Non</button>
+      <button class="btn btn-primary btn-lg btn-block" onClick={() => { if (v.valide()) setEtape('depart'); }} aria-label={`Oui, accueil fait (${child})`}>Oui</button>
+      <button class="btn btn-secondary btn-lg btn-block" onClick={() => { if (v.valide()) setEtape('certif'); }} aria-label={`Non, pas d’accueil (${child})`}>Non</button>
     </div>
   );
 }
@@ -1075,8 +1081,24 @@ export function verifierFiche(pres: Presence[], planned: Plage[], heuresVisibles
   return '';
 }
 
-/** Départ non pointé signalé par le bandeau. `retenue` : le moteur compte la présence jusqu'à la fin prévue. */
-export interface Oubli<C = unknown> { c: C; child: string; d: string; retenue: boolean }
+/**
+ * Départ non pointé signalé par le bandeau. `etat` : « retenue », le moteur compte la présence jusqu'à la fin prévue ;
+ * « apresFin », arrivée notée après la fin de la dernière plage prévue ; « sansAccueil », jour sans accueil prévu. Dans les
+ * deux derniers cas, aucune présence n'est comptée tant que le départ manque (payroll.ts, dayInfo).
+ */
+export type EtatOubli = 'retenue' | 'apresFin' | 'sansAccueil';
+export interface Oubli<C = unknown> { c: C; child: string; d: string; etat: EtatOubli }
+
+/** T-166b (tour 1) : état d'un départ oublié, selon la même règle que dayInfo. */
+export function etatOubli(planned: Plage[], pres: Presence[] | undefined): EtatOubli {
+  if (heurePrevueRetenue(planned, pres)) return 'retenue';
+  return planned.length ? 'apresFin' : 'sansAccueil';
+}
+
+const CAUSE_OUBLI: Record<Exclude<EtatOubli, 'retenue'>, string> = {
+  apresFin: 'arrivée notée après la fin prévue',
+  sansAccueil: 'jour sans accueil prévu',
+};
 
 /**
  * T-166b (T-165 S1 B3, M3 ; Q-D8) : le moteur retient-il l'heure prévue pour chaque arrivée sans départ ? Même règle que
@@ -1095,14 +1117,19 @@ export function ordreOublis<T extends { d: string }>(l: readonly T[]): T[] {
  * T-166b : texte du bandeau des départs oubliés. « L'heure prévue est retenue en attendant » n'est écrit que pour les jours
  * où c'est vrai : une arrivée notée après la fin prévue ne compte aucune présence (M3, Q-D8).
  */
-export function texteOublis(l: readonly Pick<Oubli, 'child' | 'd' | 'retenue'>[]): string {
+export function texteOublis(l: readonly Pick<Oubli, 'child' | 'd' | 'etat'>[]): string {
   const nom = (f: Pick<Oubli, 'child' | 'd'>) => `${f.child} le ${dayLabel(f.d)}`;
   const noms = l.slice(0, 3).map(nom).join(', ') + '.';
-  const sans = l.filter((f) => !f.retenue);
+  const sans = l.filter((f) => f.etat !== 'retenue');
   const effet = `aucune présence n’est comptée ${sans.length > 1 ? 'ces jours-là' : 'ce jour-là'} (ni entretien ni repas) tant que le départ n’est pas noté.`;
   if (!sans.length) return `${noms} L’heure prévue est retenue en attendant.`;
-  if (sans.length === l.length) return `${noms} Arrivée notée après la fin prévue : ${effet}`;
-  return `${noms} L’heure prévue est retenue en attendant, sauf pour ${sans.map(nom).join(', ')} : arrivée notée après la fin prévue, ${effet}`;
+  const causes = [...new Set(sans.map((f) => f.etat as Exclude<EtatOubli, 'retenue'>))];
+  const avecCause = sans.map((f) => `${nom(f)} (${CAUSE_OUBLI[f.etat as Exclude<EtatOubli, 'retenue'>]})`).join(', ');
+  if (sans.length === l.length) {
+    if (causes.length === 1) { const x = CAUSE_OUBLI[causes[0]]; return `${noms} ${x[0].toUpperCase()}${x.slice(1)} : ${effet}`; }
+    return `${noms} Pour ${avecCause}, ${effet}`;
+  }
+  return `${noms} L’heure prévue est retenue en attendant, sauf pour ${avecCause} : ${effet}`;
 }
 
 /**
