@@ -218,10 +218,10 @@ export const REPAS_NOMS: Record<TypeRepas, string> = { petitDej: 'Petit-déjeune
  * goûter s'il est présent de 16 h 30 à 17 h ; dîner s'il part à 19 h ou après.
  */
 export const REPAS_REGLES: Record<TypeRepas, string> = {
-  petitDej: 'les jours où l’enfant arrive à 8 h au plus tard',
-  dejeuner: 'les jours où l’enfant est là de 11 h 30 à 12 h 30',
-  gouter: 'les jours où l’enfant est là de 16 h 30 à 17 h (retour d’école compris)',
-  diner: 'les jours où l’enfant part à 19 h ou après',
+  petitDej: 'les jours où l’enfant arrive à 8\u00a0h au plus tard',
+  dejeuner: 'les jours où l’enfant est là de 11\u00a0h\u00a030 à 12\u00a0h\u00a030',
+  gouter: 'les jours où l’enfant est là de 16\u00a0h\u00a030 à 17\u00a0h (retour d’école compris)',
+  diner: 'les jours où l’enfant part à 19\u00a0h ou après',
 };
 
 const hm = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0); };

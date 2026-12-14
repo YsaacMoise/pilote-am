@@ -58,7 +58,7 @@ describe('T-122 : validation du contrat partagée', () => {
     expect(occ).not.toContain('Le planning est vide : ajoute au moins un jour d’accueil.');
     expect(erreursContrat(contract({ yearType: 'incomplete', weeks: 47 }), true)).toContain(NON_GERE_47_51);
     const long = contract({ planning: week('07:00', '17:00'), yearType: 'incomplete', weeks: 40 });
-    expect(erreursContrat(long, true).some((e) => /48 h/.test(e))).toBe(true);
+    expect(erreursContrat(long, true).some((e) => /48\u00a0h/.test(e))).toBe(true);
     expect(erreursContrat({ ...long, accord48h: true }, true)).toEqual([]);
   });
   it('jour coché sans horaires : dit clairement, jamais enregistrable (relecture D2)', () => {

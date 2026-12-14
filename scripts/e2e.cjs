@@ -94,7 +94,7 @@ async function run(scheme) {
   await p.getByLabel('Lundi, arrivée', { exact: true }).fill('08:00');
   await p.getByLabel('Lundi, départ', { exact: true }).fill('17:30');
   await p.getByRole('button', { name: 'Copier lundi sur les jours cochés' }).click();
-  await p.getByText(/47 h 30\s*par semaine/).waitFor();
+  await p.getByText(/47\sh\s30\s*par semaine/).waitFor();
   assert(true, 'planning : copie du lundi, 47 h 30 par semaine');
   await A.continuer(p);
   // Étape 4 : taux sous le minimum refusé ; brut calculé (T-115).

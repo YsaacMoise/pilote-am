@@ -406,7 +406,8 @@ export const SEUIL_AVANCE_MIN = 60;
 /** Heure lisible des textes T-048 : « 8 h 15 », « 17 h » (sans « 00 », sans zéro devant l'heure). */
 export function heureLisible(t: string): string {
   const [h, m] = t.split(':').map(Number);
-  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
+  // D-19 : espaces insécables, comme hoursLabel (« 7 h 30 » ne se coupe pas en fin de ligne).
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
 }
 
 /** Les trois choix à proposer, quand le seuil est passé. */

@@ -166,7 +166,7 @@ describe('C9 : contrat de plus de 48 h par semaine en moyenne (CASF L423-22)', (
     const c = ct({ planning: week('08:00', '18:00') });
     expect(dureeMoyenneContrat(c)).toBe(3000);
     expect(erreursDureeContrat(c)).toContain(MESSAGE_ACCORD_48H);
-    expect(erreursDureeContrat({ ...c, accord48h: true }).join(' ')).toMatch(/2350 h par an/);
+    expect(erreursDureeContrat({ ...c, accord48h: true }).join(' ')).toMatch(/2\u00a0350\u00a0h par an/);
   });
   it('49 h, 46 semaines, avec accord : 2 254 h > 2 250 h ; 49 h, 45 semaines : 2 205 h, accepté', () => {
     const c = ct({ planning: week('08:00', '17:48'), yearType: 'incomplete', weeks: 46, accord48h: true });
@@ -186,7 +186,7 @@ describe('C11 : repos de 11 h et 48 h en moyenne (CASF L423-21, L423-22 ; CCN 96
     const b = { ...ct({ planning: week('05:30', '09:00', [2]) }), id: 'c2', family: 'N' } as Contract;
     const ctxs = [makeCtx(a, [], [], '2026-12-31'), makeCtx(b, [], [], '2026-12-31')];
     expect(reposApres(ctxs, '2026-10-12')).toBe(630);
-    expect(alertesDurees(ctxs, '2026-10-13').join(' ')).toMatch(/Repos de 10 h30/);
+    expect(alertesDurees(ctxs, '2026-10-13').join(' ')).toMatch(/Repos de 10\u00a0h\u00a030/);
   });
   it('50 h par semaine depuis plus de quatre mois, sans accord : alerte ; 45 h : aucune', () => {
     const c50 = makeCtx(ct({ planning: week('08:00', '18:00') }), [], [], '2026-12-31');

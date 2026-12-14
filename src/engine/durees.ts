@@ -9,6 +9,15 @@ export const SEUIL_ACCORD_MIN = 48 * 60;
 export const PLAFOND_ANNUEL_H = 2250;
 
 /**
+ * D-20 et D-19 (revue T-152) : durée écrite sans coupure en fin de ligne, « 51 h 11 », « 48 h » (espaces insécables).
+ * Avant, « 51 h11 » : l'espace manquait entre « h » et les minutes.
+ */
+export const dureeTexte = (m: number): string => `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}`;
+
+/** Nombre d'heures entier sans coupure, séparateur de milliers compris : « 2 250 h » (D-19) */
+export const heuresTexte = (n: number): string => `${new Intl.NumberFormat('fr-FR').format(n).replace(/[\s\u202f]/g, '\u00a0')}\u00a0h`;
+
+/**
  * Durée hebdomadaire moyenne prévue au contrat (minutes) : planning type ; horaires variables : moyenne des semaines du cycle,
  * ou base du contrat (heures payées chaque mois × 12 ÷ 52) pour un planning remis chaque semaine. Accueil occasionnel :
  * `undefined` (pas de durée hebdomadaire au contrat).
@@ -25,7 +34,7 @@ export function dureeMoyenneContrat(c: Contract): number | undefined {
 /** Semaines travaillées par an : 47 en année complète (5 semaines de congés), N en année incomplète */
 export const semainesTravailleesAn = (c: Pick<Contract, 'yearType' | 'weeks'>): number => (c.yearType === 'complete' ? 47 : c.weeks);
 
-export const MESSAGE_ACCORD_48H = 'Plus de 48 h par semaine en moyenne : il faut ton accord écrit (code de l’action sociale et des familles, article L423-22). Coche la case une fois cet accord signé.';
+export const MESSAGE_ACCORD_48H = 'Plus de 48\u00a0h par semaine en moyenne : il faut ton accord écrit (code de l’action sociale et des familles, article L423-22). Coche la case une fois cet accord signé.';
 
 /** Erreurs du contrat sur les durées maximales (écran Contrat) */
 export function erreursDureeContrat(c: Contract): string[] {
@@ -35,7 +44,7 @@ export function erreursDureeContrat(c: Contract): string[] {
   if (moy > SEUIL_ACCORD_MIN && !c.accord48h) out.push(MESSAGE_ACCORD_48H);
   // L423-22 : le plafond de 2 250 h encadre la moyenne sur douze mois permise par l'accord, au-delà de 48 h.
   const an = (moy * semainesTravailleesAn(c)) / 60;
-  if (moy > SEUIL_ACCORD_MIN && an > PLAFOND_ANNUEL_H) out.push(`Ce planning fait ${Math.round(an)} h par an sur ${semainesTravailleesAn(c)} semaines travaillées : c’est plus que le plafond de ${PLAFOND_ANNUEL_H} h par an, même avec ton accord (code de l’action sociale et des familles, article L423-22).`);
+  if (moy > SEUIL_ACCORD_MIN && an > PLAFOND_ANNUEL_H) out.push(`Ce planning fait ${heuresTexte(Math.round(an))} par an sur ${semainesTravailleesAn(c)} semaines travaillées : c’est plus que le plafond de ${heuresTexte(PLAFOND_ANNUEL_H)} par an, même avec ton accord (code de l’action sociale et des familles, article L423-22).`);
   return out;
 }
 
@@ -115,7 +124,7 @@ const chezQui = (xs: Ctx[]) => (xs[0].c.family.trim() ? `chez la famille ${xs[0]
  * qui n'existe qu'en réunissant tous les employeurs est dit comme une information, sans le présenter comme une infraction.
  */
 function depassementsDurees(ctxs: Ctx[], d: ISODate): { certains: string[]; possibles: string[] } {
-  const h = (m: number) => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+  const h = dureeTexte;
   const certains: string[] = [], possibles: string[] = [];
   const familles = [...new Set(ctxs.map(employeur))];
   const a4 = addDays(addMonthsToDate(d, -4), 1), a12 = addDays(addMonthsToDate(d, -12), 1);
@@ -125,14 +134,14 @@ function depassementsDurees(ctxs: Ctx[], d: ISODate): { certains: string[]; poss
   // L'accord écrit est donné à l'employeur qui le demande (CASF D423-12) : contrôle de chaque famille selon son accord.
   const aAccord = (xs: Ctx[]) => xs.some((x) => x.c.accord48h);
   for (const xs of parFamille) {
-    if (!aAccord(xs) && moy4(xs) > SEUIL_ACCORD_MIN) certains.push(`En moyenne ${h(Math.round(moy4(xs)))} de travail par semaine sur les quatre derniers mois ${chezQui(xs)} : sans ton accord écrit, la limite est 48 h (code de l’action sociale et des familles, article L423-22 ; convention, article 96.3).`);
-    if (aAccord(xs) && an(xs) > PLAFOND_ANNUEL_H) certains.push(`${Math.round(an(xs))} h de travail sur les douze derniers mois ${chezQui(xs)} : même avec ton accord écrit, la limite est ${PLAFOND_ANNUEL_H} h par an (code de l’action sociale et des familles, article L423-22).`);
+    if (!aAccord(xs) && moy4(xs) > SEUIL_ACCORD_MIN) certains.push(`En moyenne ${h(Math.round(moy4(xs)))} de travail par semaine sur les quatre derniers mois ${chezQui(xs)} : sans ton accord écrit, la limite est 48\u00a0h (code de l’action sociale et des familles, article L423-22 ; convention, article 96.3).`);
+    if (aAccord(xs) && an(xs) > PLAFOND_ANNUEL_H) certains.push(`${heuresTexte(Math.round(an(xs)))} de travail sur les douze derniers mois ${chezQui(xs)} : même avec ton accord écrit, la limite est ${heuresTexte(PLAFOND_ANNUEL_H)} par an (code de l’action sociale et des familles, article L423-22).`);
   }
   if (!certains.length && familles.length > 1) {
     const accord = ctxs.some((x) => x.c.accord48h);
     const tous4 = moy4(ctxs), tousAn = an(ctxs);
-    if (!accord && tous4 > SEUIL_ACCORD_MIN) possibles.push(`Tous parents réunis, ${h(Math.round(tous4))} de travail par semaine en moyenne sur les quatre derniers mois (le temps où plusieurs enfants sont là ensemble compte une fois). Aucune famille seule ne dépasse 48 h. Les textes ne disent pas si la limite de 48 h se compte tous parents réunis. Avec ton accord écrit (article L423-22), la limite passe à 2 250 h par an.`);
-    if (accord && tousAn > PLAFOND_ANNUEL_H) possibles.push(`Tous parents réunis, ${Math.round(tousAn)} h de travail sur les douze derniers mois (le temps où plusieurs enfants sont là ensemble compte une fois). Aucune famille seule ne dépasse ${PLAFOND_ANNUEL_H} h. Les textes ne disent pas si ce plafond se compte tous parents réunis.`);
+    if (!accord && tous4 > SEUIL_ACCORD_MIN) possibles.push(`Tous parents réunis, ${h(Math.round(tous4))} de travail par semaine en moyenne sur les quatre derniers mois (le temps où plusieurs enfants sont là ensemble compte une fois). Aucune famille seule ne dépasse 48\u00a0h. Les textes ne disent pas si la limite de 48\u00a0h se compte tous parents réunis. Avec ton accord écrit (article L423-22), la limite passe à ${heuresTexte(PLAFOND_ANNUEL_H)} par an.`);
+    if (accord && tousAn > PLAFOND_ANNUEL_H) possibles.push(`Tous parents réunis, ${heuresTexte(Math.round(tousAn))} de travail sur les douze derniers mois (le temps où plusieurs enfants sont là ensemble compte une fois). Aucune famille seule ne dépasse ${heuresTexte(PLAFOND_ANNUEL_H)}. Les textes ne disent pas si ce plafond se compte tous parents réunis.`);
   }
   return { certains, possibles };
 }
@@ -151,7 +160,7 @@ export function amplitudeJour(ctxs: Ctx[], d: ISODate): number | undefined {
 
 /** Message de la journée trop longue (fiche du jour et Aujourd'hui) */
 export const messageAmplitude = (min: number, jour?: ISODate): string =>
-  `Journée de ${Math.floor(min / 60)} h${min % 60 ? String(min % 60).padStart(2, '0') : ''} entre le début et la fin du travail${jour ? ` le ${jour.slice(8, 10)}/${jour.slice(5, 7)}` : ''}, tous contrats notés dans l’app : avec 11 heures de repos de suite chaque jour, une journée ne dépasse pas 13 h (code de l’action sociale et des familles, article L423-21 ; convention, article 96.1).`;
+  `Journée de ${dureeTexte(min)} entre le début et la fin du travail${jour ? ` le ${jour.slice(8, 10)}/${jour.slice(5, 7)}` : ''}, tous contrats notés dans l’app : avec 11\u00a0heures de repos de suite chaque jour, une journée ne dépasse pas 13\u00a0h (code de l’action sociale et des familles, article L423-21 ; convention, article 96.1).`;
 
 /**
  * Alertes du jour `d`, sans blocage : journée de plus de 13 h (T-118, D-09) ; repos de moins de 11 h la veille ou le lendemain (CASF L423-21, CCN 96.1) ; plus de 48 h
@@ -160,12 +169,12 @@ export const messageAmplitude = (min: number, jour?: ISODate): string =>
  */
 export function alertesDurees(ctxs: Ctx[], d: ISODate): string[] {
   const out: string[] = [];
-  const h = (m: number) => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+  const h = dureeTexte;
   const amp = amplitudeJour(ctxs, d);
   if (amp !== undefined && amp > AMPLITUDE_MAX_MIN) out.push(messageAmplitude(amp, d));
   for (const [x, y] of [[addDays(d, -1), d], [d, addDays(d, 1)]] as const) {
     const r = reposApres(ctxs, x);
-    if (r !== undefined && r < REPOS_QUOTIDIEN_MIN) out.push(`Repos de ${h(r)} seulement entre la fin du travail du ${x.slice(8, 10)}/${x.slice(5, 7)} et la reprise du ${y.slice(8, 10)}/${y.slice(5, 7)}, tous contrats notés dans l’app : la loi demande au moins 11 heures de suite (code de l’action sociale et des familles, article L423-21 ; convention, article 96.1).`);
+    if (r !== undefined && r < REPOS_QUOTIDIEN_MIN) out.push(`Repos de ${h(r)} seulement entre la fin du travail du ${x.slice(8, 10)}/${x.slice(5, 7)} et la reprise du ${y.slice(8, 10)}/${y.slice(5, 7)}, tous contrats notés dans l’app : la loi demande au moins 11\u00a0heures de suite (code de l’action sociale et des familles, article L423-21 ; convention, article 96.1).`);
   }
   out.push(...depassementsDurees(ctxs, d).certains);
   return out;
