@@ -167,7 +167,8 @@ describe('T-048 : vue en liste et réévaluation', () => {
     // Un seul calcul du choix pour la carte et la ligne
     expect(k.match(/choixPointage\(/g)).toHaveLength(1);
     const compact = k.slice(k.indexOf('if (compact)'), k.indexOf('return (\n    <article class="kid"'));
-    expect(compact).toContain("onClick={choix || question ? () => setFiche('choix') : action.run}");
+    // T-166b : la question « l'enfant est-il venu ? » s'ouvre aussi dans la fiche.
+    expect(compact).toContain("onClick={choix || question || venu ? () => setFiche('choix') : action.run}");
     expect(compact).toContain('{fiches}');
     expect(k).toMatch(/fiche === 'choix'\s*\? <Sheet[^\n]*>\{choixVue\}<\/Sheet>/);
     // Le libellé du bouton de la ligne ne change pas
@@ -254,7 +255,8 @@ describe('T-048 R1 : le choix est recalculé à l’heure de l’appui', () => {
   it('le bouton simple passe par decisionAppui avant d’enregistrer', () => {
     const src = readFileSync('src/screens/Today.tsx', 'utf8');
     // T-049 : le rappel ouvert (arrivée ou départ visé) est passé à la même décision.
-    expect(src).toContain("if (relireQuestion() || decisionAppui(di.planned, na, heure, rappel) === 'choix') { setFiche('choix'); return; }");
+    // T-166b : la question « l'enfant est-il venu ? » est aussi relue à l'appui.
+    expect(src).toContain("if (relireQuestion() || relireVenu() || decisionAppui(di.planned, na, heure, rappel) === 'choix') { setFiche('choix'); return; }");
   });
   it('minuterie calée sur le début de la minute suivante', () => {
     const base = Date.UTC(2026, 10, 23, 8, 0, 0);
