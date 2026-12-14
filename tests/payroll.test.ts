@@ -495,7 +495,7 @@ describe('déclaration Pajemploi', () => {
       'Heures complémentaires', 'Heures majorées', 'Jours de congés payés', 'Jours d’activité', 'Heures normales',
       'Salaire net', 'Indemnités d’entretien', 'Frais de repas', 'Frais kilométriques',
     ]);
-    expect(lines[4].value).toBe('195 h');
+    expect(lines[4].value).toBe('195\u00a0h');
     expect(lines[5].value).toBe(euros(68250));
   });
 });
@@ -570,7 +570,7 @@ describe('corrections après audit de paie (28/10/2026)', () => {
     expect(r.majMin).toBe(0);
     const maj = declarationLines(makeCtx(c, [], [], '2026-11-15'), r).find((l) => l.label === 'Heures majorées');
     // T-153 : 10 h 50 faites, case Pajemploi en heure entière (arrondi au plus proche), détail sous la case.
-    expect(maj?.value).toBe('11 h');
+    expect(maj?.value).toBe('11\u00a0h');
     expect(maj?.hint).toMatch(/Faites : 10\s?h\s?50, arrondies à l’heure$/);
   });
   it('Pajemploi : la retenue pour absence s’applique aux deux parts', () => {

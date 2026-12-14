@@ -93,7 +93,7 @@ describe('T-118 (D-09) : journée de plus de 13 h', () => {
   it('vendredi de 8 h à 22 h, sans travail le samedi : alerte', () => {
     const ctx = makeCtx(c, [rec('2026-11-20', { pres: [{ a: '08:00', d: '22:00' }] })], [], '2026-11-21');
     expect(amplitudeJour([ctx], '2026-11-20')).toBe(14 * 60);
-    expect(alertesDurees([ctx], '2026-11-20').some((x) => x.startsWith('Journée de 14 h'))).toBe(true);
+    expect(alertesDurees([ctx], '2026-11-20').some((x) => x.startsWith('Journée de 14\u00a0h'))).toBe(true);
   });
   it('journée de 12 h : pas d’alerte de durée', () => {
     const ctx = makeCtx(c, [rec('2026-11-20', { pres: [{ a: '08:00', d: '20:00' }] })], [], '2026-11-21');
@@ -112,7 +112,7 @@ describe('T-118 (D-18) : arrivée bien avant l’heure prévue', () => {
   it('3 h 19 pour 7 h 30 : l’app demande l’heure vraie', () => {
     const ch = choixPointage(plan, { idx: 0, kind: 'a' }, '03:19')!;
     expect(ch).toMatchObject({ kind: 'a', prevue: '07:30', ecartMin: -251 });
-    expect(textesChoix(ch).titre).toBe('Arrivée prévue à 7 h 30, dans 4 h 11');
+    expect(textesChoix(ch).titre).toBe('Arrivée prévue à 7\u00a0h\u00a030, dans 4\u00a0h\u00a011');
   });
   it('une heure d’avance ou moins : heure de l’appui notée, comme avant', () => {
     expect(choixPointage(plan, { idx: 0, kind: 'a' }, '06:30')).toBeNull();
@@ -211,7 +211,7 @@ describe('T-118 : carte « Ton mois »', async () => {
     expect(r.enfant.map((e) => [e.abs, e.jours])).toEqual([['malade_certif', 1], ['parents', 1]]);
     expect(r.am).toEqual([{ type: 'cp', jours: 5 }]);
     const l = lignesResume(r);
-    expect(l[0]).toBe('+ 1 h en plus du planning');
+    expect(l[0]).toBe('+ 1\u00a0h en plus du planning');
     expect(l).toContain('1 jour : enfant absent à la demande des parents, payé');
     expect(l).toContain('5 jours : congés payés');
   });
@@ -224,7 +224,7 @@ describe('T-118 : carte « Ton mois »', async () => {
     expect(etatDeclaration('2026-11', '2026-11-26')).toBe('Mois en cours, compté jusqu’au 26/11. Déclaration par le parent du 25/11 au 05/12');
     expect(etatDeclaration('2026-10', '2026-11-03')).toBe('À déclarer par le parent jusqu’au 05/11');
     expect(etatDeclaration('2026-09', '2026-11-03')).toBe('Période de déclaration terminée le 05/10');
-    expect(dureeTexte(152 * 60 + 42)).toBe('152 h 42');
+    expect(dureeTexte(152 * 60 + 42)).toBe('152\u00a0h\u00a042');
   });
   it('montant caché d’emblée, montré d’un geste, gardé jusqu’à la sortie de l’écran', () => {
     const src = readFileSync('src/screens/Mois.tsx', 'utf8');

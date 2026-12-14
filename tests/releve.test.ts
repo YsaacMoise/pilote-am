@@ -43,8 +43,8 @@ describe('relevé du mois : données', () => {
   });
   it('totaux : 22 × 9 h = 198 h prévues ; 20 × 9 h + 10 h = 190 h d’accueil ; 21 jours ; 1 absence', () => {
     expect(d.totaux).toEqual([
-      { label: 'Heures prévues au planning', value: '198 h' },
-      { label: 'Heures d’accueil', value: '190 h' },
+      { label: 'Heures prévues au planning', value: '198\u00a0h' },
+      { label: 'Heures d’accueil', value: '190\u00a0h' },
       { label: 'Jours d’accueil', value: '21' },
       { label: 'Jours d’absence de l’enfant', value: '1' },
     ]);

@@ -39,26 +39,26 @@ describe('T-048 : seuils stricts', () => {
 
 describe('T-048 : textes', () => {
   it('heures sans « 00 » ni zéro devant', () => {
-    expect(heureLisible('08:15')).toBe('8 h 15');
-    expect(heureLisible('17:00')).toBe('17 h');
-    expect(heureLisible('09:05')).toBe('9 h 05');
+    expect(heureLisible('08:15')).toBe('8\u00a0h\u00a015');
+    expect(heureLisible('17:00')).toBe('17\u00a0h');
+    expect(heureLisible('09:05')).toBe('9\u00a0h\u00a005');
   });
   it('arrivée', () => {
     expect(textesChoix(choix(JOUR, undefined, '09:05')!)).toEqual({
-      titre: 'Arrivée prévue à 8 h 15', prevue: 'À 8 h 15', maintenant: 'Maintenant, 9 h 05', autre: 'Autre heure',
+      titre: 'Arrivée prévue à 8\u00a0h\u00a015', prevue: 'À 8\u00a0h\u00a015', maintenant: 'Maintenant, 9\u00a0h\u00a005', autre: 'Autre heure',
     });
   });
   it('départ, avec les minutes payées en plus (chiffre donné par le moteur, voir plus bas)', () => {
     const rec = J({ pres: [{ a: '08:15' }] });
     expect(textesChoix({ ...choix(JOUR, rec, '17:40')!, payeesMin: 40 })).toEqual({
-      titre: 'Départ prévu à 17 h', prevue: 'À 17 h', maintenant: 'Maintenant, 17 h 40 (+40 min payées)', autre: 'Autre heure',
+      titre: 'Départ prévu à 17\u00a0h', prevue: 'À 17\u00a0h', maintenant: 'Maintenant, 17\u00a0h\u00a040 (+40 min comptées en plus)', autre: 'Autre heure',
     });
-    expect(textesChoix({ ...choix(JOUR, rec, '18:15')!, payeesMin: 75 }).maintenant).toBe('Maintenant, 18 h 15 (+75 min payées)');
+    expect(textesChoix({ ...choix(JOUR, rec, '18:15')!, payeesMin: 75 }).maintenant).toBe('Maintenant, 18\u00a0h\u00a015 (+75 min comptées en plus)');
   });
   it('rien de payé en plus : pas de parenthèse', () => {
     const rec = J({ pres: [{ a: '08:15' }] });
-    expect(textesChoix(choix(JOUR, rec, '17:40')!).maintenant).toBe('Maintenant, 17 h 40');
-    expect(textesChoix({ ...choix(JOUR, rec, '17:40')!, payeesMin: 0 }).maintenant).toBe('Maintenant, 17 h 40');
+    expect(textesChoix(choix(JOUR, rec, '17:40')!).maintenant).toBe('Maintenant, 17\u00a0h\u00a040');
+    expect(textesChoix({ ...choix(JOUR, rec, '17:40')!, payeesMin: 0 }).maintenant).toBe('Maintenant, 17\u00a0h\u00a040');
   });
 });
 
@@ -167,7 +167,8 @@ describe('T-048 : vue en liste et réévaluation', () => {
     // Un seul calcul du choix pour la carte et la ligne
     expect(k.match(/choixPointage\(/g)).toHaveLength(1);
     const compact = k.slice(k.indexOf('if (compact)'), k.indexOf('return (\n    <article class="kid"'));
-    expect(compact).toContain("onClick={choix || question ? () => setFiche('choix') : action.run}");
+    // T-166b : la question « l'enfant est-il venu ? » s'ouvre aussi dans la fiche.
+    expect(compact).toContain("onClick={choix || question || venu ? () => setFiche('choix') : action.run}");
     expect(compact).toContain('{fiches}');
     expect(k).toMatch(/fiche === 'choix'\s*\? <Sheet[^\n]*>\{choixVue\}<\/Sheet>/);
     // Le libellé du bouton de la ligne ne change pas
@@ -254,7 +255,8 @@ describe('T-048 R1 : le choix est recalculé à l’heure de l’appui', () => {
   it('le bouton simple passe par decisionAppui avant d’enregistrer', () => {
     const src = readFileSync('src/screens/Today.tsx', 'utf8');
     // T-049 : le rappel ouvert (arrivée ou départ visé) est passé à la même décision.
-    expect(src).toContain("if (relireQuestion() || decisionAppui(di.planned, na, heure, rappel) === 'choix') { setFiche('choix'); return; }");
+    // T-166b : la question « l'enfant est-il venu ? » est aussi relue à l'appui.
+    expect(src).toContain("if (relireQuestion() || relireVenu() || decisionAppui(di.planned, na, heure, rappel) === 'choix') { setFiche('choix'); return; }");
   });
   it('minuterie calée sur le début de la minute suivante', () => {
     const base = Date.UTC(2026, 10, 23, 8, 0, 0);
@@ -286,7 +288,7 @@ describe('T-048 R2 : « +N min payées » donné par le moteur', () => {
     const fin = makeCtx(c, [r([{ a: '07:30', d: '08:30' }])], [], LUNDI);
     expect(n).toBe(dayInfo(avec, LUNDI).extraMin - dayInfo(fin, LUNDI).extraMin);
     expect(n).toBe(485);
-    expect(textesChoix({ ...ch, payeesMin: n }).maintenant).toBe('Maintenant, 18 h 35 (+485 min payées)');
+    expect(textesChoix({ ...ch, payeesMin: n }).maintenant).toBe('Maintenant, 18\u00a0h\u00a035 (+485 min comptées en plus)');
   });
   it('arrivée à 17:05 après une fin prévue à 17:00, départ à 17:30 : 25 min payées, pas 30', () => {
     const c = contrat({ 1: [{ start: '08:15', end: '17:00' }] });
@@ -295,7 +297,7 @@ describe('T-048 R2 : « +N min payées » donné par le moteur', () => {
     expect(ch.ecartMin).toBe(30);
     const n = minutesPayeesEnPlus(ctx, LUNDI, 0, '17:30');
     expect(n).toBe(25);
-    expect(textesChoix({ ...ch, payeesMin: n }).maintenant).toBe('Maintenant, 17 h 30 (+25 min payées)');
+    expect(textesChoix({ ...ch, payeesMin: n }).maintenant).toBe('Maintenant, 17\u00a0h\u00a030 (+25 min comptées en plus)');
   });
   it('le contexte de l’écran et son cache ne sont pas touchés', () => {
     const c = contrat({ 1: [{ start: '08:15', end: '17:00' }] });
@@ -322,8 +324,8 @@ describe('T-048 : question sur une plage passée sans pointage', () => {
 
   it('posée seulement quand la fin prévue est passée et qu’une plage prévue suit', () => {
     expect(q(ROSE, undefined, '17:10')).toEqual({ idx: 0, debut: '07:30', fin: '08:30' });
-    expect(texteQuestion(q(ROSE, undefined, '17:10')!)).toBe('Plage de 7 h 30 à 8 h 30 : accueil comme prévu ?');
-    expect(texteQuestion({ idx: 0, debut: '08:00', fin: '12:00' })).toBe('Plage de 8 h à 12 h : accueil comme prévu ?');
+    expect(texteQuestion(q(ROSE, undefined, '17:10')!)).toBe('Plage de 7\u00a0h\u00a030 à 8\u00a0h\u00a030 : accueil comme prévu ?');
+    expect(texteQuestion({ idx: 0, debut: '08:00', fin: '12:00' })).toBe('Plage de 8\u00a0h à 12\u00a0h : accueil comme prévu ?');
     // Fin prévue pas encore passée (8 h 30 pile) : choix d'arrivée normaux, pas de question
     expect(q(ROSE, undefined, '08:30')).toBeNull();
     expect(q(ROSE, undefined, '08:31')).not.toBeNull();

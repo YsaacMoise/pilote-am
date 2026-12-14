@@ -86,16 +86,19 @@ export function Today() {
   const retourAujourdhui = () => { setJour(t); setFinBande(finParDefaut(t)); };
 
   // Départs oubliés sur les 14 derniers jours
-  const forgotten: { c: Contract; d: string }[] = [];
+  const oublis: Oubli<Contract>[] = [];
   for (const c of activeContracts()) {
     // T-109 (correction 20) : aujourd'hui aussi, une fois la fin prévue passée.
     const dt = dayInfo(ctxFor(c), t);
-    if (departOublieAujourdhui(dt.planned, dt.rec?.pres, nowHHMM())) forgotten.push({ c, d: t });
+    if (departOublieAujourdhui(dt.planned, dt.rec?.pres, nowHHMM())) oublis.push({ c, child: c.child, d: t, etat: 'retenue' });
     for (let i = 1; i <= 14; i++) {
       const d = addDays(t, -i);
-      if (dayInfo(ctxFor(c), d).departOublie) forgotten.push({ c, d });
+      const di = dayInfo(ctxFor(c), d);
+      if (di.departOublie) oublis.push({ c, child: c.child, d, etat: etatOubli(di.planned, di.rec?.pres) });
     }
   }
+  // T-166b (S1 B2) : du plus ancien au plus récent ; « Corriger » ouvre la journée du premier nommé.
+  const forgotten = ordreOublis(oublis);
   const lastBackup = s.settings.lastBackup;
   // T-121 : avec un compte et une copie à jour, plus de rappel chaque semaine (src/rappels.ts).
   const cl = useCloud();
@@ -162,10 +165,10 @@ export function Today() {
           <Banner tone="warn">
             <strong>{forgotten.length === 1 ? 'Un départ n’a pas été pointé' : `${forgotten.length} départs n’ont pas été pointés`}</strong>
             <span>
-              {forgotten.slice(0, 3).map((f) => `${f.c.child} le ${dayLabel(f.d)}`).join(', ')}. L’heure prévue est retenue en attendant.
+              {texteOublis(forgotten)}
             </span>
             <div class="btn-row">
-              <button class="btn btn-outline" onClick={() => setDay(forgotten[0].d)}>Corriger</button>
+              <button class="btn btn-outline" onClick={() => { setDay(forgotten[0].d); setEdit(forgotten[0].c); }}>Corriger</button>
             </div>
           </Banner>
         )}
@@ -406,7 +409,8 @@ export const SEUIL_AVANCE_MIN = 60;
 /** Heure lisible des textes T-048 : « 8 h 15 », « 17 h » (sans « 00 », sans zéro devant l'heure). */
 export function heureLisible(t: string): string {
   const [h, m] = t.split(':').map(Number);
-  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
+  // D-19 : espaces insécables, comme hoursLabel (« 7 h 30 » ne se coupe pas en fin de ligne).
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
 }
 
 /** Les trois choix à proposer, quand le seuil est passé. */
@@ -421,9 +425,11 @@ export interface ChoixPointage {
   ecartMin: number;
   /**
    * Départ : minutes que le moteur paiera en plus avec un départ « maintenant » plutôt qu'à la fin prévue
-   * (voir minutesPayeesEnPlus). Absent ou ≤ 0 : pas de parenthèse « (+N min payées) ».
+   * (voir minutesPayeesEnPlus). Absent ou ≤ 0 : pas de parenthèse « (+N min comptées en plus) ».
    */
   payeesMin?: number;
+  /** T-166b (S1 B4) : arrivée en avance, minutes que le moteur compte en plus (voir minutesArriveeEnPlus). */
+  enPlusMin?: number;
 }
 
 /** Délai jusqu'au début de la minute suivante (petite marge de 50 ms pour tomber après le changement de minute). */
@@ -458,6 +464,31 @@ export function minutesPayeesEnPlus(ctx: Ctx, day: string, idx: number, heureDep
 }
 
 /**
+ * T-166b (T-165 S1 B4) : minutes que le moteur compte en plus avec une arrivée à `heureArrivee` plutôt qu'au début prévu
+ * de la plage `idx`, départ pas encore noté. Même méthode que minutesPayeesEnPlus (contexte copié, cache neuf). 0 si
+ * l'arrivée n'est pas avant le début prévu.
+ */
+export function minutesArriveeEnPlus(ctx: Ctx, day: string, idx: number, heureArrivee: string): number {
+  const plage = dayInfo(ctx, day).planned[idx];
+  if (!plage || minutes(heureArrivee) >= minutes(plage.start)) return 0;
+  const rec: DayRec = ctx.days.get(day) ?? { key: `${ctx.c.id}|${day}`, cid: ctx.c.id, date: day };
+  const simule = (heure: string) => {
+    const days = new Map(ctx.days);
+    days.set(day, pointerJour(rec, idx, 'a', heure, true));
+    return dayInfo({ ...ctx, days, cache: new Map() }, day).extraMin;
+  };
+  return Math.max(0, simule(heureArrivee) - simule(plage.start));
+}
+
+/**
+ * T-166b (S1 B4, Q-D6 et C5) : mention d'une arrivée en avance ou d'un départ après la fin prévue (revue T-166 du
+ * 14/12/2026). Le mot « payées » n'est pas écrit : le paiement se juge sur la semaine (CCN art. 96.4), pas sur la minute.
+ */
+export function mentionAvance(n: number): string {
+  return n > 0 ? ` (+${n} min comptées en plus)` : '';
+}
+
+/**
  * Choix à proposer pour la plage à pointer (celle de nextAction), ou null : rien ne change (avant le seuil,
  * plage sans heure prévue, accueil imprévu, rien à pointer).
  */
@@ -482,7 +513,7 @@ export function textesChoix(ch: ChoixPointage): { titre: string; prevue: string;
   return {
     titre: `${arr ? 'Arrivée' : 'Départ'} prévu${arr ? 'e' : ''} à ${heureLisible(ch.prevue)}${ch.ecartMin < 0 ? `, dans ${hoursLabel(-ch.ecartMin)}` : ''}`,
     prevue: `À ${heureLisible(ch.prevue)}`,
-    maintenant: `Maintenant, ${heureLisible(ch.maintenant)}${!arr && (ch.payeesMin ?? 0) > 0 ? ` (+${ch.payeesMin} min payées)` : ''}`,
+    maintenant: `Maintenant, ${heureLisible(ch.maintenant)}${mentionAvance(arr ? ch.enPlusMin ?? 0 : ch.payeesMin ?? 0)}`,
     autre: 'Autre heure',
   };
 }
@@ -556,6 +587,49 @@ export function questionPlage(planned: Plage[], na: { idx: number; kind: 'a' | '
   return { idx: na.idx, debut: plage.start, fin: plage.end };
 }
 
+/**
+ * T-166b (T-165 S1 B3, A3 ; Q-D8) : la dernière plage de la journée n'a pas d'arrivée et sa fin prévue est passée. Un
+ * « Maintenant » écrirait une arrivée après la fin prévue (présence comptée 0 min, entretien et repas du jour perdus) :
+ * la carte demande d'abord si l'accueil a eu lieu, puis l'heure de départ, avant d'écrire quoi que ce soit. Textes sans
+ * accord avec l'enfant (tour 1 : « venu », « parti » ne vont pas à tous les prénoms).
+ */
+export function questionVenu(planned: Plage[], na: { idx: number; kind: 'a' | 'd' } | null, pres: Presence[] | undefined, maintenant: string): QuestionPlage | null {
+  if (!na || na.kind !== 'a') return null;
+  const plage = planned[na.idx];
+  if (!plage || planned[na.idx + 1] || pres?.[na.idx]?.a) return null;
+  if (minutes(maintenant) <= minutes(plage.end)) return null;
+  return { idx: na.idx, debut: plage.start, fin: plage.end };
+}
+
+export function texteVenu(q: QuestionPlage): string {
+  return `Accueil prévu de ${heureLisible(q.debut)} à ${heureLisible(q.fin)} : a-t-il eu lieu ?`;
+}
+
+/** T-166b (tour 1) : question du départ, sans accord avec l'enfant. */
+export function texteHeureDepart(child: string): string {
+  return `Heure de départ ${de(child)} ?`;
+}
+
+/** T-166b (S1 B8, A9 ; Q-D7, C4) : question posée quand l'accueil n'a pas eu lieu. */
+export const TEXTE_CERTIFICAT = 'Un certificat médical est-il arrivé ?';
+
+/**
+ * T-166b : « Oui, un certificat » : l'absence pour maladie avec certificat (CCN art. 105 et 111) est écrite comme la feuille
+ * « Absente » l'écrit (présence retirée, dates du certificat facultatives). Le moteur fait la déduction et tient les limites
+ * sur 12 mois glissants (sickLectures, payroll.ts).
+ */
+export function noterCertificat(r: DayRec, repasParJour: number, avecPlanning: boolean): DayRec {
+  return journeeFiche(r, { ...ficheDepart(r, repasParJour), abs: 'malade_certif', gardees: undefined, certifDu: r.certifDu ?? '', certifAu: r.certifAu ?? '' }, repasParJour, avecPlanning);
+}
+
+/**
+ * T-166b (S1 B8, A9 ; Q-D7) : jour noté « malade, sans certificat » (aujourd'hui ou passé). Le parent peut transmettre le
+ * certificat plus tard (au plus tard au retour de l'enfant, CCN art. 105) : la carte de ce jour-là pose la question.
+ */
+export function proposerCertificat(rec: Pick<DayRec, 'abs'> | undefined, day: string, t: string): boolean {
+  return rec?.abs === 'malade' && day <= t;
+}
+
 export function texteQuestion(q: QuestionPlage): string {
   return `Plage de ${heureLisible(q.debut)} à ${heureLisible(q.fin)} : accueil comme prévu ?`;
 }
@@ -580,12 +654,14 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
   // T-048 : fiche ouverte : « choix » (vue en liste) ou « autre » (saisie de l'heure)
   const [fiche, setFiche] = useState<'choix' | 'autre' | null>(null);
   // Vision 1.1 (9.4) : raccourci « Absente » (feuille des motifs) tant que l'enfant n'est pas arrivé.
-  const [absSheet, setAbsSheet] = useState(false);
+  const [absSheet, setAbsSheet] = useState<false | 'tous' | 'sansCertif'>(false);
   let choix: ChoixPointage | null = null;
   let pointer: ((heure: string, geste: GestePointage | null) => Promise<void>) | null = null;
   let arriveePlage: string | undefined;
   let question: QuestionPlage | null = null;
   let repondre: ((oui: boolean) => Promise<void>) | null = null;
+  // T-166b (S1 B3) : dernière plage passée sans arrivée : « l'enfant est-il venu ? » avant toute écriture.
+  let venu: VenuActions | null = null;
   const [, setRelu] = useState(0);
   const ctx = ctxFor(c);
   const di = dayInfo(ctx, day);
@@ -619,6 +695,11 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
       return questionPlage(d2.planned, nextAction(d2, d2.rec, sautees), d2.rec?.pres, nowHHMM());
     };
     question = questionPlage(di.planned, na, rec?.pres, maintenant);
+    const relireVenu = () => {
+      const d2 = dayInfo(ctxFor(c), day);
+      return questionVenu(d2.planned, nextAction(d2, d2.rec, sautees), d2.rec?.pres, nowHHMM());
+    };
+    const qv = question ? null : questionVenu(di.planned, na, rec?.pres, maintenant);
     if (na) {
       const isArr = na.kind === 'a';
       arriveePlage = isArr ? undefined : rec?.pres?.[na.idx]?.a;
@@ -630,6 +711,8 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
         // C-101 : une annulation juste après le pointage dit que le bouton a été touché par erreur.
         const annuler = async () => { await undo(); logUsage(evAnnulation(isArr), 'aujourdhui'); };
         let extra = '';
+        // T-166b (S1 B4) : arrivée en avance (même de moins de 60 min) : les minutes comptées en plus sont annoncées.
+        if (isArr) extra = mentionAvance(minutesArriveeEnPlus(ctx, day, na.idx, heure));
         if (!isArr) {
           const plage = di.planned[na.idx];
           if (plage && minutes(heure) > minutes(plage.end)) extra = ` (+${hoursLabel(minutes(heure) - minutes(plage.end))})`;
@@ -637,8 +720,9 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
         toast(`${isArr ? 'Arrivée' : 'Départ'} ${de(c.child)} à ${fmtH(heure)}${extra}`, annuler);
       };
       // T-048 : seuil passé pour une plage qui a une heure prévue : trois choix au lieu de l'heure de l'appui.
-      choix = question ? null : choixPointage(di.planned, na, maintenant, rappel);
+      choix = question || qv ? null : choixPointage(di.planned, na, maintenant, rappel);
       if (choix?.kind === 'd') choix = { ...choix, payeesMin: minutesPayeesEnPlus(ctx, day, choix.idx, choix.maintenant) };
+      if (choix?.kind === 'a' && choix.ecartMin < 0) choix = { ...choix, enPlusMin: minutesArriveeEnPlus(ctx, day, choix.idx, choix.maintenant) };
       const enregistrer = pointer;
       action = {
         label: isArr ? (di.planned.length || pres.length ? 'Arrivée' : 'Imprévu') : 'Départ',
@@ -647,8 +731,38 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
         run: () => {
           // R1 : seuil passé depuis le dernier rendu : rien n'est noté, les trois choix s'ouvrent.
           const heure = nowHHMM();
-          if (relireQuestion() || decisionAppui(di.planned, na, heure, rappel) === 'choix') { setFiche('choix'); return; }
+          if (relireQuestion() || relireVenu() || decisionAppui(di.planned, na, heure, rappel) === 'choix') { setFiche('choix'); return; }
           void enregistrer(heure, null);
+        },
+      };
+    }
+    if (qv) {
+      const q = qv;
+      const avecPlanning = di.planned.length > 0;
+      // Revérifiée à l'appui : si la situation a changé, rien n'est écrit et l'écran se réaffiche.
+      const valide = () => { if (memeQuestion(q, relireVenu())) return true; setRelu((x) => x + 1); return false; };
+      const base: DayRec = rec ?? { key: `${c.id}|${day}`, cid: c.id, date: day };
+      const avecArrivee: Ctx = { ...ctx, days: new Map(ctx.days).set(day, pointerJour(base, q.idx, 'a', q.debut, true)), cache: new Map() };
+      venu = {
+        q,
+        choixDepart: { kind: 'd', idx: q.idx, prevue: q.fin, maintenant, ecartMin: minutes(maintenant) - minutes(q.fin), payeesMin: minutesPayeesEnPlus(avecArrivee, day, q.idx, maintenant) },
+        valide,
+        partir: async (heure: string, geste: GestePointage | null) => {
+          if (!valide()) return;
+          setFiche(null);
+          const undo = await updateDay(c.id, day, (r) => pointerPlagePrevue(r, q.idx, { start: q.debut, end: heure }, avecPlanning));
+          logUsage('arrivee', 'aujourdhui');
+          for (const ev of evPointage(false, geste)) logUsage(ev, 'aujourdhui');
+          const annuler = async () => { await undo(); logUsage(evAnnulation(false), 'aujourdhui'); };
+          const plus = minutes(heure) > minutes(q.fin) ? ` (+${hoursLabel(minutes(heure) - minutes(q.fin))})` : '';
+          toast(`Arrivée ${de(c.child)} à ${fmtH(q.debut)}, départ à ${fmtH(heure)}${plus}`, annuler);
+        },
+        certificat: async () => {
+          if (!valide()) return;
+          setFiche(null);
+          const undo = await updateDay(c.id, day, (r) => noterCertificat(r, c.repasParJour, avecPlanning));
+          logUsage('journee_modifiee', 'aujourdhui');
+          toast(`Absence ${de(c.child)} notée : malade, avec certificat`, undo);
         },
       };
     }
@@ -674,8 +788,16 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
     <ChoixHeure ch={choix} child={c.child} arrivee={arriveePlage} pointer={pointer} onAutre={() => setFiche('autre')} onFait={() => setFiche(null)} />
   );
   const questionVue = question && repondre && <QuestionPlageVue q={question} child={c.child} repondre={repondre} />;
+  const venuVue = venu && (
+    <VenuVue key={`${venu.q.idx}|${venu.q.debut}`} v={venu} child={c.child} onAutre={() => setFiche('autre')}
+      onSansCertificat={() => { if (venu!.valide()) { setFiche(null); setAbsSheet('sansCertif'); } }} />
+  );
   const fiches = question && repondre && fiche === 'choix'
     ? <Sheet title={`Accueil ${de(c.child)}`} onClose={() => setFiche(null)}>{questionVue}</Sheet>
+    : venu && fiche
+    ? (fiche === 'choix'
+      ? <Sheet title={`Accueil ${de(c.child)}`} onClose={() => setFiche(null)}>{venuVue}</Sheet>
+      : <AutreHeureSheet ch={venu.choixDepart} child={c.child} arrivee={venu.q.debut} pointer={venu.partir} onClose={() => setFiche(null)} />)
     : choix && pointer && fiche && (
     fiche === 'choix'
       ? <Sheet title={`${choix.kind === 'a' ? 'Arrivée' : 'Départ'} ${de(c.child)}`} onClose={() => setFiche(null)}>{choixVue}</Sheet>
@@ -684,6 +806,17 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
   // Fiche demandée mais plus rien à y montrer (après « Non » sans choix à suivre, ou pointage fait ailleurs) :
   // on l'oublie, pour qu'elle ne s'ouvre pas toute seule plus tard.
   useEffect(() => { if (fiche && !fiches) setFiche(null); });
+  const certifTardif = proposerCertificat(rec, day, t) && (
+    <div class="pointage-choix question" role="group" aria-label={`${c.child} : ${TEXTE_CERTIFICAT}`}>
+      <p class="pointage-choix-titre">{TEXTE_CERTIFICAT}</p>
+      <button class="btn btn-outline btn-block" onClick={async () => {
+        const undo = await updateDay(c.id, day, (r) => noterCertificat(r, c.repasParJour, di.planned.length > 0));
+        logUsage('journee_modifiee', 'aujourdhui');
+        toast(`Absence ${de(c.child)} notée : malade, avec certificat`, undo);
+      }} aria-label={`Oui, noter le certificat médical (${c.child})`}>Oui, le noter</button>
+    </div>
+  );
+  const feuilleAbsente = absSheet && <AbsenteSheet c={c} day={day} sansCertificat={absSheet === 'sansCertif'} onClose={() => setAbsSheet(false)} />;
 
   if (compact) {
     // Une ligne par enfant : pastille, prénom, l'état le plus utile, et le bouton du moment
@@ -698,11 +831,12 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
           </span>
         </button>
         {action && (
-          <button class={action.quiet ? 'btn btn-outline' : 'btn btn-primary'} onClick={choix || question ? () => setFiche('choix') : action.run} aria-label={`${action.label} ${de(c.child)}`} aria-haspopup={choix || question ? 'dialog' : undefined}>
+          <button class={action.quiet ? 'btn btn-outline' : 'btn btn-primary'} onClick={choix || question || venu ? () => setFiche('choix') : action.run} aria-label={`${action.label} ${de(c.child)}`} aria-haspopup={choix || question || venu ? 'dialog' : undefined}>
             <Icon name={action.icon} />{action.label}
           </button>
         )}
         {fiches}
+        {feuilleAbsente}
       </article>
     );
   }
@@ -715,14 +849,13 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
   const crayon = day > t
     ? <button class="btn btn-ghost btn-sm kid-prevoir" onClick={onEdit} aria-label={libelleModifier}>Prévoir une absence</button>
     : <button class="icon-btn kid-edit" onClick={onEdit} aria-label={libelleModifier}><Icon name="edit" size={22} /></button>;
-  const bouton = action && !choix && !question && (
+  const bouton = action && !choix && !question && !venu && (
     <button class={action.quiet || ligne ? 'btn btn-outline' : 'btn btn-primary btn-lg btn-block'} onClick={action.run} aria-label={action.quiet ? `Accueil imprévu : arrivée ${de(c.child)}` : undefined}>
       {!ligne && <Icon name={action.icon} />}{action.label}
     </button>
   );
-  const boutonAbsente = absente && <button class="btn btn-ghost btn-sm kid-absente" onClick={() => setAbsSheet(true)} aria-label={`Absente (${c.child})`} aria-haspopup="dialog">Absente</button>;
+  const boutonAbsente = absente && !venu && <button class="btn btn-ghost btn-sm kid-absente" onClick={() => setAbsSheet('tous')} aria-label={`Absente (${c.child})`} aria-haspopup="dialog">Absente</button>;
   const etiquettes = tags.length > 0 && <div class="kid-status">{tags.map((x) => <span class={`tag ${x.tone}`}>{x.text}</span>)}</div>;
-  const feuilleAbsente = absSheet && <AbsenteSheet c={c} day={day} onClose={() => setAbsSheet(false)} />;
 
   if (ligne) {
     // Ligne d'un autre enfant : pastille, prénom (fiche), plan, étiquettes, crayon, bouton du moment, « Absente ».
@@ -740,7 +873,8 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
         </div>
         {deux && <div class="kl-actions">{boutonAbsente}{bouton}</div>}
         {etiquettes}
-        {questionVue || choixVue}
+        {certifTardif}
+        {questionVue || venuVue || choixVue}
         {fiches}
         {feuilleAbsente}
       </article>
@@ -758,7 +892,8 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
         {crayon}
       </div>
       {etiquettes}
-      {questionVue || choixVue}
+      {certifTardif}
+      {questionVue || venuVue || choixVue}
       {bouton}
       {boutonAbsente}
       {fiches}
@@ -768,6 +903,53 @@ function KidCard({ c, day, onEdit, compact, ligne, sautees = [], onNon }: { c: C
 }
 
 type Pointer = (heure: string, geste: GestePointage | null) => Promise<void>;
+
+/** T-166b : ce que la carte sait faire après « accueil prévu : a-t-il eu lieu ? » (dernière plage passée sans arrivée). */
+interface VenuActions {
+  q: QuestionPlage;
+  /** Choix du départ, l'arrivée étant prise au début prévu (CCN art. 99 : le travail débute à l'heure prévue). */
+  choixDepart: ChoixPointage;
+  /** Relit la question au moment du geste ; faux : rien n'est écrit, l'écran se réaffiche. */
+  valide: () => boolean;
+  partir: Pointer;
+  certificat: () => Promise<void>;
+}
+
+/**
+ * T-166b (S1 B3, A3 ; S1 B8, A9) : « Accueil prévu … : a-t-il eu lieu ? ». Oui : « Heure de départ de … ? » (les choix du
+ * départ). Non : « Un certificat médical est-il arrivé ? ». Rien n'est écrit avant la dernière réponse.
+ */
+function VenuVue({ v, child, onAutre, onSansCertificat }: { v: VenuActions; child: string; onAutre: () => void; onSansCertificat: () => void }) {
+  const [etape, setEtape] = useState<'accueil' | 'depart' | 'certif'>('accueil');
+  const tx = texteVenu(v.q);
+  if (etape === 'depart') {
+    return (
+      <div class="pointage-choix question" role="group" aria-label={texteHeureDepart(child)}>
+        <p class="pointage-choix-titre">{texteHeureDepart(child)}</p>
+        <ChoixHeure ch={v.choixDepart} child={child} arrivee={v.q.debut} pointer={v.partir} onAutre={onAutre} onFait={() => setEtape('accueil')} />
+        <button class="btn btn-ghost btn-block" onClick={() => setEtape('accueil')}>Retour</button>
+      </div>
+    );
+  }
+  if (etape === 'certif') {
+    return (
+      <div class="pointage-choix question" role="group" aria-label={`${child} : ${TEXTE_CERTIFICAT}`}>
+        <p class="pointage-choix-titre">{TEXTE_CERTIFICAT}</p>
+        <p class="hint">Certificat médical ou bulletin d’hospitalisation. Le parent te le donne au plus tard au retour de l’enfant.</p>
+        <button class="btn btn-primary btn-lg btn-block" onClick={() => void v.certificat()} aria-label={`Oui, certificat médical arrivé (${child})`}>Oui</button>
+        <button class="btn btn-secondary btn-lg btn-block" onClick={onSansCertificat} aria-haspopup="dialog" aria-label={`Non, pas de certificat (${child})`}>Non, pas de certificat</button>
+        <button class="btn btn-ghost btn-block" onClick={() => setEtape('accueil')}>Retour</button>
+      </div>
+    );
+  }
+  return (
+    <div class="pointage-choix question" role="group" aria-label={`${child} : ${tx}`}>
+      <p class="pointage-choix-titre">{tx}</p>
+      <button class="btn btn-primary btn-lg btn-block" onClick={() => { if (v.valide()) setEtape('depart'); }} aria-label={`Oui, accueil fait (${child})`}>Oui</button>
+      <button class="btn btn-secondary btn-lg btn-block" onClick={() => { if (v.valide()) setEtape('certif'); }} aria-label={`Non, pas d’accueil (${child})`}>Non</button>
+    </div>
+  );
+}
 
 /** Question sur une plage passée sans pointage, avant les choix de la plage suivante. Pas de « venu/venue ». */
 function QuestionPlageVue({ q, child, repondre }: { q: QuestionPlage; child: string; repondre: (oui: boolean) => Promise<void> }) {
@@ -897,6 +1079,57 @@ export function verifierFiche(pres: Presence[], planned: Plage[], heuresVisibles
   // T-109 (comparateur, correction 20) : le jour même, une heure pas encore passée est refusée, comme au pointage rapide.
   if (maintenant && pres.some((p) => (p.a && p.a > maintenant) || (p.d && p.d > maintenant))) return MSG_HEURE_FUTURE;
   return '';
+}
+
+/**
+ * Départ non pointé signalé par le bandeau. `etat` : « retenue », le moteur compte la présence jusqu'à la fin prévue ;
+ * « apresFin », arrivée notée après la fin de la dernière plage prévue ; « sansAccueil », jour sans accueil prévu. Dans les
+ * deux derniers cas, aucune présence n'est comptée tant que le départ manque (payroll.ts, dayInfo).
+ */
+export type EtatOubli = 'retenue' | 'apresFin' | 'sansAccueil';
+export interface Oubli<C = unknown> { c: C; child: string; d: string; etat: EtatOubli }
+
+/** T-166b (tour 1) : état d'un départ oublié, selon la même règle que dayInfo. */
+export function etatOubli(planned: Plage[], pres: Presence[] | undefined): EtatOubli {
+  if (heurePrevueRetenue(planned, pres)) return 'retenue';
+  return planned.length ? 'apresFin' : 'sansAccueil';
+}
+
+const CAUSE_OUBLI: Record<Exclude<EtatOubli, 'retenue'>, string> = {
+  apresFin: 'arrivée notée après la fin prévue',
+  sansAccueil: 'jour sans accueil prévu',
+};
+
+/**
+ * T-166b (T-165 S1 B3, M3 ; Q-D8) : le moteur retient-il l'heure prévue pour chaque arrivée sans départ ? Même règle que
+ * dayInfo (payroll.ts) : la fin de la première plage qui finit après l'arrivée ; sans elle, présence comptée 0 min.
+ */
+export function heurePrevueRetenue(planned: Plage[], pres: Presence[] | undefined): boolean {
+  return (pres ?? []).every((p) => !p.a || !!p.d || planned.some((x) => minutes(x.end) > minutes(p.a!)));
+}
+
+/** T-166b (T-165 S1 B2) : départs oubliés du plus ancien au plus récent (ordre des contrats à date égale). */
+export function ordreOublis<T extends { d: string }>(l: readonly T[]): T[] {
+  return l.map((x, i) => [x, i] as const).sort((a, b) => (a[0].d < b[0].d ? -1 : a[0].d > b[0].d ? 1 : a[1] - b[1])).map((x) => x[0]);
+}
+
+/**
+ * T-166b : texte du bandeau des départs oubliés. « L'heure prévue est retenue en attendant » n'est écrit que pour les jours
+ * où c'est vrai : une arrivée notée après la fin prévue ne compte aucune présence (M3, Q-D8).
+ */
+export function texteOublis(l: readonly Pick<Oubli, 'child' | 'd' | 'etat'>[]): string {
+  const nom = (f: Pick<Oubli, 'child' | 'd'>) => `${f.child} le ${dayLabel(f.d)}`;
+  const noms = l.slice(0, 3).map(nom).join(', ') + '.';
+  const sans = l.filter((f) => f.etat !== 'retenue');
+  const effet = `aucune présence n’est comptée ${sans.length > 1 ? 'ces jours-là' : 'ce jour-là'} (ni entretien ni repas) tant que le départ n’est pas noté.`;
+  if (!sans.length) return `${noms} L’heure prévue est retenue en attendant.`;
+  const causes = [...new Set(sans.map((f) => f.etat as Exclude<EtatOubli, 'retenue'>))];
+  const avecCause = sans.map((f) => `${nom(f)} (${CAUSE_OUBLI[f.etat as Exclude<EtatOubli, 'retenue'>]})`).join(', ');
+  if (sans.length === l.length) {
+    if (causes.length === 1) { const x = CAUSE_OUBLI[causes[0]]; return `${noms} ${x[0].toUpperCase()}${x.slice(1)} : ${effet}`; }
+    return `${noms} Pour ${avecCause}, ${effet}`;
+  }
+  return `${noms} L’heure prévue est retenue en attendant, sauf pour ${avecCause} : ${effet}`;
 }
 
 /**
@@ -1093,7 +1326,7 @@ export function DaySheet({ c, day, onClose }: { c: Contract; day: string; onClos
  * dates du certificat facultatives ; même écriture que « Enregistrer » de la feuille (absence posée, présence retirée),
  * même message avec « Annuler ». Rien n'est choisi d'avance.
  */
-function AbsenteSheet({ c, day, onClose }: { c: Contract; day: string; onClose: () => void }) {
+function AbsenteSheet({ c, day, onClose, sansCertificat }: { c: Contract; day: string; onClose: () => void; sansCertificat?: boolean }) {
   const di = dayInfo(ctxFor(c), day);
   const rec = di.rec;
   const [abs, setAbs] = useState<ChildAbs | ''>('');
@@ -1101,7 +1334,7 @@ function AbsenteSheet({ c, day, onClose }: { c: Contract; day: string; onClose: 
   const [certifAu, setCertifAu] = useState('');
   const [err, setErr] = useState('');
   useErreurAffichee('saisie', !!err);
-  const options = (rec?.abs === 'sans_solde_enfant' ? [...CHILD_ABS_OPTIONS, OPTION_SANS_SOLDE_ENFANT] : CHILD_ABS_OPTIONS).filter((o) => o.v !== 'none') as { v: ChildAbs; l: string; sub?: string }[];
+  const options = (rec?.abs === 'sans_solde_enfant' ? [...CHILD_ABS_OPTIONS, OPTION_SANS_SOLDE_ENFANT] : CHILD_ABS_OPTIONS).filter((o) => o.v !== 'none' && !(sansCertificat && o.v === 'malade_certif')) as { v: ChildAbs; l: string; sub?: string }[];
   async function save() {
     if (!abs) return;
     const depart = ficheDepart(rec, c.repasParJour);

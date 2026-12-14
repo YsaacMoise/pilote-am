@@ -91,7 +91,7 @@ export function lignesResume(r: ResumeTravail): string[] {
 export function dureeTexte(min: number): string {
   const h = Math.floor(min / 60), mm = Math.round(min % 60);
   if (!h) return `${mm} min`;
-  return mm ? `${h} h ${String(mm).padStart(2, '0')}` : `${h} h`;
+  return mm ? `${h}\u00a0h\u00a0${String(mm).padStart(2, '0')}` : `${h}\u00a0h`;
 }
 
 /**
