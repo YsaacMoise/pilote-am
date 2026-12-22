@@ -68,6 +68,10 @@ export const SMIC_MAYOTTE: { from: ISODate; smic: number; source: string }[] = [
     from: '2026-12-01', smic: 971,
     source: 'Décret n° 2026-1082 du 25/11/2026, JORF n° 0276 du 26/11/2026, texte n° 8, art. 1, 2° : « A Mayotte, son montant est fixé à 9,71 euros l’heure », lu sur Légifrance le 02/12/2026 (rapports/veille-smic-2026-12.md, T-011)',
   },
+  {
+    from: '2027-01-01', smic: 1003,
+    source: 'Décret n° 2026-1196 du 17/12/2026 portant relèvement du salaire minimum de croissance à Mayotte (NOR TRSX2634010D), JORF n° 0295 du 18/12/2026, texte n° 9, art. 1 : « A compter du 1er janvier 2027, pour les catégories de travailleurs mentionnés à l’article L. 2211-1 du code du travail, le montant du salaire minimum de croissance, applicable à Mayotte, est fixé à 10,03 euros l’heure », lu dans les fichiers JORF de la DILA (JORF_20261218-030832) le 22/12/2026 (rapports/veille-2027-01.md, T-011)',
+  },
 ];
 export function smicMayotte(d: ISODate): number | undefined {
   let v: number | undefined;
