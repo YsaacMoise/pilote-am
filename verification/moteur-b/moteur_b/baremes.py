@@ -18,6 +18,11 @@ from .commun import (
 
 # T-011 : derniere date couverte par un texte relu pour le SMIC et le MG (metropole et Mayotte).
 # Au-dela : refus SMIC-NON-RELEVE (aucune valeur relevee a la source).
+# T-011 (paquet de janvier 2027, veille du 22/12/2026, rapports/veille-2027-01.md § 3 et 4) : date inchangee.
+# Le SMIC de Mayotte au 01/01/2027 est connu (decret n° 2026-1196, regions.SMIC_MAYOTTE), mais les cotisations
+# 2027 ne sont pas publiees (loi de financement de la securite sociale pour 2027 absente du JORF ; page Urssaf
+# des AM sans taux 2027 au 22/12/2026). Le moteur A garde aussi sa date de baremes verifies au 31/12/2026.
+# Janvier 2027 reste donc refuse (SMIC-NON-RELEVE) jusqu'au releve des cotisations 2027.
 FIN_SMIC_MG_RELEVES = date(2026, 12, 31)
 
 # T-011 : decret n° 2026-1082 du 25/11/2026 portant relevement du salaire minimum de croissance,
@@ -28,6 +33,12 @@ FIN_SMIC_MG_RELEVES = date(2026, 12, 31)
 # l'heure. » Art. 2 : « A compter du 1er decembre 2026, le montant du minimum garanti [...] est fixe a
 # 4,39 euros en metropole, dans les collectivites regies par l'article 73 de la Constitution [...] »
 # (Mayotte comprise : departement regi par l'article 73 depuis le 31/03/2011).
+# T-011 (paquet de janvier 2027) : le decret n° 2026-1196 du 17/12/2026 (JORF n° 0295 du 18/12/2026,
+# texte n° 9), lu le 22/12/2026 (rapports/veille-2027-01.md), ne vise que le SMIC « applicable a Mayotte »
+# (10,03 EUR au 01/01/2027, regions.SMIC_MAYOTTE). Il ne touche ni le SMIC de metropole ni le MG. Aucun autre
+# texte au JORF ; le compte rendu du Conseil des ministres du 17/12/2026 dit que le SMIC hors Mayotte
+# « demeure donc a 12,51 euros par heure ». Au 01/01/2027 restent donc 1 251 c (art. 1er, 1°) et 439 c
+# (art. 2) du decret n° 2026-1082, periodes ouvertes ci-dessous, bornees par FIN_SMIC_MG_RELEVES.
 _D2026_1082 = ("Decret n° 2026-1082 du 25/11/2026, JORF n° 0276 du 26/11/2026, texte n° 8, "
                "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987")
 
