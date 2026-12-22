@@ -316,7 +316,16 @@ SMIC_MAYOTTE = [
     (date(2026, 1, 1), date(2026, 5, 31), 933, "Decret n° 2025-1228 du 17/12/2025"),
     (date(2026, 6, 1), date(2026, 11, 30), 956, "Arrete du 22/05/2026, JORF du 24/05/2026"),
     # T-011 : decret n° 2026-1082 du 25/11/2026, art. 1er, 2° : « A Mayotte, son montant est fixe a 9,71 euros l'heure. »
-    (date(2026, 12, 1), None, 971,
+    (date(2026, 12, 1), date(2026, 12, 31), 971,
      "Decret n° 2026-1082 du 25/11/2026, art. 1er, 2°, JORF n° 0276 du 26/11/2026, texte n° 8, "
      "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987"),
+    # T-011 (paquet de janvier 2027) : decret n° 2026-1196 du 17/12/2026 portant relevement du salaire minimum
+    # de croissance a Mayotte, NOR TRSX2634010D, JORF n° 0295 du 18/12/2026, texte n° 9. Lu mot pour mot le
+    # 22/12/2026 dans le fichier DILA JORF_20261218-030832 (rapports/veille-2027-01.md, depot calculateur-arvela).
+    # Art. 1 : « A compter du 1er janvier 2027, pour les categories de travailleurs mentionnes a l'article
+    # L. 2211-1 du code du travail, le montant du salaire minimum de croissance, applicable a Mayotte, est fixe
+    # a 10,03 euros l'heure. »
+    (date(2027, 1, 1), None, 1003,
+     "Decret n° 2026-1196 du 17/12/2026, art. 1, NOR TRSX2634010D, JORF n° 0295 du 18/12/2026, texte n° 9, "
+     "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055279332"),
 ]

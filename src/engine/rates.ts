@@ -90,6 +90,15 @@ export const RATES: Rates[] = [
     from: '2026-12-01', smic: 1251, mg: 439, minConvBrut: 420, minConvNet: 328, entretienPlancherJour: ENTRETIEN, netSurBrut: NET_BRUT, repasAvantage: 550,
     source: 'Décret n° 2026-1082 du 25 novembre 2026 portant relèvement du salaire minimum de croissance (NOR TRSX2630843D), JORF n° 0276 du 26/11/2026, texte n° 8, art. 1, 1° (SMIC 12,51 € l’heure) et art. 2 (MG 4,39 €), « A compter du 1er décembre 2026 », lu sur Légifrance le 02/12/2026 (calculateur-arvela, rapports/veille-smic-2026-12.md, T-011) ; minimum conventionnel AM 4,20 € brut / 3,28 € net reconduit de la ligne du 01/06/2026 (avenant n° 10 à l’annexe 5) : liste des textes salaires de la CCN relue le 18/11/2026 (T-025), avenants n° 1 à 10 seuls pour l’annexe 5 ; aucun avenant étendu ne change la grille au 01/12/2026 : Légifrance, convention IDCC 3239 (KALICONT000044594539), textes « Salaires » au 03/12/2026, avenants n° 1 à 10 seuls pour l’annexe 5 (un avenant ne s’applique qu’au mois qui suit la parution de son arrêté d’extension), relecture indépendante T-011 du 07/12/2026',
   },
+  {
+    // T-011 (suite) : aucun changement hors Mayotte au 1er janvier 2027. Le décret n° 2026-1196 ne vise que Mayotte
+    // (SMIC_MAYOTTE, regions.ts). SMIC 12,51 € et MG 4,39 € restent ceux du décret n° 2026-1082, sans date de fin.
+    // Minimum conventionnel 4,20 € brut reconduit (aucun avenant étendu à l'annexe 5 au 22/12/2026) ; net 3,28 € reconduit
+    // (repère Urssaf « Au 1er juin 2026 », aucun repère 2027 publié au 22/12/2026). Plancher légal CASF D423-9 :
+    // 0,281 × 12,51 € = 3,515 €, sous 4,20 € : la grille reste retenue. Pas de repasAvantage : la valeur 2027 n'est pas publiée.
+    from: '2027-01-01', smic: 1251, mg: 439, minConvBrut: 420, minConvNet: 328, entretienPlancherJour: ENTRETIEN, netSurBrut: NET_BRUT,
+    source: 'Décret n° 2026-1196 du 17 décembre 2026 portant relèvement du salaire minimum de croissance à Mayotte (NOR TRSX2634010D), JORF n° 0295 du 18/12/2026, texte n° 9 : Mayotte seulement (art. 1 « A compter du 1er janvier 2027 [...] le montant du salaire minimum de croissance, applicable à Mayotte, est fixé à 10,03 euros l’heure »), aucun article sur la métropole, les autres DROM ni le minimum garanti ; SMIC 12,51 € et MG 4,39 € : décret n° 2026-1082 du 25/11/2026, art. 1, 1° et art. 2, toujours en vigueur ; minimum conventionnel AM 4,20 € brut reconduit (avenant n° 10 à l’annexe 5 ; aucun avenant étendu à l’annexe 5 au JORF du 01/11 au 22/12/2026) ; net 3,28 € reconduit (Urssaf, repère « Au 1er juin 2026 », aucun repère 2027 publié au 22/12/2026) ; avantage repas 2027 non publié, donc absent. Lecture dans les fichiers JORF de la DILA (echanges.dila.gouv.fr/OPENDATA/JORF, JORF_20261218-030832) le 22/12/2026 (calculateur-arvela, rapports/veille-2027-01.md, T-011)',
+  },
 ];
 
 /**
@@ -226,7 +235,11 @@ export function netToBrut(net: number, d: ISODate, region: Region = 'metropole')
  * connus et doit le dire. À avancer à chaque revalorisation ajoutée. Seul ce fichier porte la date : simulation.ts et
  * conges.ts n'en ont pas de copie (vérifié par T-011 le 07/12/2026 ; simulation.ts la cite en commentaire pour le CMG).
  * 31/12/2026 (T-011) : décret n° 2026-1082 du 25/11/2026 paru au JORF du 26/11/2026, SMIC 12,51 € (Mayotte 9,71 €) et
- * MG 4,39 € au 1er décembre 2026 (lignes ci-dessus). Le 1er janvier 2027 attend les barèmes de 2027 (cotisations, SMIC).
+ * MG 4,39 € au 1er décembre 2026 (lignes ci-dessus).
+ * 22/12/2026 (T-011, suite) : décret n° 2026-1196 du 17/12/2026 (JORF du 18/12/2026) lu : SMIC de Mayotte 10,03 € au
+ * 1er janvier 2027, rien d'autre ; ligne du 01/01/2027 ajoutée (SMIC 12,51 € et MG 4,39 € inchangés). La date ne bouge pas :
+ * les cotisations 2027 (loi de financement de la sécurité sociale pour 2027 pas au JORF au 22/12/2026), les minimums nets
+ * Urssaf 2027 et l'avantage repas 2027 ne sont pas publiés (calculateur-arvela, rapports/veille-2027-01.md).
  */
 export const BAREMES_VERIFIES_JUSQU_AU: ISODate = '2026-12-31';
 
